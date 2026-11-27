@@ -1,0 +1,8 @@
+.spinner { padding: var(--sp-8); display: flex; align-items: center; gap: var(--sp-3); color: var(--c-text-muted); }
+.spinner__dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--c-border);
+  border-top-color: var(--c-primary);
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

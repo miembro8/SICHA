@@ -1,0 +1,99 @@
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  color: var(--c-text);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--c-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button { font-family: inherit; cursor: pointer; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #C9C3BC; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--c-primary); }
+
+/* Utilidades mínimas (no usamos Tailwind) */
+.u-flex   { display: flex; }
+.u-col    { flex-direction: column; }
+.u-center { align-items: center; justify-content: center; }
+.u-between{ justify-content: space-between; }
+.u-gap-2  { gap: var(--sp-2); }
+.u-gap-4  { gap: var(--sp-4); }
+.u-grow   { flex: 1; }
+.u-muted  { color: var(--c-text-muted); }
+.u-mt-4   { margin-top: var(--sp-4); }
+.u-mb-4   { margin-bottom: var(--sp-4); }
+
+
+
+
+/* ============================================================
+ *  RESPONSIVE GLOBAL
+ * ============================================================ */
+@media (max-width: 768px) {
+  body {
+    /* Prevenir scroll horizontal no deseado */
+    overflow-x: hidden;
+  }
+
+  /* Botones: más área táctil */
+  .btn--sm { padding: 8px 14px; font-size: 13px; }
+  .btn--md { padding: 12px 20px; font-size: 14px; }
+
+  /* Inputs: font-size 16px evita el zoom automático en iOS */
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+
+  /* Cards: menos padding */
+  .card__head { padding: var(--sp-3) var(--sp-4); }
+  .card__body { padding: var(--sp-4); }
+  .card__title { font-size: var(--fs-md); }
+
+  /* Modales fullscreen */
+  .modal-overlay { padding: 0; }
+  .modal {
+    max-width: 100%;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    padding: var(--sp-4);
+    overflow-y: auto;
+  }
+}
+
+
+
+.home-flyer {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+
+.home-flyer__img {
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-md);
+}
+
+@media (max-width: 768px) {
+  .home-flyer {
+    padding: 0;
+  }
+  .home-flyer__img {
+    border-radius: var(--r-md);
+    box-shadow: none;
+  }
+}

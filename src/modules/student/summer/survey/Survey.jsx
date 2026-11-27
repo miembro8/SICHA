@@ -1,0 +1,594 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  getCoursesForStudent,
+  getPrerequisites,
+  getStudentCreditsRecord,
+  getSurvey,
+  saveSurveyCredits,
+  submitSurvey,
+  removeSurveyCourse
+} from '../../../../services/summer.service'
+import Card from '../../../../components/Card'
+import Button from '../../../../components/Button'
+import Spinner from '../../../../components/Spinner'
+import SurveyCourseCard from './SurveyCourseCard'
+import DemandPanel from '../shared/DemandPanel'
+
+const MAX = 2
+
+/**
+ * Ciclo regular que debe estar en student_credit_totals.last_period_code
+ * para que no se haga la pregunta de créditos.
+ * Ajustar cuando cambie el ciclo en curso.
+ */
+const EXPECTED_LAST_PERIOD_CODE = '2026-2'
+
+export default function Survey({ period, profile }) {
+  const [loading, setLoading] = useState(true)
+  const [error, setError]     = useState(null)
+  const [saved, setSaved]     = useState(false)
+
+  // Estado del cuestionario de créditos
+  const [creditsRecord, setCreditsRecord]       = useState(null)
+  const [credits, setCredits]                   = useState('')
+  const [creditsConfirmed, setCreditsConfirmed] = useState(false)
+
+  // Estado del formulario de cursos
+  const [allCourses, setAllCourses]                 = useState([])
+  const [cycleFilter, setCycleFilter]               = useState('')
+  const [selected, setSelected]                     = useState([])
+  const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
+  const [locked, setLocked]                         = useState(false)
+  const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
+
+  const isOpen = period.current_state === 'sondeo_abierto'
+
+  /* -----------------------------------------------------------
+   * Carga inicial
+   * ----------------------------------------------------------- */
+  useEffect(() => {
+    let mounted = true
+
+    ;(async () => {
+      try {
+        if (!profile?.school_id) {
+          throw new Error('Tu perfil no tiene una escuela asignada. Contacta a registro.')
+        }
+
+        const [baseRecord, existing] = await Promise.all([
+          getStudentCreditsRecord(profile.code),
+          getSurvey(profile.id, period.id)
+        ])
+
+        if (!mounted) return
+
+        setCreditsRecord(baseRecord)
+
+        const hasSavedCredits     = !!existing?.credits_approved
+        const lastMatchesCurrent  = baseRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
+        const alreadyConfirmed    = hasSavedCredits || lastMatchesCurrent
+
+        setCreditsConfirmed(alreadyConfirmed)
+
+        if (hasSavedCredits) {
+          setCredits(String(existing.credits_approved))
+        } else if (lastMatchesCurrent) {
+          setCredits('0')
+        }
+
+        if (alreadyConfirmed) {
+          const courses = await getCoursesForStudent({
+            schoolId: profile.school_id,
+            periodId: period.id
+          })
+          if (!mounted) return
+          setAllCourses(courses)
+
+          if (existing?.survey_courses?.length) {
+            const mapped = existing.survey_courses.map(sc => ({
+              course: {
+                course_id:     sc.courses.id,
+                course_code:   sc.courses.code,
+                course_name:   sc.courses.name,
+                credits:       sc.courses.credits,
+                cycle_in_plan: sc.courses.cycle
+              },
+              has_failed:   sc.has_failed,
+              failed_count: sc.failed_count,
+              prerequisites: (sc.survey_course_prerequisites ?? []).map(p => ({
+                prerequisite_id:   p.prerequisite_id,
+                prerequisite_code: p.prerequisite?.code ?? '',
+                prerequisite_name: p.prerequisite?.name ?? '',
+                declared_approved: p.declared_approved
+              }))
+            }))
+            setSelected(mapped)
+            setLocked(true)
+          }
+
+          if (existing) setHasPersistedSurvey(true)
+        }
+      } catch (e) {
+        if (mounted) setError(e.message)
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    })()
+
+    return () => { mounted = false }
+  }, [period.id, profile?.id, profile?.school_id, profile?.code])
+
+  /* -----------------------------------------------------------
+   * Confirmar créditos
+   * ----------------------------------------------------------- */
+  async function handleConfirmCredits() {
+    setError(null)
+    const value = Number(credits)
+    if (!credits || isNaN(value) || value < 0 || value > 40) {
+      setError('Ingresa un número entre 0 y 40')
+      return
+    }
+
+    try {
+      await saveSurveyCredits(period.id, value)
+      setCreditsConfirmed(true)
+
+      const courses = await getCoursesForStudent({
+        schoolId: profile.school_id,
+        periodId: period.id
+      })
+      setAllCourses(courses)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  /* -----------------------------------------------------------
+   * Filtros y helpers
+   * ----------------------------------------------------------- */
+  const cycles = useMemo(
+    () => [...new Set(allCourses.map(c => c.cycle_in_plan))]
+      .filter(x => x != null)
+      .sort((a, b) => a - b),
+    [allCourses]
+  )
+
+  const filteredCourses = useMemo(() => allCourses.filter(c => {
+    if (cycleFilter && String(c.cycle_in_plan) !== String(cycleFilter)) return false
+    return true
+  }), [allCourses, cycleFilter])
+
+  const isSelected = (courseId) =>
+    selected.some(s => s.course.course_id === courseId)
+
+  const selectedCourseIds = useMemo(
+    () => selected.map(s => s.course.course_id),
+    [selected]
+  )
+
+  function isClaimedAsPrereqBy(courseId, list) {
+    return list.some(s =>
+      s.prerequisites.some(p =>
+        p.prerequisite_id === courseId && p.declared_approved === true
+      )
+    )
+  }
+
+  function getDependentCourses(courseId, list) {
+    return list.filter(s =>
+      s.prerequisites.some(p =>
+        p.prerequisite_id === courseId && p.declared_approved === true
+      )
+    )
+  }
+
+  /* -----------------------------------------------------------
+   * Selección de cursos
+   * ----------------------------------------------------------- */
+  async function toggleCourse(course) {
+    if (!isOpen || locked) return
+
+    if (isSelected(course.course_id)) {
+      setSelected(sel => sel.filter(s => s.course.course_id !== course.course_id))
+      setError(null)
+      return
+    }
+
+    if (selected.length >= MAX) {
+      setError('En ciclo verano solo puedes seleccionar un máximo de 2 cursos.')
+      return
+    }
+
+    if (isClaimedAsPrereqBy(course.course_id, selected)) {
+      const deps = getDependentCourses(course.course_id, selected)
+      setError(
+        `No puedes llevar ${course.course_code} porque lo declaraste como aprobado ` +
+        `para ${deps.map(d => d.course.course_code).join(', ')}.`
+      )
+      return
+    }
+
+    setError(null)
+    setLoadingPrereqs(prev => new Set(prev).add(course.course_id))
+
+    try {
+      const prereqs = await getPrerequisites(profile.school_id, course.course_id)
+      const conflicto = prereqs.find(p => isSelected(p.prerequisite_id))
+      if (conflicto) {
+        setError(
+          `No puedes llevar ${course.course_code} porque su prerrequisito ` +
+          `${conflicto.prerequisite_code} también está en tu selección.`
+        )
+        return
+      }
+
+      setSelected(sel => [...sel, {
+        course,
+        has_failed: false,
+        failed_count: 0,
+        prerequisites: prereqs.map(p => ({
+          prerequisite_id:   p.prerequisite_id,
+          prerequisite_code: p.prerequisite_code,
+          prerequisite_name: p.prerequisite_name,
+          declared_approved: null
+        }))
+      }])
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoadingPrereqs(prev => {
+        const next = new Set(prev)
+        next.delete(course.course_id)
+        return next
+      })
+    }
+  }
+
+  function updateField(courseId, field, value) {
+    if (locked) return
+    setSelected(sel => sel.map(s =>
+      s.course.course_id === courseId ? { ...s, [field]: value } : s
+    ))
+  }
+
+  function updatePrerequisite(courseId, prereqId, approved) {
+    if (locked) return
+    setError(null)
+
+    if (approved && isSelected(prereqId)) {
+      const prereqInfo = selected
+        .find(s => s.course.course_id === courseId)
+        ?.prerequisites.find(p => p.prerequisite_id === prereqId)
+
+      setError(
+        `No puedes declarar ${prereqInfo?.prerequisite_code ?? 'ese prerrequisito'} ` +
+        `como aprobado porque también lo tienes seleccionado como curso a llevar.`
+      )
+      return
+    }
+
+    setSelected(sel => sel.map(s => {
+      if (s.course.course_id !== courseId) return s
+      return {
+        ...s,
+        prerequisites: s.prerequisites.map(p =>
+          p.prerequisite_id === prereqId
+            ? { ...p, declared_approved: approved }
+            : p
+        )
+      }
+    }))
+  }
+
+  /* -----------------------------------------------------------
+   * Quitar curso (activo incluso en estado bloqueado)
+   * ----------------------------------------------------------- */
+  async function handleRemoveCourse(course) {
+    setError(null)
+    try {
+      if (hasPersistedSurvey) {
+        await removeSurveyCourse(period.id, course.course_id)
+      }
+      setSelected(sel => sel.filter(s => s.course.course_id !== course.course_id))
+      setLocked(false)
+      setSaved(false)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  /* -----------------------------------------------------------
+   * Guardar sondeo
+   * ----------------------------------------------------------- */
+  async function onSave() {
+    setError(null)
+    setSaved(false)
+
+    try {
+      if (selected.length === 0) {
+        throw new Error('Selecciona al menos un curso')
+      }
+
+      for (const s of selected) {
+        const pending = s.prerequisites.filter(p => p.declared_approved !== true)
+        if (pending.length > 0) {
+          throw new Error(
+            `Debes declarar que aprobaste todos los prerrequisitos de ${s.course.course_name}: ` +
+            pending.map(p => p.prerequisite_code).join(', ')
+          )
+        }
+      }
+
+      for (const s of selected) {
+        for (const p of s.prerequisites) {
+          if (p.declared_approved && isSelected(p.prerequisite_id)) {
+            throw new Error(
+              `Conflicto: ${s.course.course_code} tiene como prerrequisito a ` +
+              `${p.prerequisite_code}, que también está en tu selección.`
+            )
+          }
+        }
+      }
+
+      const payload = selected.map((s, i) => ({
+        course_id:    s.course.course_id,
+        position:     i + 1,
+        has_failed:   s.has_failed,
+        failed_count: s.has_failed ? s.failed_count : 0,
+        prerequisites: s.prerequisites.map(p => ({
+          prerequisite_id:   p.prerequisite_id,
+          declared_approved: p.declared_approved === true
+        }))
+      }))
+
+      await submitSurvey({
+        credits: Number(credits),
+        courses: payload
+      })
+
+      setSaved(true)
+      setLocked(true)
+      setHasPersistedSurvey(true)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  /* -----------------------------------------------------------
+   * Render
+   * ----------------------------------------------------------- */
+  if (loading) return <Spinner label="Cargando sondeo…" />
+
+  /* Fase 1: pregunta de créditos */
+  if (!creditsConfirmed) {
+    return (
+      <div className="summer__grid">
+        <div>
+          <Card title="1. Sondeo del ciclo verano">
+            {!isOpen && (
+              <div className="alert alert--warning">
+                El sondeo no está abierto.
+              </div>
+            )}
+
+            <div className="alert alert--info">
+              Para mostrarte los cursos que puedes llevar, primero necesitamos
+              saber cuántos créditos aprobaste en tu último ciclo.
+            </div>
+
+            <div className="form-row">
+              <label className="form-label">
+                ¿Cuántos créditos aprobaste en tu último ciclo?
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="40"
+                className="form-input"
+                value={credits}
+                onChange={e => setCredits(e.target.value)}
+                disabled={!isOpen}
+                autoFocus
+              />
+              {creditsRecord?.total_credits_approved != null && (
+                <span className="u-muted" style={{ fontSize: 12 }}>
+                  Créditos acumulados hasta {creditsRecord.last_period_code ?? '—'}: {' '}
+                  <strong>{creditsRecord.total_credits_approved}</strong>
+                </span>
+              )}
+              <span className="u-muted" style={{ fontSize: 11 }}>
+                Se sumará a tu historial para calcular tu ciclo relativo y
+                mostrarte solo los cursos que puedes llevar.
+              </span>
+            </div>
+
+            {error && <div className="alert alert--error">{error}</div>}
+
+            <Button
+              variant="primary"
+              onClick={handleConfirmCredits}
+              disabled={!isOpen}
+              style={{ width: '100%' }}
+            >
+              Confirmar y ver cursos
+            </Button>
+          </Card>
+        </div>
+
+        <aside>
+          <DemandPanel periodId={period.id} title="Demanda en vivo" />
+        </aside>
+      </div>
+    )
+  }
+
+  /* Fase 2: selección de cursos */
+  return (
+    <div className="summer__grid">
+      <div>
+        <Card title="1. Sondeo del ciclo verano">
+          {!isOpen && (
+            <div className="alert alert--warning">
+              El sondeo no está abierto. Puedes revisar tu registro, pero no editarlo.
+            </div>
+          )}
+
+          {/* Créditos confirmados (solo lectura) */}
+          <div className="form-row">
+            <label className="form-label">
+              ¿Cuántos créditos aprobaste en tu último ciclo?
+            </label>
+            <input
+              type="number"
+              className="form-input"
+              value={credits}
+              disabled
+              readOnly
+            />
+            <span className="u-muted" style={{ fontSize: 12 }}>
+              {creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
+                ? `Tu historial ya incluye ${EXPECTED_LAST_PERIOD_CODE}. No se requiere declarar más.`
+                : 'Dato confirmado. Ya no es editable.'}
+            </span>
+          </div>
+
+          {/* Filtro por ciclo */}
+          <div className="form-row">
+            <label className="form-label">Filtrar por ciclo</label>
+            <select
+              className="form-select"
+              value={cycleFilter}
+              onChange={e => setCycleFilter(e.target.value)}
+              disabled={locked}
+            >
+              <option value="">Todos los ciclos</option>
+              {cycles.map(c => (
+                <option key={c} value={c}>Ciclo {c}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Contador */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
+            <span className={`counter ${selected.length === MAX ? 'is-full' : ''}`}>
+              Cursos seleccionados: {selected.length}/{MAX}
+            </span>
+            {locked && (
+              <span className="u-muted" style={{ fontSize: 12 }}>
+                Sondeo guardado. Quita un curso para modificarlo.
+              </span>
+            )}
+          </div>
+
+          {error && <div className="alert alert--error">{error}</div>}
+          {saved && <div className="alert alert--success">Sondeo guardado correctamente.</div>}
+
+          {/* Lista de cursos */}
+          <div style={{ maxHeight: 420, overflow: 'auto', paddingRight: 4 }}>
+            {filteredCourses.map(course => {
+              const picked      = isSelected(course.course_id)
+              const loadingThis = loadingPrereqs.has(course.course_id)
+              const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
+              const disabled    = !isOpen || locked || loadingThis || blocked ||
+                                  (selected.length >= MAX && !picked)
+              return (
+                <label
+                  key={course.course_id}
+                  className="course-pick"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    cursor: !disabled ? 'pointer' : 'not-allowed',
+                    opacity: disabled && !picked ? .55 : 1
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={picked}
+                    disabled={disabled}
+                    onChange={() => toggleCourse(course)}
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div className="course-pick__title">
+                      {course.course_code} — {course.course_name}
+                      {course.course_type === 'electivo' && (
+                        <span className="course-tag is-elective">Electivo</span>
+                      )}
+                      {course.course_type === 'electivo_complementario' && (
+                        <span className="course-tag is-complementary">Electivo comp.</span>
+                      )}
+                    </div>
+                    <div className="course-pick__code">
+                      {course.cycle_in_plan != null
+                        ? `Ciclo ${course.cycle_in_plan}`
+                        : 'Sin ciclo asignado'}
+                      {' · '}{course.credits} créditos
+                      {course.department_name && ` · ${course.department_name}`}
+                    </div>
+                    {blocked && (
+                      <div className="course-pick__blocked">
+                        Ya declarado como aprobado en tu selección
+                      </div>
+                    )}
+                  </div>
+                  {loadingThis && (
+                    <span className="u-muted" style={{ fontSize: 11 }}>cargando…</span>
+                  )}
+                </label>
+              )
+            })}
+            {filteredCourses.length === 0 && (
+              <div className="u-muted" style={{ padding: 20, textAlign: 'center' }}>
+                No hay cursos para los filtros seleccionados
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Panel derecho */}
+      <aside>
+        <Card title="Validaciones por curso">
+          {selected.length === 0 && (
+            <div className="u-muted" style={{ fontSize: 13 }}>
+              Selecciona cursos para completar las validaciones.
+            </div>
+          )}
+
+          {selected.map(s => (
+            <SurveyCourseCard
+              key={s.course.course_id}
+              data={s}
+              isOpen={isOpen && !locked}   // campos editables
+              canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
+              selectedCourseIds={selectedCourseIds}
+              onChange={(field, value) =>
+                updateField(s.course.course_id, field, value)
+              }
+              onChangePrereq={(prereqId, approved) =>
+                updatePrerequisite(s.course.course_id, prereqId, approved)
+              }
+              onRemove={() => handleRemoveCourse(s.course)}
+            />
+          ))}
+
+          {selected.length > 0 && (
+            <Button
+              variant="primary"
+              onClick={onSave}
+              disabled={!isOpen || locked}
+              style={{ width: '100%', marginTop: 12 }}
+            >
+              {locked ? 'Sondeo guardado' : 'Guardar sondeo'}
+            </Button>
+          )}
+        </Card>
+
+        <div style={{ marginTop: 16 }}>
+          <DemandPanel periodId={period.id} title="Demanda en vivo" />
+        </div>
+      </aside>
+    </div>
+  )
+}

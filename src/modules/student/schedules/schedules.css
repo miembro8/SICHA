@@ -1,0 +1,62 @@
+.sched-page {
+  display: grid;
+  grid-template-columns: 320px 1fr 320px;
+  gap: var(--sp-4);
+  align-items: start;
+}
+@media (max-width: 1400px) { .sched-page { grid-template-columns: 280px 1fr; } .sched-page__report { grid-column: 1 / -1; } }
+@media (max-width: 900px)  { .sched-page { grid-template-columns: 1fr; } }
+
+.sched-page__picker,
+.sched-page__grid-wrap,
+.sched-page__report {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  box-shadow: var(--sh-sm);
+}
+
+.sched-page__title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-lg);
+  color: var(--c-primary);
+}
+
+.sched-page__actions {
+  display: flex; gap: var(--sp-2); margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+}
+
+/* ---------- Picker de cursos/secciones ---------- */
+.picker__group {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  margin-bottom: var(--sp-3);
+  overflow: hidden;
+}
+.picker__course {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--sp-3);
+  background: #FAF7F0;
+  cursor: pointer;
+  user-select: none;
+}
+.picker__course-title { font-weight: 600; font-size: var(--fs-sm); }
+.picker__course-code  { font-size: var(--fs-xs); color: var(--c-text-muted); }
+.picker__chevron      { color: var(--c-text-muted); font-size: 12px; }
+.picker__sections     { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+
+.picker__section {
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  border-top: 1px dashed #EFEAE2;
+}
+.picker__section:first-child { border-top: none; }
+.picker__section input { margin: 0; }
+.picker__section-info { color: var(--c-text-muted); font-size: 11px; }
+.picker__section.is-locked { opacity: .5; cursor: not-allowed; }
+

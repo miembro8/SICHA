@@ -1,0 +1,4 @@
+.empty { padding: var(--sp-10) var(--sp-5); text-align: center; color: var(--c-text-muted); }
+.empty__icon { font-size: 40px; margin-bottom: var(--sp-3); }
+.empty__title { font-weight: 600; color: var(--c-text); font-size: var(--fs-lg); }
+.empty__desc { font-size: var(--fs-sm); margin-top: var(--sp-2); }

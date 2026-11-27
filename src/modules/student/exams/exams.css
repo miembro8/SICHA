@@ -1,0 +1,201 @@
+.exams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+/* ---------- Filtros ---------- */
+.exams__filters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: end;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .exams__filters { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
+  .exams__filters { grid-template-columns: 1fr; }
+}
+
+/* Todos los hijos directos del grid respetan el ancho del contenedor */
+.exams__filters > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.exams__filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.exams__filter label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.exams__filter select {
+  padding: 8px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  background: var(--c-surface);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+.exams__filter select:focus {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px rgba(107,31,31,.12);
+}
+
+/* Botón "Limpiar filtros" (hijo directo del grid) */
+.exams__filters .btn,
+.exams__filters button {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  white-space: normal;
+}
+
+@media (min-width: 601px) {
+  .exams__filters .btn,
+  .exams__filters button {
+    width: auto;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Tabla ---------- */
+.exams__row-toggle {
+  background: transparent;
+  border: none;
+  color: var(--c-primary);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  transition: background .15s;
+}
+
+.exams__row-toggle:hover { background: var(--c-primary-soft); }
+
+/* ---------- Visor ---------- */
+.viewer {
+  background: #1F1B18;
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  margin-top: var(--sp-2);
+}
+
+.viewer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-3);
+  color: #fff;
+}
+
+.viewer__title {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.viewer__controls {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.viewer__btn {
+  background: rgba(255,255,255,.1);
+  border: 1px solid rgba(255,255,255,.2);
+  color: #fff;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background .15s;
+}
+
+.viewer__btn:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+.viewer__btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.viewer__zoom-label {
+  color: #fff;
+  font-size: var(--fs-xs);
+  min-width: 44px;
+  text-align: center;
+  font-family: ui-monospace, monospace;
+}
+
+.viewer__stage {
+  background: #0A0908;
+  border-radius: var(--r-sm);
+  overflow: auto;
+  max-height: 72vh;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  -webkit-overflow-scrolling: touch;
+}
+
+.viewer__image {
+  max-width: 100%;
+  transform-origin: center top;
+  transition: transform .15s ease;
+  user-select: none;
+  pointer-events: none;
+}
+
+.viewer__iframe {
+  width: 100%;
+  height: 72vh;
+  border: none;
+  background: #fff;
+  border-radius: var(--r-sm);
+}
+
+.viewer__unsupported {
+  color: #fff;
+  font-size: var(--fs-sm);
+  padding: var(--sp-6);
+  text-align: center;
+}
+
+.viewer__unsupported a { color: var(--c-accent); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 600px) {
+  .viewer__stage {
+    max-height: 60vh;
+    padding: var(--sp-2);
+  }
+  .viewer__iframe { height: 60vh; }
+  .viewer__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-2);
+  }
+  .viewer__controls { align-self: stretch; justify-content: flex-end; }
+}

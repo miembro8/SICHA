@@ -1,0 +1,91 @@
+.topbar {
+  height: var(--topbar-h);
+  background: var(--c-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-6);
+  box-shadow: var(--sh-sm);
+  gap: var(--sp-3);
+  flex-shrink: 0;
+}
+
+.topbar__menu {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 22px;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  line-height: 1;
+}
+.topbar__menu:hover { background: rgba(255,255,255,.1); }
+
+.topbar__title {
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+
+.topbar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  flex-shrink: 0;
+}
+.topbar__name { font-weight: 500; }
+.topbar__initials {
+  display: none;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  font-size: 12px;
+  font-weight: 600;
+  align-items: center;
+  justify-content: center;
+}
+.topbar__role {
+  background: rgba(255,255,255,.15);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.topbar__logout {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.4);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+.topbar__logout:hover { background: rgba(255,255,255,.1); }
+
+/* ---------- Móvil ---------- */
+@media (max-width: 768px) {
+  .topbar {
+    padding: 0 var(--sp-4);
+  }
+  .topbar__menu {
+    display: block;
+  }
+  .topbar__title {
+    font-size: var(--fs-md);
+  }
+  .topbar__name,
+  .topbar__role {
+    display: none;
+  }
+  .topbar__initials {
+    display: flex;
+  }
+}

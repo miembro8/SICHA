@@ -1,0 +1,62 @@
+:root {
+  /* Colores institucionales */
+  --c-primary: #6B1F1F;
+  --c-primary-hover: #8B2F2F;
+  --c-primary-soft: #F4E7E7;
+  --c-accent: #4ECDC4;
+  --c-accent-soft: #E4F7F5;
+
+  --c-success: #2E7D32;
+  --c-warning: #ED6C02;
+  --c-danger: #C62828;
+  --c-info: #1565C0;
+
+  /* Neutros */
+  --c-bg: #F5F2EB;
+  --c-surface: #FFFFFF;
+  --c-border: #E0E0E0;
+  --c-text: #1F1B18;
+  --c-text-muted: #6B6560;
+
+  /* Estados semánticos */
+  --c-state-draft: #9E9E9E;
+  --c-state-pending: #ED6C02;
+  --c-state-approved: #2E7D32;
+  --c-state-rejected: #C62828;
+
+  /* Espaciado */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;
+  --sp-4: 16px; --sp-5: 20px; --sp-6: 24px;
+  --sp-8: 32px; --sp-10: 40px;
+
+  /* Radios y sombras */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+  --sh-sm: 0 1px 2px rgba(0,0,0,.05);
+  --sh-md: 0 2px 8px rgba(0,0,0,.08);
+  --sh-lg: 0 8px 24px rgba(0,0,0,.12);
+
+  /* Tipografía */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px;
+  --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 26px;
+
+  /* Layout */
+  --sidebar-w: 260px;
+  --topbar-h: 60px;
+}
+
+
+
+
+/* Espaciado más compacto en móvil */
+@media (max-width: 768px) {
+  :root {
+    --sp-4: 12px;
+    --sp-5: 16px;
+    --sp-6: 16px;
+    --sp-8: 24px;
+    --sp-10: 32px;
+    --topbar-h: 52px;
+    --sidebar-w: 280px;
+  }
+}

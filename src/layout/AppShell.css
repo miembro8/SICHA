@@ -1,0 +1,45 @@
+.shell {
+  display: flex;
+  height: 100vh;
+  height: 100dvh; /* dvh: mejor en móvil con barra de navegación */
+  overflow: hidden;
+}
+
+.shell__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shell__content {
+  flex: 1;
+  overflow: auto;
+  padding: var(--sp-6);
+  -webkit-overflow-scrolling: touch; /* inercia en iOS */
+}
+
+.shell__overlay {
+  display: none;
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 768px) {
+  .shell__content {
+    padding: var(--sp-4);
+  }
+
+  .shell__overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .45);
+    z-index: 40;
+    animation: fadeIn .15s ease-out;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
