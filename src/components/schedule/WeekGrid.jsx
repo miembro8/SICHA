@@ -30,7 +30,7 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
           end: slot.end_time,
           category: slot.category,
           classroom: slot.classroom_name,
-          color: sec.color ?? '#6B1F1F'
+          color: sec.color ?? '#334155'
         })
       })
     })

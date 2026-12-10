@@ -339,7 +339,7 @@ export default function ProposalBuilder() {
           {sections.map(sec => (
             <div key={sec.section_id} style={{
               padding: '8px 0',
-              borderBottom: '1px solid #EFEAE2',
+              borderBottom: '1px solid var(--c-border-soft)',
               display: 'flex', alignItems: 'center', gap: 8
             }}>
               <span style={{

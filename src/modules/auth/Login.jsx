@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { signIn } from '../../services/auth.service'
 import Button from '../../components/Button'
-import './auth.css'
+import AuthLayout from './AuthLayout'
 
 // Dominio interno para autoridades (docentes, jefes, directores, decanos).
 // No es un correo real; Supabase lo usa como identificador.
@@ -37,10 +37,10 @@ export default function Login() {
   }
 
   return (
-    <div className="auth">
+    <AuthLayout>
       <form className="auth__card" onSubmit={onSubmit}>
-        <h1 className="auth__title">Plataforma Académica UNI</h1>
-        <p className="auth__sub">Inicia sesión para continuar</p>
+        <h1 className="auth__title">Bienvenido a SICHA</h1>
+        <p className="auth__sub">Ingresa con tu correo institucional para continuar.</p>
 
         <label className="auth__label">Usuario o correo</label>
         <input
@@ -74,6 +74,6 @@ export default function Login() {
           <Link to="/registro">Regístrate aquí</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

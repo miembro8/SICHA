@@ -5,7 +5,7 @@
 }
 
 .negrita__hero {
-  background: linear-gradient(135deg, var(--c-primary), #3F1010);
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #1E3A8A 140%);
   color: #fff;
   border-radius: var(--r-lg);
   padding: var(--sp-8);
@@ -61,7 +61,7 @@
 
 .negrita__card:nth-child(2) { border-top-color: var(--c-accent); }
 .negrita__card:nth-child(2) .negrita__icon { background: var(--c-accent-soft); }
-.negrita__card:nth-child(2) .negrita__card-title { color: #0A5750; }
+.negrita__card:nth-child(2) .negrita__card-title { color: var(--c-accent-text); }
 .negrita__card:nth-child(3) { border-top-color: var(--c-warning); }
 .negrita__card:nth-child(4) { border-top-color: var(--c-info); }
 

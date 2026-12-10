@@ -1,5 +1,8 @@
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { signOut } from '../services/auth.service'
+import ThemeToggle from '../components/ThemeToggle'
+import Icon from '../components/Icon'
+import { pageTitle } from './nav'
 import './TopBar.css'
 
 const ROLE_LABEL = {
@@ -9,35 +12,29 @@ const ROLE_LABEL = {
 
 export default function TopBar({ onMenuClick }) {
   const { profile } = useAuth()
+  const { pathname } = useLocation()
 
-  // Iniciales para móvil (ej: "Adrian Rios" → "AR")
   const initials = (profile?.full_name ?? '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(w => w[0]?.toUpperCase())
-    .join('')
+    .split(' ').filter(Boolean).slice(0, 2)
+    .map(w => w[0]?.toUpperCase()).join('')
 
   return (
     <header className="topbar">
-      <button
-        type="button"
-        className="topbar__menu"
-        onClick={onMenuClick}
-        aria-label="Abrir menú"
-      >
-        ☰
+      <button type="button" className="topbar__menu" onClick={onMenuClick} aria-label="Abrir menú">
+        <Icon name="menu" size={22} />
       </button>
 
-      <div className="topbar__title">Plataforma Académica UNI</div>
+      <h1 className="topbar__title">{pageTitle(pathname, profile?.role)}</h1>
 
-      <div className="topbar__user">
-        <span className="topbar__name">{profile?.full_name}</span>
-        <span className="topbar__initials" aria-hidden="true">{initials}</span>
-        <span className="topbar__role">{ROLE_LABEL[profile?.role] ?? profile?.role}</span>
-        <button className="topbar__logout" onClick={() => signOut()}>
-          Salir
-        </button>
+      <div className="topbar__right">
+        <ThemeToggle />
+        <div className="topbar__user">
+          <span className="topbar__avatar" aria-hidden="true">{initials || '·'}</span>
+          <span className="topbar__who">
+            <span className="topbar__name">{profile?.full_name}</span>
+            <span className="topbar__role">{ROLE_LABEL[profile?.role] ?? profile?.role}</span>
+          </span>
+        </div>
       </div>
     </header>
   )

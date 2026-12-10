@@ -1,0 +1,67 @@
+// Menú por rol. Cada grupo tiene un título y sus enlaces.
+export const NAV = {
+  student: [
+    { title: 'Ciclos', items: [
+      { to: '/verano',              label: 'Ciclo de verano',  icon: 'summer' },
+      { to: '/regular/horarios',    label: 'Ciclo regular',    icon: 'calendar' },
+      { to: '/regular/solicitudes', label: 'Pedir cambio de horario', icon: 'swap' },
+      { to: '/regular/deudas',      label: 'Mis deudas',       icon: 'wallet' }
+    ]},
+    { title: 'Recursos', items: [
+      { to: '/examenes', label: 'Banco de exámenes', icon: 'file' },
+      { to: '/negrita',  label: 'Negrita',           icon: 'chat' }
+    ]}
+  ],
+  teacher: [
+    { title: 'Docente', items: [
+      { to: '/docente/solicitudes', label: 'Solicitudes',  icon: 'inbox' },
+      { to: '/docente/horario',     label: 'Mi propuesta', icon: 'edit' },
+      { to: '/docente/propuestas',  label: 'Historial',    icon: 'clock' }
+    ]}
+  ],
+  dept_head: [
+    { title: 'Jefatura', items: [
+      { to: '/jefe/propuestas', label: 'Propuestas pendientes', icon: 'check' }
+    ]}
+  ],
+  director: [
+    { title: 'Dirección', items: [
+      { to: '/director/propuestas', label: 'Propuestas pendientes', icon: 'check' }
+    ]}
+  ],
+  dean: [
+    { title: 'Decanato', items: [
+      { to: '/decano/propuestas', label: 'Aprobación final', icon: 'check' }
+    ]}
+  ],
+  admin: [
+    { title: 'Administración', items: [
+      { to: '/admin/usuarios',    label: 'Usuarios y roles',        icon: 'users' },
+      { to: '/admin/periodos',    label: 'Periodos y publicación',  icon: 'layers' },
+      { to: '/admin/verano',      label: 'Verano: demanda',         icon: 'chart' },
+      { to: '/admin/propuestas',  label: 'Propuestas de horario',   icon: 'check' },
+      { to: '/admin/solicitudes', label: 'Solicitudes de cambio',   icon: 'swap' }
+    ]}
+  ]
+}
+
+// Primera pantalla de cada rol (reemplaza la antigua página "Inicio").
+export const HOME_BY_ROLE = {
+  student: '/verano',
+  teacher: '/docente/solicitudes',
+  dept_head: '/jefe/propuestas',
+  director: '/director/propuestas',
+  dean: '/decano/propuestas',
+  admin: '/admin/usuarios'
+}
+
+// Título de la página actual para la barra superior
+export function pageTitle(pathname, role) {
+  for (const group of NAV[role] ?? []) {
+    for (const it of group.items) {
+      if (pathname === it.to || pathname.startsWith(it.to + '/')) return it.label
+    }
+  }
+  if (pathname.startsWith('/regular')) return 'Ciclo regular'
+  return 'SICHA'
+}

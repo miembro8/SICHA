@@ -1,0 +1,16 @@
+.theme-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 14px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  font-size: var(--fs-sm); font-weight: 500;
+  transition: background .15s, border-color .15s;
+}
+.theme-toggle:hover { background: var(--c-primary-soft); }
+.theme-toggle:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-focus); }
+@media (max-width: 768px) {
+  .theme-toggle { width: 40px; padding: 0; justify-content: center; }
+  .theme-toggle__label { display: none; }
+}

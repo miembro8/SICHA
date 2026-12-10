@@ -21,19 +21,13 @@ import AdminUsers from './modules/admin/AdminUsers'
 import AdminPeriods from './modules/admin/AdminPeriods'
 import AdminSummer from './modules/admin/AdminSummer'
 import AdminRequests from './modules/admin/AdminRequests'
+import { useRole } from './hooks/useRole'
+import { HOME_BY_ROLE } from './layout/nav'
 
-function Home() {
-  return (
-    <AppShell>
-      <div className="home-flyer">
-        <img
-          src="/flyer-inicio.png.jpeg"
-          alt="Información de bienvenida"
-          className="home-flyer__img"
-        />
-      </div>
-    </AppShell>
-  )
+/* Ya no hay página "Inicio": cada rol entra directo a su primera pantalla. */
+function HomeRedirect() {
+  const { role } = useRole()
+  return <Navigate to={HOME_BY_ROLE[role] ?? '/login'} replace />
 }
 
 /* Página protegida por sesión y rol, dentro del marco de la app */
@@ -54,8 +48,8 @@ export default function Router() {
       <Route path="/login"    element={<Login />} />
       <Route path="/registro" element={<Register />} />
 
-      {/* ---------- Home ---------- */}
-      <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+      {/* ---------- Entrada: redirige según el rol ---------- */}
+      <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
 
       {/* ---------- Estudiante ---------- */}
       {/* SummerLayout decide qué mostrar según el estado del periodo. */}

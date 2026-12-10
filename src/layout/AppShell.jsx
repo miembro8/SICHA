@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
+import Credit from '../components/Credit'
 import './AppShell.css'
 
 export default function AppShell({ children }) {
@@ -40,7 +41,10 @@ export default function AppShell({ children }) {
 
       <div className="shell__main">
         <TopBar onMenuClick={() => setSidebarOpen(o => !o)} />
-        <main className="shell__content">{children}</main>
+        <main className="shell__content">
+          <div className="shell__page">{children}</div>
+          <Credit className="shell__credit" />
+        </main>
       </div>
     </div>
   )

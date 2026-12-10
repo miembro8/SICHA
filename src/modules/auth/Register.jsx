@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { signUp, UNI_DOMAIN } from '../../services/auth.service'
 import { SCHOOLS } from '../../services/schools.service'
 import Button from '../../components/Button'
-import './auth.css'
+import AuthLayout from './AuthLayout'
 
 const CODE_REGEX = /^[0-9]{8}[A-Z]$/
 
@@ -59,7 +59,7 @@ export default function Register() {
 
   if (done) {
     return (
-      <div className="auth">
+      <AuthLayout>
         <div className="auth__card">
           <h1 className="auth__title">Cuenta creada</h1>
           <p className="auth__sub">
@@ -69,12 +69,12 @@ export default function Register() {
           </p>
           <Link to="/login"><Button style={{ width: '100%' }}>Ir a iniciar sesión</Button></Link>
         </div>
-      </div>
+      </AuthLayout>
     )
   }
 
   return (
-    <div className="auth">
+    <AuthLayout>
       <form className="auth__card" onSubmit={onSubmit}>
         <h1 className="auth__title">Crear cuenta</h1>
         <p className="auth__sub">
@@ -145,6 +145,6 @@ export default function Register() {
           ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

@@ -5,5 +5,5 @@
 .admin__table td, .admin__table th { vertical-align: middle; }
 .admin__muted { color: var(--c-text-muted); font-size: 12px; }
 .admin__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.admin__state { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #EFEAE2; font-size: 12px; }
-.admin__state.is-active { background: var(--c-primary); color: #fff; }
+.admin__state { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--c-border-soft); font-size: 12px; }
+.admin__state.is-active { background: var(--c-primary); color: var(--c-on-primary); }

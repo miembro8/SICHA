@@ -45,7 +45,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
           </div>
           <span className="sug-group__type">{TYPE_LABEL[group.type] ?? group.type}</span>
           {suggested && group.has_competitors && (
-            <span className="sug-group__type" style={{ marginLeft: 6, background: 'var(--c-success, #2e7d32)', color: '#fff' }}>
+            <span className="sug-group__type" style={{ marginLeft: 6, background: 'var(--c-success)', color: 'var(--c-on-primary)' }}>
               Sugerida: es la más pedida
             </span>
           )}

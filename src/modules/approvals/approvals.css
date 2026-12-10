@@ -53,7 +53,7 @@
 .approval-progress__dot {
   width: 32px; height: 32px; border-radius: 50%;
   display: grid; place-items: center;
-  background: #EEE; color: var(--c-text-muted);
+  background: var(--c-muted-bg); color: var(--c-text-muted);
   border: 2px solid var(--c-border);
   font-size: 13px; font-weight: 700;
   position: relative; z-index: 1;
@@ -65,7 +65,7 @@
 }
 
 .approval-progress__step.is-done .approval-progress__dot {
-  background: var(--c-success); color: #fff; border-color: var(--c-success);
+  background: var(--c-success); color: var(--c-on-primary); border-color: var(--c-success);
 }
 .approval-progress__step.is-done .approval-progress__label {
   color: var(--c-success); font-weight: 500;
@@ -73,15 +73,15 @@
 .approval-progress__step.is-done::before { background: var(--c-success); }
 
 .approval-progress__step.is-current .approval-progress__dot {
-  background: var(--c-primary); color: #fff; border-color: var(--c-primary);
-  box-shadow: 0 0 0 4px rgba(107,31,31,.15);
+  background: var(--c-primary); color: var(--c-on-primary); border-color: var(--c-primary);
+  box-shadow: 0 0 0 4px var(--c-focus);
 }
 .approval-progress__step.is-current .approval-progress__label {
   color: var(--c-primary); font-weight: 600;
 }
 
 .approval-progress__step.is-rejected .approval-progress__dot {
-  background: var(--c-danger); color: #fff; border-color: var(--c-danger);
+  background: var(--c-danger); color: var(--c-on-primary); border-color: var(--c-danger);
 }
 .approval-progress__step.is-rejected .approval-progress__label {
   color: var(--c-danger); font-weight: 600;
@@ -131,7 +131,7 @@
 .review__section-row {
   display: flex; align-items: center; gap: var(--sp-3);
   padding: var(--sp-3) 0;
-  border-bottom: 1px solid #EFEAE2;
+  border-bottom: 1px solid var(--c-border-soft);
   font-size: var(--fs-sm);
 }
 .review__section-row:last-child { border-bottom: none; }
@@ -171,7 +171,7 @@
   font-size: 11px; color: var(--c-text-muted); margin-top: 2px;
 }
 .timeline__comment {
-  background: #FAF7F0;
+  background: var(--c-surface-2);
   border-left: 3px solid var(--c-primary);
   padding: var(--sp-2) var(--sp-3);
   border-radius: 4px;
@@ -190,12 +190,12 @@
 .review__action-info {
   padding: var(--sp-3);
   background: var(--c-accent-soft);
-  color: #0A5750;
+  color: var(--c-accent-text);
   border-radius: var(--r-sm);
   font-size: var(--fs-sm);
 }
 .review__action-info.is-warn {
-  background: #FFF4E5; color: #8A4500;
+  background: var(--c-warning-soft); color: var(--c-warning-text);
 }
 .review__action-buttons {
   display: flex; gap: var(--sp-2);
@@ -205,7 +205,7 @@
 /* ---------- Modal ---------- */
 .modal-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,.45);
+  background: var(--c-overlay);
   display: grid; place-items: center;
   z-index: 100; padding: var(--sp-4);
 }
@@ -239,7 +239,7 @@
 .modal__textarea:focus {
   outline: none;
   border-color: var(--c-primary);
-  box-shadow: 0 0 0 3px rgba(107,31,31,.12);
+  box-shadow: 0 0 0 3px var(--c-focus);
 }
 .modal__actions {
   display: flex; justify-content: flex-end;
