@@ -180,3 +180,63 @@ export async function getSurveyTimeline(periodId) {
     return { label: `${d}/${m}`, value: acc, daily: n }
   })
 }
+
+/* ---------- Reporte del sondeo (admin): CSV que abre Excel ----------
+   Una fila por curso con interesados por escuela, mínimo, decisión,
+   secciones y docente. No incluye datos personales de los alumnos. */
+export async function downloadSummerReport(period) {
+  const [demand, sel, secs] = await Promise.all([
+    getDemand(period.id),
+    supabase.from('summer_selections')
+      .select('course_id, priority, summer_surveys!inner (id, period_id, profiles (schools (code)))')
+      .eq('summer_surveys.period_id', period.id),
+    supabase.from('sections')
+      .select('course_id, code, teacher_name, is_open')
+      .eq('period_id', period.id)
+  ])
+  if (sel.error) throw sel.error
+  if (secs.error) throw secs.error
+
+  const bySchool = {}
+  for (const r of sel.data ?? []) {
+    const school = r.summer_surveys?.profiles?.schools?.code ?? 'SIN ESCUELA'
+    const k = r.course_id
+    bySchool[k] ??= { EPIES: 0, EPIEC: 0, otros: 0, p1: 0 }
+    if (school === 'EPIES' || school === 'EPIEC') bySchool[k][school]++
+    else bySchool[k].otros++
+    if (r.priority === 1) bySchool[k].p1++
+  }
+  const sectionsOf = id => (secs.data ?? []).filter(s => s.course_id === id && s.is_open)
+
+  const DEC = { confirmado: 'Se abre', descartado: 'No se abre' }
+  const header = ['Código', 'Curso', 'Créditos', 'Interesados', 'EPIES', 'EPIEC', 'Como 1.ª opción',
+                  'Mínimo', 'Tope por sección', 'Situación', 'Decisión', 'Secciones', 'Docente']
+  const rows = demand.map(r => {
+    const b = bySchool[r.course_id] ?? { EPIES: 0, EPIEC: 0, p1: 0 }
+    const ss = sectionsOf(r.course_id)
+    return [r.course_code, r.course_name, r.credits, r.interested, b.EPIES, b.EPIEC, b.p1,
+            r.min_interested, r.section_capacity,
+            r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Falta demanda',
+            DEC[r.course_status] ?? 'Sin decidir',
+            ss.map(s => s.code).join(' '),
+            [...new Set(ss.map(s => s.teacher_name).filter(Boolean))].join(', ')]
+  })
+  const students = new Set((sel.data ?? []).map(r => r.summer_surveys?.id)).size
+  const meta = [
+    [`Reporte del sondeo de verano · ${period.name} (${period.code})`],
+    [`Generado: ${new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' })}`],
+    [`Alumnos con al menos un curso: ${students} · Cursos elegidos en total: ${(sel.data ?? []).length}`],
+    []
+  ]
+  const esc = v => {
+    const t = String(v ?? '')
+    return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+  }
+  const csv = [...meta, header, ...rows].map(line => line.map(esc).join(';')).join('\r\n')
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `reporte-verano-${period.code.replace(/\s+/g, '-')}.csv`
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}

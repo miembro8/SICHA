@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getActiveSummerPeriod, getDemand, getSurveyTimeline } from '../../services/summer.service'
+import { getActiveSummerPeriod, getDemand, getSurveyTimeline, downloadSummerReport } from '../../services/summer.service'
 import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
 import { upsertSummerCourse, decideSummerCourse, listTeachers } from '../../services/admin.service'
@@ -62,6 +62,7 @@ function Row({ r, periodId, teachers, onDone }) {
           {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name || t.email}</option>)}
         </select>{' '}
         <Button size="sm" variant="primary" disabled={busy || !teacherId}
+          title={teacherId ? 'Abrir el curso con este docente' : 'Primero elige el docente'}
           onClick={() => decide(true)}>Abrir</Button>{' '}
         <Button size="sm" variant="ghost" disabled={busy}
           onClick={() => decide(false)}>Descartar</Button>
@@ -139,7 +140,12 @@ export default function AdminSummer() {
         </div>
       )}
 
-      <Card title={`Demanda del sondeo · ${period.name}`}>
+      <Card title={`Demanda del sondeo · ${period.name}`}
+        actions={rows.length > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => downloadSummerReport(period).catch(e => setError(e.message))}>
+            Descargar reporte (Excel)
+          </Button>
+        )}>
         <p className="admin__muted">
           El mínimo y el tope por sección se pueden cambiar por curso. Cuando decidas, marca qué cursos
           se abren; luego pasa el periodo a «Cursos confirmados».
