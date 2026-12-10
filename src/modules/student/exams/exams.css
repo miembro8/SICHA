@@ -62,7 +62,7 @@
 .exams__filter select:focus {
   outline: none;
   border-color: var(--c-primary);
-  box-shadow: 0 0 0 3px rgba(107,31,31,.12);
+  box-shadow: 0 0 0 3px var(--c-focus);
 }
 
 /* Botón "Limpiar filtros" (hijo directo del grid) */
@@ -99,7 +99,7 @@
 
 /* ---------- Visor ---------- */
 .viewer {
-  background: #1F1B18;
+  background: #111827;
   border-radius: var(--r-md);
   padding: var(--sp-4);
   margin-top: var(--sp-2);
@@ -150,7 +150,7 @@
 }
 
 .viewer__stage {
-  background: #0A0908;
+  background: #0B0F17;
   border-radius: var(--r-sm);
   overflow: auto;
   max-height: 72vh;

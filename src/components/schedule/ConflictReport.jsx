@@ -26,7 +26,7 @@ export default function ConflictReport({ analysis, saved }) {
 
       {analysis.conflicts.length > 0 && (
         <>
-          <h4 style={{ margin: '16px 0 8px', fontSize: 13, color: '#6B4B00' }}>
+          <h4 style={{ margin: '16px 0 8px', fontSize: 13, color: 'var(--c-warning-text)' }}>
             Solapamientos detectados ({analysis.conflicts.length})
           </h4>
           {analysis.conflicts.map((c, i) => (

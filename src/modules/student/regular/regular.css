@@ -17,19 +17,19 @@
   width: 32px; height: 32px; border-radius: 50%;
   display: grid; place-items: center;
   font-size: 12px; font-weight: 600;
-  background: #EEE; color: var(--c-text-muted);
-  border: 2px solid #DDD;
+  background: var(--c-muted-bg); color: var(--c-text-muted);
+  border: 2px solid var(--c-border);
 }
-.regular__step-label { font-size: var(--fs-xs); color: var(--c-text-muted); }
-.regular__step.is-done   .regular__step-dot { background: var(--c-success); color:#fff; border-color: var(--c-success); }
-.regular__step.is-active .regular__step-dot { background: var(--c-primary); color:#fff; border-color: var(--c-primary); }
+.regular__step-label { font-size: var(--fs-sm); color: var(--c-text-muted); }
+.regular__step.is-done   .regular__step-dot { background: var(--c-success); color: var(--c-on-primary); border-color: var(--c-success); }
+.regular__step.is-active .regular__step-dot { background: var(--c-primary); color: var(--c-on-primary); border-color: var(--c-primary); }
 .regular__step.is-active .regular__step-label { color: var(--c-primary); font-weight: 600; }
 .regular__step.is-done   .regular__step-label { color: var(--c-success); }
 
 /* Bloqueador de deuda */
 .debt-block {
-  background: #FDECEA;
-  border: 1px solid #F5C6C3;
+  background: var(--c-danger-soft);
+  border: 1px solid var(--c-danger-border);
   border-left: 4px solid var(--c-danger);
   border-radius: var(--r-md);
   padding: var(--sp-5);
@@ -42,7 +42,7 @@
 }
 .debt-block__body {
   font-size: var(--fs-sm);
-  color: #5C1F1C;
+  color: var(--c-danger-text);
   line-height: 1.55;
 }
 .debt-block__amount {
@@ -52,7 +52,7 @@
   margin: var(--sp-3) 0;
 }
 .debt-block__items {
-  background: #fff;
+  background: var(--c-surface);
   border-radius: var(--r-sm);
   padding: var(--sp-3);
   margin-top: var(--sp-3);
@@ -61,18 +61,18 @@
   display: flex; justify-content: space-between;
   padding: var(--sp-2) 0;
   font-size: var(--fs-sm);
-  border-bottom: 1px solid #F5E5E4;
+  border-bottom: 1px solid var(--c-danger-border);
 }
 .debt-block__item:last-child { border-bottom: none; }
 
 /* Estado OK */
 .debt-ok {
-  background: #E8F5E9;
+  background: var(--c-success-soft);
   border-left: 4px solid var(--c-success);
   border-radius: var(--r-md);
   padding: var(--sp-4);
   display: flex; align-items: center; gap: var(--sp-3);
-  color: #1B5E20;
+  color: var(--c-success-text);
   font-size: var(--fs-sm);
 }
 

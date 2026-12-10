@@ -9,17 +9,31 @@ body {
   font-size: var(--fs-md);
   color: var(--c-text);
   background: var(--c-bg);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  transition: background-color .2s, color .2s;
 }
 
-a { color: var(--c-primary); text-decoration: none; }
+h1, h2, h3, h4 { color: var(--c-text); letter-spacing: -.2px; }
+
+/* Controles de formulario coherentes con el tema */
+input, select, textarea {
+  font-family: inherit;
+  color: var(--c-text);
+  background-color: var(--c-surface);
+  border-color: var(--c-border);
+}
+input::placeholder, textarea::placeholder { color: var(--c-text-muted); opacity: .8; }
+:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+
+a { color: var(--c-accent-text); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 button { font-family: inherit; cursor: pointer; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #C9C3BC; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: var(--c-scroll); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--c-primary); }
 
 /* Utilidades mínimas (no usamos Tailwind) */
@@ -69,31 +83,5 @@ button { font-family: inherit; cursor: pointer; }
     border-radius: 0;
     padding: var(--sp-4);
     overflow-y: auto;
-  }
-}
-
-
-
-.home-flyer {
-  display: flex;
-  justify-content: center;
-  padding: var(--sp-4);
-}
-
-.home-flyer__img {
-  max-width: 100%;
-  width: auto;
-  height: auto;
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-md);
-}
-
-@media (max-width: 768px) {
-  .home-flyer {
-    padding: 0;
-  }
-  .home-flyer__img {
-    border-radius: var(--r-md);
-    box-shadow: none;
   }
 }

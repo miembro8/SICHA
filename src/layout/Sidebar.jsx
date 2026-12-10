@@ -1,82 +1,52 @@
 import { NavLink } from 'react-router-dom'
 import { useRole } from '../hooks/useRole'
+import { signOut } from '../services/auth.service'
+import Icon from '../components/Icon'
+import { NAV } from './nav'
 import './Sidebar.css'
-
-const NAV = {
-  student: [
-    { to: '/',               label: 'Inicio',            end: true },
-    { to: '/examenes',       label: 'Banco de exámenes' },
-    { to: '/negrita',        label: 'Negrita' },
-    { to: '/verano',         label: 'Ciclo verano' },
-    { to: '/regular',        label: 'Ciclo regular' },
-    { to: '/regular/solicitudes', label: 'Pedir cambio de horario' },
-    { to: '/regular/deudas', label: 'Mis deudas' }
-  ],
-  teacher: [
-    { to: '/',                    label: 'Inicio', end: true },
-    { to: '/docente/solicitudes', label: 'Solicitudes' },
-    { to: '/docente/horario',     label: 'Mi propuesta' },
-    { to: '/docente/propuestas',  label: 'Historial' }
-  ],
-  dept_head: [
-    { to: '/',                label: 'Inicio', end: true },
-    { to: '/jefe/propuestas', label: 'Propuestas pendientes' }
-  ],
-  director: [
-    { to: '/',                    label: 'Inicio', end: true },
-    { to: '/director/propuestas', label: 'Propuestas pendientes' }
-  ],
-  dean: [
-    { to: '/',                  label: 'Inicio', end: true },
-    { to: '/decano/propuestas', label: 'Aprobación final' }
-  ],
-  admin: [
-    { to: '/',                  label: 'Inicio', end: true },
-    { to: '/admin/usuarios',    label: 'Usuarios y roles' },
-    { to: '/admin/periodos',    label: 'Periodos y publicación' },
-    { to: '/admin/verano',      label: 'Verano: demanda y cursos' },
-    { to: '/admin/propuestas',  label: 'Propuestas de horario' },
-    { to: '/admin/solicitudes', label: 'Solicitudes de cambio' }
-  ]
-}
 
 export default function Sidebar({ isOpen, onClose }) {
   const { role } = useRole()
-  const items = NAV[role] ?? []
+  const groups = NAV[role] ?? []
 
   return (
     <aside className={`sidebar ${isOpen ? 'is-open' : ''}`}>
       <div className="sidebar__brand">
-        <div className="sidebar__logo">UNI</div>
+        <div className="sidebar__logo">S</div>
         <div className="sidebar__brand-text">
-          <strong>Académica</strong>
-          <span>Plataforma</span>
+          <strong>SICHA</strong>
+          <span>FIEECS · UNI</span>
         </div>
-        <button
-          type="button"
-          className="sidebar__close"
-          onClick={onClose}
-          aria-label="Cerrar menú"
-        >
-          ×
+        <button type="button" className="sidebar__close" onClick={onClose} aria-label="Cerrar menú">
+          <Icon name="close" />
         </button>
       </div>
 
       <nav className="sidebar__nav">
-        {items.map(item => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            onClick={onClose}
-            className={({ isActive }) =>
-              'sidebar__link' + (isActive ? ' is-active' : '')
-            }
-          >
-            {item.label}
-          </NavLink>
+        {groups.map(g => (
+          <div key={g.title} className="sidebar__group">
+            <div className="sidebar__group-title">{g.title}</div>
+            {g.items.map(item => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={onClose}
+                className={({ isActive }) => 'sidebar__link' + (isActive ? ' is-active' : '')}
+              >
+                <Icon name={item.icon} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
+
+      <div className="sidebar__foot">
+        <button type="button" className="sidebar__link sidebar__logout" onClick={() => signOut()}>
+          <Icon name="logout" />
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
     </aside>
   )
 }

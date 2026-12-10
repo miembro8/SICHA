@@ -1,6 +1,7 @@
+// Paleta sobria para bloques de cursos (texto blanco legible en ambos modos).
 export const PALETTE = [
-  '#6B1F1F', '#B23A48', '#C97B4E', '#4E8B7A', '#2F6B8E',
-  '#5A4E8C', '#8C4E82', '#6E7B2F', '#A8763E', '#3E7A8C'
+  '#334155', '#2563EB', '#0F766E', '#7C3AED', '#B45309',
+  '#0E7490', '#4D7C0F', '#BE185D', '#4338CA', '#9A3412'
 ]
 
 export function getCourseColor(seed) {

@@ -6,9 +6,9 @@
 .btn--md { padding: 10px 18px; font-size: var(--fs-md); }
 .btn--lg { padding: 12px 22px; font-size: var(--fs-lg); }
 
-.btn--primary { background: var(--c-primary); color: #fff; }
+.btn--primary { background: var(--c-primary); color: var(--c-on-primary); }
 .btn--primary:hover { background: var(--c-primary-hover); }
-.btn--accent  { background: var(--c-accent);  color: #06312E; }
+.btn--accent  { background: var(--c-accent);  color: var(--c-on-accent); }
 .btn--ghost   { background: transparent; color: var(--c-primary); border: 1px solid var(--c-primary); }
-.btn--danger  { background: var(--c-danger);  color: #fff; }
+.btn--danger  { background: var(--c-danger);  color: var(--c-on-primary); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
