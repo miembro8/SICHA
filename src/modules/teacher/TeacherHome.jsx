@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Outlet, NavLink, useOutletContext } from 'react-router-dom'
-import { getMyOfferings, getMyProposals } from '../../services/teacher.service'
+import { Outlet, NavLink } from 'react-router-dom'
+import { getMyOfferings, getMyProposals, getTeacherPeriod } from '../../services/teacher.service'
 import { useAuth } from '../../hooks/useAuth'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
@@ -10,26 +10,29 @@ import './teacher.css'
 
 export default function TeacherHome() {
   const { profile } = useAuth()
-  const { period } = useOutletContext() ?? {}
+  const [period, setPeriod] = useState(null)
   const [offerings, setOfferings] = useState([])
   const [proposals, setProposals] = useState([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (!period?.id) return
+    if (!profile?.id) return
     ;(async () => {
       try {
+        const per = await getTeacherPeriod()
+        setPeriod(per)
+        if (!per) return
         const [o, p] = await Promise.all([
-          getMyOfferings(period.id),
-          getMyProposals(period.id)
+          getMyOfferings(per.id, profile.id),
+          getMyProposals(per.id, profile.id)
         ])
         setOfferings(o)
         setProposals(p)
       } catch (e) { setError(e.message) }
       finally { setBusy(false) }
     })()
-  }, [period?.id])
+  }, [profile?.id])
 
   if (busy) return <Spinner />
   if (!period) return <EmptyState icon="📅" title="No hay periodo activo" />
@@ -46,6 +49,8 @@ export default function TeacherHome() {
           'teacher__tab' + (isActive ? ' is-active' : '')}>Solicitudes</NavLink>
         <NavLink to="/docente/horario" className={({ isActive }) =>
           'teacher__tab' + (isActive ? ' is-active' : '')}>Mi propuesta</NavLink>
+        <NavLink to="/docente/propuestas" className={({ isActive }) =>
+          'teacher__tab' + (isActive ? ' is-active' : '')}>Historial</NavLink>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
@@ -54,7 +59,7 @@ export default function TeacherHome() {
             {offerings.length}
           </div>
           <div className="u-muted" style={{ fontSize: 13 }}>
-            oferta(s) en el periodo
+            curso(s) en {period.name}
           </div>
         </Card>
         <Card title="Secciones asignadas">
@@ -77,8 +82,8 @@ export default function TeacherHome() {
 
       <Card title="Mis cursos del periodo">
         {offerings.length === 0 ? (
-          <EmptyState icon="📚" title="Sin cursos asignados"
-            description="Cuando coordinación te asigne cursos, aparecerán aquí." />
+          <EmptyState icon="📚" title="Sin cursos asignados en este periodo"
+            description="Si dictaste en el ciclo anterior, entra a «Mi propuesta»: SICHA copiará tus cursos y tu horario para que solo cambies lo necesario. Si no aparecen, pide al administrador que vincule tu nombre." />
         ) : (
           offerings.map(o => (
             <div key={o.offering_id} className="prop-card">
@@ -87,12 +92,12 @@ export default function TeacherHome() {
                   {o.course_code} — {o.course_name}
                 </div>
                 <div className="prop-card__meta">
-                  Ciclo {o.cycle} · {o.department_name ?? '—'} ·
+                  {o.cycle ? `Ciclo ${o.cycle} · ` : ''}
                   {' '}{o.sections.length} sección(es)
                 </div>
               </div>
               <div className="prop-card__actions">
-                <NavLink to={`/docente/horario?offering=${o.offering_id}`}>
+                <NavLink to="/docente/horario">
                   <Button variant="ghost" size="sm">Ver propuesta</Button>
                 </NavLink>
               </div>

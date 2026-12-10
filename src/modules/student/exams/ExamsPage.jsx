@@ -122,10 +122,6 @@ export default function ExamsPage() {
                     <td><strong>{r.period_code}</strong></td>
                     <td>
                       {r.course_code} — {r.course_name}
-                      <div style={{ fontSize: 11, color: 'var(--c-text-muted)' }}>
-                        Ciclo {r.cycle}
-                        {r.department_name && ` · ${r.department_name}`}
-                      </div>
                     </td>
                     <td>{r.exam_type_label}</td>
                     <td style={{ textAlign: 'right' }}>

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   getCoursesForStudent,
-  getPrerequisites,
   getStudentCreditsRecord,
   getSurvey,
   saveSurveyCredits,
@@ -14,7 +13,6 @@ import Spinner from '../../../../components/Spinner'
 import SurveyCourseCard from './SurveyCourseCard'
 import DemandPanel from '../shared/DemandPanel'
 
-const MAX = 2
 
 /**
  * Ciclo regular que debe estar en student_credit_totals.last_period_code
@@ -42,6 +40,7 @@ export default function Survey({ period, profile }) {
   const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
 
   const isOpen = period.current_state === 'sondeo_abierto'
+  const MAX = period.max_courses_per_student ?? 2
 
   /* -----------------------------------------------------------
    * Carga inicial
@@ -52,7 +51,7 @@ export default function Survey({ period, profile }) {
     ;(async () => {
       try {
         if (!profile?.school_id) {
-          throw new Error('Tu perfil no tiene una escuela asignada. Contacta a registro.')
+          throw new Error('Tu perfil no tiene una escuela asignada. Pide al administrador que la registre.')
         }
 
         const [baseRecord, existing] = await Promise.all([
@@ -64,7 +63,7 @@ export default function Survey({ period, profile }) {
 
         setCreditsRecord(baseRecord)
 
-        const hasSavedCredits     = !!existing?.credits_approved
+        const hasSavedCredits     = existing != null
         const lastMatchesCurrent  = baseRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
         const alreadyConfirmed    = hasSavedCredits || lastMatchesCurrent
 
@@ -77,10 +76,7 @@ export default function Survey({ period, profile }) {
         }
 
         if (alreadyConfirmed) {
-          const courses = await getCoursesForStudent({
-            schoolId: profile.school_id,
-            periodId: period.id
-          })
+          const courses = await getCoursesForStudent({ periodId: period.id })
           if (!mounted) return
           setAllCourses(courses)
 
@@ -133,10 +129,7 @@ export default function Survey({ period, profile }) {
       await saveSurveyCredits(period.id, value)
       setCreditsConfirmed(true)
 
-      const courses = await getCoursesForStudent({
-        schoolId: profile.school_id,
-        periodId: period.id
-      })
+      const courses = await getCoursesForStudent({ periodId: period.id })
       setAllCourses(courses)
     } catch (e) {
       setError(e.message)
@@ -195,7 +188,7 @@ export default function Survey({ period, profile }) {
     }
 
     if (selected.length >= MAX) {
-      setError('En ciclo verano solo puedes seleccionar un máximo de 2 cursos.')
+      setError(`En ciclo verano solo puedes seleccionar un máximo de ${MAX} cursos.`)
       return
     }
 
@@ -212,7 +205,7 @@ export default function Survey({ period, profile }) {
     setLoadingPrereqs(prev => new Set(prev).add(course.course_id))
 
     try {
-      const prereqs = await getPrerequisites(profile.school_id, course.course_id)
+      const prereqs = course.prerequisites ?? []
       const conflicto = prereqs.find(p => isSelected(p.prerequisite_id))
       if (conflicto) {
         setError(
@@ -342,6 +335,7 @@ export default function Survey({ period, profile }) {
       }))
 
       await submitSurvey({
+        periodId: period.id,
         credits: Number(credits),
         courses: payload
       })
@@ -365,6 +359,12 @@ export default function Survey({ period, profile }) {
       <div className="summer__grid">
         <div>
           <Card title="1. Sondeo del ciclo verano">
+          {isOpen && period.survey_closes_at && (
+            <div className="alert alert--info">
+              Puedes cambiar tu elección hasta el{' '}
+              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.
+            </div>
+          )}
             {!isOpen && (
               <div className="alert alert--warning">
                 El sondeo no está abierto.
@@ -427,6 +427,12 @@ export default function Survey({ period, profile }) {
     <div className="summer__grid">
       <div>
         <Card title="1. Sondeo del ciclo verano">
+          {isOpen && period.survey_closes_at && (
+            <div className="alert alert--info">
+              Puedes cambiar tu elección hasta el{' '}
+              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.
+            </div>
+          )}
           {!isOpen && (
             <div className="alert alert--warning">
               El sondeo no está abierto. Puedes revisar tu registro, pero no editarlo.

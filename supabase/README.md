@@ -1,0 +1,77 @@
+# Base de datos de SICHA (Supabase / PostgreSQL)
+
+Todo el esquema vive aquí, versionado. Para crear la base desde cero se aplican
+las migraciones en orden (`supabase db push` o el conector de Supabase).
+
+| Migración | Qué contiene |
+|---|---|
+| `0100_base_usuarios` | Roles, escuelas, departamentos y perfiles. Registro solo con correo @uni.pe y siempre como estudiante. |
+| `0200_plan_de_estudios` | Catálogo de cursos, planes EPIES y EPIEC, prerrequisitos por plan y rangos de ciclo relativo. |
+| `0300_periodos_y_alumnos` | Periodos con hora de cierre del sondeo, créditos del Excel, notas por periodo (para turnos), deudas y banco de exámenes. |
+| `0400_ciclo_verano` | Sondeo (máx. 2 cursos), mínimo configurable por curso, 40 por sección, demanda en tiempo real. |
+| `0500_ciclo_regular_horarios` | Aulas, secciones, bloques de horario (histórico y vigente), versiones publicadas, propuestas del docente, solicitudes de cambio de alumnos y horarios guardados. |
+| `0600_avisos_y_auditoria` | Notificaciones dentro de la app, anuncios y registro de todos los cambios. |
+| `0700_funciones` | Funciones (RPC) que usa el frontend. |
+
+## Reglas que hace cumplir la base
+
+- **Roles:** `student`, `teacher`, `dept_head`, `director`, `dean`, `admin`. Solo el admin
+  cambia roles (`set_user_role`). Un usuario no puede editar su propio rol.
+- **Aprobación de propuestas de horario:** docente → jefe de departamento → director de
+  escuela → decano. El admin puede actuar en cualquier etapa. Acciones: `enviar`,
+  `aprobar`, `devolver` (vuelve a borrador) y `rechazar`.
+- **Sondeo de verano:** máximo 2 cursos, el alumno puede cambiar su elección hasta
+  `survey_closes_at`, y solo puede elegir cursos de su plan hasta su ciclo relativo.
+  Los prerrequisitos se **declaran** (no hay lista oficial de cursos aprobados): si el
+  alumno declara que no aprobó uno, no puede elegir el curso.
+- **Demanda:** `v_summer_demand` muestra si cada curso tiene demanda `insuficiente`,
+  `minimo_alcanzado` o `superior_al_minimo`. Cuando un curso alcanza el mínimo, los
+  interesados reciben un aviso.
+- **Solicitudes de cambio:** son individuales. Las que piden exactamente lo mismo se
+  agrupan. En `v_change_demand`, `rank = 1` es la más pedida (la sugerida) y
+  `has_competitors` indica que hay otras propuestas para la misma sección.
+- **Cruces:** `slot_conflicts()` y `check_proposal()` avisan si un aula o un docente ya
+  está ocupado a esa hora. Una propuesta con aula ocupada no se puede enviar.
+- **Trazabilidad:** `audit_log` guarda quién cambió qué y cuándo. Cada publicación de
+  horario queda como versión en `schedule_versions`.
+
+## Datos iniciales (`seed/`)
+
+Después de las migraciones se ejecutan, en orden:
+
+| Archivo | Contenido |
+|---|---|
+| `01_catalogo.sql` | Escuelas, 153 cursos, planes EPIES y EPIEC (167 filas), 136 prerrequisitos, rangos de ciclo relativo, rangos de promedio y tipos de examen. |
+| `02_horarios_2026_1.sql` | Horario del ciclo 2026-1: 218 secciones y 495 bloques en 31 aulas. |
+
+Todo se copió de la base anterior y se verificó con una suma de control (md5) contra el
+original. Por el camino se limpiaron los datos: se quitaron los cursos de prueba
+(MAT101, FIS101…), el ciclo se toma del plan (no de `courses.cycle`) y "Sin Aula" queda
+sin aula asignada.
+
+Los créditos de los 926 alumnos (Excel) **no** están en el repositorio porque son datos
+personales. Se cargan directamente en la base.
+
+Nota: el horario 2026-1 tiene 8 cruces de aula, en su mayoría secciones que comparten la
+misma clase de teoría. Por eso los cruces se **avisan** (`slot_conflicts`) en lugar de
+prohibirse con una restricción.
+
+## Pendiente en el frontend
+
+El frontend actual todavía llama a las funciones y vistas antiguas. Hay que adaptarlo
+a los nombres nuevos (`submit_summer_survey(periodo, créditos, cursos)`,
+`v_summer_demand`, `v_schedule`, `transition_proposal` con acciones en español, etc.)
+y enviar `school_code` en lugar de `role` al registrarse.
+
+## Estado del proyecto nuevo (10 dic 2026)
+
+- Proyecto Supabase `shutwpgjgbbdihxzydpl` (SICHA, sa-east-1): las 8 migraciones aplicadas y
+  los datos cargados (153 cursos, 167 cursos de plan, 136 prerrequisitos, 22 rangos de ciclo,
+  31 aulas, 218 secciones, 495 bloques del 2026-1 y créditos de 926 alumnos). Cada tabla se
+  comparó con una suma de control contra la carga local.
+- Asesor de seguridad: quedan dos avisos esperados. Las funciones `security definer` las puede
+  llamar cualquier usuario con sesión porque cada una revisa el rol por dentro; y
+  `timerange`/`timemultirange` son constructores automáticos del tipo (no se pueden modificar).
+- Primer administrador: regístrate con tu correo @uni.pe y luego, en el SQL Editor:
+  `update public.profiles set role = 'admin' where email = '<tu correo>';`
+  Desde ahí los demás roles se asignan con `set_user_role` (panel de admin).

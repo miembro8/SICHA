@@ -1,124 +1,58 @@
 import { supabase } from './supabase'
+import { getActivePeriod } from './periods.service'
 
-/* ============================================================
- *  PERIODO ACTIVO
- * ============================================================ */
-export async function getActiveSummerPeriod() {
-  const { data, error } = await supabase
-    .from('academic_periods')
-    .select('*')
-    .eq('type', 'verano')
-    .eq('is_active', true)
-    .maybeSingle()
-  if (error) throw error
-  return data
-}
+export const getActiveSummerPeriod = () => getActivePeriod('verano')
 
-/* ============================================================
- *  HISTORIAL ACADÉMICO
- * ============================================================ */
-export async function hasAcademicRecord(studentId, periodCode) {
-  const { data, error } = await supabase
-    .from('student_academic_records')
-    .select('id, credits_approved, gpa')
-    .eq('student_id', studentId)
-    .eq('period_code', periodCode)
-    .maybeSingle()
-  if (error) throw error
-  return data
-}
-
-/* Registro base de créditos en student_credit_totals */
+/* Créditos oficiales (cargados del Excel) */
 export async function getStudentCreditsRecord(studentCode) {
   if (!studentCode) return null
   const { data, error } = await supabase
-    .from('student_credit_totals')
-    .select('total_credits_approved, last_period_code, orden_merito')
+    .from('student_records')
+    .select('total_credits_approved, last_period_code')
     .eq('student_code', studentCode)
     .maybeSingle()
   if (error) throw error
   return data
 }
 
-/* ============================================================
- *  RANGOS DE PROMEDIO PONDERADO (usados en ciclo regular)
- * ============================================================ */
-export async function getGpaRanges() {
-  const { data, error } = await supabase
-    .from('gpa_ranges')
-    .select('code, label, min_gpa, max_gpa, max_credits')
-    .order('min_gpa', { ascending: false })
+/* Contexto académico: créditos, ciclo relativo, deuda */
+export async function getMyAcademicContext(periodId) {
+  const { data, error } = await supabase.rpc('my_academic_context', { p_period_id: periodId ?? null })
   if (error) throw error
-  return data ?? []
+  return data?.[0] ?? null
 }
 
-export async function getMyGpaRecord(studentCode, periodCode) {
-  const { data, error } = await supabase
-    .from('student_gpa')
-    .select('range_code, period_code, reported_at')
-    .eq('student_code', studentCode)
-    .eq('period_code', periodCode)
-    .maybeSingle()
+/* Cursos que el alumno puede llevar según su ciclo relativo */
+export async function getCoursesForStudent({ periodId } = {}) {
+  const { data, error } = await supabase.rpc('my_eligible_courses', { p_period_id: periodId ?? null })
   if (error) throw error
-  return data
-}
-
-export async function getMaxCredits(studentCode) {
-  const { data, error } = await supabase
-    .rpc('get_max_credits', { p_student_code: studentCode })
-  if (error) throw error
-  return data ?? 15
-}
-
-/* ============================================================
- *  CURSOS Y PRERREQUISITOS
- * ============================================================ */
-export async function getPrerequisites(schoolId, courseId) {
-  const { data, error } = await supabase.rpc('get_prerequisites', {
-    p_school_id: schoolId,
-    p_course_id: courseId
-  })
-  if (error) throw error
-  return data ?? []
-}
-
-export async function getCoursesForStudent({ schoolId, periodId } = {}) {
-  if (!schoolId || !periodId) return []
-
-  const { data, error } = await supabase.rpc('get_courses_for_student', {
-    p_school_id: schoolId,
-    p_period_id: periodId
-  })
-  if (error) throw error
-
   return (data ?? []).map(row => ({
-    course_id:       row.course_id,
-    course_code:     row.course_code,
-    course_name:     row.course_name,
-    credits:         row.credits,
-    cycle_in_plan:   row.cycle_in_plan,
-    course_type:     row.course_type,
-    is_obligatory:   row.is_obligatory,
-    is_elective:     row.is_elective,
-    department_id:   row.department_id,
-    department_name: row.department_name
+    course_id:     row.course_id,
+    course_code:   row.course_code,
+    course_name:   row.course_name,
+    credits:       row.credits,
+    cycle_in_plan: row.cycle,
+    course_type:   row.course_type,
+    prerequisites: (row.prerequisites ?? []).map(p => ({
+      prerequisite_id:   p.id,
+      prerequisite_code: p.code,
+      prerequisite_name: p.name
+    }))
   }))
 }
 
-/* ============================================================
- *  SONDEO
- * ============================================================ */
+/* Sondeo guardado, en el formato de la interfaz */
 export async function getSurvey(studentId, periodId) {
   const { data, error } = await supabase
     .from('summer_surveys')
     .select(`
-      id, credits_approved, submitted_at,
-      survey_courses (
-        id, course_id, position, has_failed, failed_count,
-        courses (id, code, name, cycle),
-        survey_course_prerequisites (
-          id, prerequisite_id, declared_approved,
-          prerequisite:prerequisite_id (id, code, name)
+      id, declared_recent_credits, submitted_at,
+      summer_selections (
+        id, course_id, priority, has_failed, failed_count,
+        courses (id, code, name, credits),
+        summer_selection_prereqs (
+          prerequisite_id, declared_approved,
+          prerequisite:courses (id, code, name)
         )
       )
     `)
@@ -126,120 +60,92 @@ export async function getSurvey(studentId, periodId) {
     .eq('period_id', periodId)
     .maybeSingle()
   if (error) throw error
-  return data
+  if (!data) return null
+  return {
+    id: data.id,
+    credits_approved: data.declared_recent_credits,
+    submitted_at: data.submitted_at,
+    survey_courses: [...(data.summer_selections ?? [])]
+      .sort((a, b) => a.priority - b.priority)
+      .map(s => ({
+        id: s.id,
+        course_id: s.course_id,
+        position: s.priority,
+        has_failed: s.has_failed,
+        failed_count: s.failed_count,
+        courses: s.courses,
+        survey_course_prerequisites: s.summer_selection_prereqs ?? []
+      }))
+  }
 }
 
+/* Guarda solo los créditos declarados (sin cursos todavía) */
 export async function saveSurveyCredits(periodId, credits) {
-  const { error } = await supabase.rpc('save_survey_credits', {
+  const { error } = await supabase.rpc('submit_summer_survey', {
     p_period_id: periodId,
-    p_credits: credits
+    p_declared_recent_credits: credits,
+    p_courses: []
   })
   if (error) throw error
 }
 
-export async function submitSurvey({ credits, courses }) {
+export async function submitSurvey({ periodId, credits, courses }) {
   const { data, error } = await supabase.rpc('submit_summer_survey', {
-    p_credits: credits,
-    p_courses: courses
+    p_period_id: periodId,
+    p_declared_recent_credits: credits,
+    p_courses: courses.map(c => ({
+      course_id:     c.course_id,
+      priority:      c.position,
+      has_failed:    c.has_failed,
+      failed_count:  c.failed_count,
+      prerequisites: c.prerequisites
+    }))
   })
   if (error) throw error
   return data
 }
 
 export async function removeSurveyCourse(periodId, courseId) {
-  const { error } = await supabase.rpc('remove_survey_course', {
+  const { error } = await supabase.rpc('remove_summer_selection', {
     p_period_id: periodId,
     p_course_id: courseId
   })
   if (error) throw error
 }
 
-/* ============================================================
- *  DEMANDA
- * ============================================================ */
+/* Demanda en vivo (cuenta pública, sin datos personales) */
 export async function getDemand(periodId) {
   const { data, error } = await supabase
-    .from('v_course_demand')
+    .from('v_summer_demand')
     .select('*')
     .eq('period_id', periodId)
-    .order('interested_count', { ascending: false })
+    .order('interested', { ascending: false })
   if (error) throw error
-  return data ?? []
+  return (data ?? []).map(r => ({
+    ...r,
+    code: r.course_code,
+    name: r.course_name,
+    interested_count: r.interested,
+    threshold: r.min_interested,
+    is_low: r.interested < r.min_interested,
+    sections_projected: r.projected_sections,
+    is_full: false
+  }))
 }
 
-/* ============================================================
- *  CURSOS CONFIRMADOS
- * ============================================================ */
+/* Cursos que se abrirán */
 export async function getConfirmedCourses(periodId) {
   const { data, error } = await supabase
-    .from('summer_confirmed_courses')
-    .select(`
-      id, course_id, sections_count, confirmed_at,
-      courses (id, code, name, cycle, credits, department_id)
-    `)
+    .from('summer_course_settings')
+    .select('course_id, sections_opened, updated_at, courses (id, code, name, credits)')
     .eq('period_id', periodId)
-    .order('confirmed_at')
+    .eq('status', 'confirmado')
+    .order('updated_at')
   if (error) throw error
-  return data ?? []
-}
-
-/* ============================================================
- *  PREMATRÍCULA
- * ============================================================ */
-export async function getPreenrollment(studentId, periodId) {
-  const { data, error } = await supabase
-    .from('preenrollments')
-    .select(`
-      id, status, submitted_at,
-      preenrollment_courses (
-        id, course_id, position,
-        courses (id, code, name, cycle)
-      )
-    `)
-    .eq('student_id', studentId)
-    .eq('period_id', periodId)
-    .maybeSingle()
-  if (error) throw error
-  return data
-}
-
-export async function submitPreenrollment(courseIds) {
-  const { data, error } = await supabase.rpc('submit_preenrollment', {
-    p_courses: courseIds
-  })
-  if (error) throw error
-  return data
-}
-
-/* ============================================================
- *  PRIORIDAD DE MATRÍCULA
- * ============================================================ */
-export async function getMyPriority(studentId, periodId) {
-  const { data, error } = await supabase
-    .from('enrollment_priorities')
-    .select('*')
-    .eq('student_id', studentId)
-    .eq('period_id', periodId)
-    .maybeSingle()
-  if (error) throw error
-  return data
-}
-
-/* ============================================================
- *  CARGA HORARIA DISPONIBLE (prematrícula)
- * ============================================================ */
-export async function getAvailableCourses(periodId, schoolCode) {
-  let q = supabase
-    .from('v_available_courses')
-    .select('*')
-    .order('cycle_in_plan')
-    .order('course_code')
-    .order('section_code')
-
-  if (periodId)   q = q.eq('period_id', periodId)
-  if (schoolCode) q = q.eq('school_code', schoolCode)
-
-  const { data, error } = await q
-  if (error) throw error
-  return data ?? []
+  return (data ?? []).map(r => ({
+    id: r.course_id,
+    course_id: r.course_id,
+    sections_count: r.sections_opened ?? 1,
+    courses: r.courses
+  }))
 }

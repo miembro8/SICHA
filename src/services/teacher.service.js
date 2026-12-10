@@ -1,63 +1,96 @@
 import { supabase } from './supabase'
+import { getActivePeriod } from './periods.service'
+import { PROPOSAL_STATUS } from './statusMaps'
+import { dayName, dayNumber, hhmm } from '../shared/schedule/days'
 
-/* ---------- Ofertas del docente ---------- */
-export async function getMyOfferings(periodId) {
+/* El docente trabaja sobre el ciclo regular activo; si no hay, sobre el de verano */
+export async function getTeacherPeriod() {
+  return (await getActivePeriod('regular')) ?? (await getActivePeriod('verano'))
+}
+
+/* ---------- Mis cursos (secciones vinculadas a mi cuenta) ---------- */
+export async function getMyOfferings(periodId, teacherId) {
   const { data, error } = await supabase
-    .from('v_teacher_offerings')
-    .select('*')
+    .from('v_published_sections')
+    .select('section_id, section_code, course_id, course_code, course_name, cycle')
     .eq('period_id', periodId)
+    .eq('teacher_id', teacherId)
     .order('course_code')
   if (error) throw error
-  return data ?? []
+  const byCourse = new Map()
+  for (const s of data ?? []) {
+    if (!byCourse.has(s.course_id)) {
+      byCourse.set(s.course_id, {
+        offering_id: s.course_id,
+        course_id: s.course_id,
+        course_code: s.course_code,
+        course_name: s.course_name,
+        cycle: s.cycle,
+        sections: []
+      })
+    }
+    byCourse.get(s.course_id).sections.push({ id: s.section_id, code: s.section_code })
+  }
+  return [...byCourse.values()]
 }
 
 /* ---------- Propuestas ---------- */
-export async function getMyProposals(periodId) {
+const mapStatus = p => ({ ...p, db_status: p.status, status: PROPOSAL_STATUS[p.status] ?? p.status })
+
+export async function getMyProposals(periodId, teacherId) {
   const { data, error } = await supabase
     .from('schedule_proposals')
-    .select(`
-      id, status, version, submitted_at, resolved_at, created_at,
-      proposal_sections (section_id)
-    `)
+    .select('id, status, version, submitted_at, resolved_at, created_at, proposal_slots (section_id)')
     .eq('period_id', periodId)
+    .eq('teacher_id', teacherId)
     .order('created_at', { ascending: false })
   if (error) throw error
-  return data ?? []
+  return (data ?? []).map(p => ({
+    ...mapStatus(p),
+    proposal_sections: [...new Set(p.proposal_slots.map(s => s.section_id))].map(section_id => ({ section_id }))
+  }))
 }
 
 export async function getProposalDetail(proposalId) {
   const { data, error } = await supabase
     .from('schedule_proposals')
     .select(`
-      id, status, version, submitted_at, resolved_at,
-      proposal_sections (
-        section_id,
-        sections (
-          id, code, offering_id,
-          course_offerings (
-            course_id,
-            courses (id, code, name, cycle)
-          )
-        )
-      ),
+      id, period_id, teacher_id, status, version, submitted_at, resolved_at,
       proposal_slots (
-        id, section_id, day_of_week, start_time, end_time,
-        category, classroom_id,
+        id, section_id, day_of_week, start_time, end_time, category, classroom_id,
         classrooms (id, name, type)
       )
     `)
     .eq('id', proposalId)
     .single()
   if (error) throw error
-  return data
+
+  // Secciones: las del docente en el periodo + las que ya tengan bloques
+  const slotSectionIds = [...new Set(data.proposal_slots.map(s => s.section_id))]
+  const { data: secs, error: e2 } = await supabase
+    .from('sections')
+    .select('id, code, teacher_id, courses (id, code, name)')
+    .eq('period_id', data.period_id)
+    .or(`teacher_id.eq.${data.teacher_id}${slotSectionIds.length ? `,id.in.(${slotSectionIds.join(',')})` : ''}`)
+  if (e2) throw e2
+
+  return {
+    ...mapStatus(data),
+    proposal_sections: (secs ?? []).map(s => ({
+      section_id: s.id,
+      sections: { id: s.id, code: s.code, course_offerings: { course_id: s.courses.id, courses: s.courses } }
+    })),
+    proposal_slots: data.proposal_slots.map(s => ({
+      ...s,
+      day_of_week: dayName(s.day_of_week),
+      start_time: hhmm(s.start_time),
+      end_time: hhmm(s.end_time)
+    }))
+  }
 }
 
-export async function createDraft({ periodId, sectionIds, importFromReference }) {
-  const { data, error } = await supabase.rpc('create_proposal_draft', {
-    p_period_id: periodId,
-    p_section_ids: sectionIds,
-    p_import_from_reference: !!importFromReference
-  })
+export async function createDraft({ periodId }) {
+  const { data, error } = await supabase.rpc('create_proposal_draft', { p_period_id: periodId })
   if (error) throw error
   return data
 }
@@ -65,7 +98,14 @@ export async function createDraft({ periodId, sectionIds, importFromReference })
 export async function replaceProposalSlots(proposalId, slots) {
   const { error } = await supabase.rpc('replace_proposal_slots', {
     p_proposal_id: proposalId,
-    p_slots: slots
+    p_slots: slots.map(s => ({
+      section_id:   s.section_id,
+      day_of_week:  dayNumber(s.day_of_week),
+      start_time:   s.start_time,
+      end_time:     s.end_time,
+      category:     s.category,
+      classroom_id: s.classroom_id || null
+    }))
   })
   if (error) throw error
 }
@@ -73,41 +113,68 @@ export async function replaceProposalSlots(proposalId, slots) {
 export async function submitProposal(proposalId) {
   const { error } = await supabase.rpc('transition_proposal', {
     p_proposal_id: proposalId,
-    p_action: 'submit',
+    p_action: 'enviar',
     p_comment: null
   })
   if (error) throw error
 }
 
-/* ---------- Sugerencias ---------- */
-export async function getMySuggestionGroups(periodId) {
-  const { data, error } = await supabase.rpc('get_my_suggestion_groups', {
-    p_period_id: periodId
-  })
+/* Cruces de la propuesta con el resto del horario (aula o docente ocupado) */
+export async function checkProposal(proposalId) {
+  const { data, error } = await supabase.rpc('check_proposal', { p_proposal_id: proposalId })
   if (error) throw error
-  return data ?? []
+  return (data ?? []).map(c => ({ ...c, day_of_week: dayName(c.day_of_week) }))
 }
 
-export async function resolveSuggestionGroup(hash, status, comment = null) {
-  const { data, error } = await supabase.rpc('resolve_suggestion_group', {
-    p_dedupe_hash: hash,
-    p_status: status,
+/* ---------- Solicitudes de cambio (agrupadas) ---------- */
+export async function getMySuggestionGroups(periodId, teacherId) {
+  let q = supabase
+    .from('v_change_demand')
+    .select('*')
+    .eq('period_id', periodId)
+    .order('section_id')
+    .order('rank')
+  if (teacherId) q = q.eq('teacher_id', teacherId)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []).map(g => ({
+    ...g,
+    dedupe_hash:   g.proposal_key,
+    type:          g.request_type,
+    demand_count:  g.supporters,
+    sample_reason: g.reasons?.[0] ?? null,
+    proposed_day:  g.proposed_day ? dayName(g.proposed_day) : null,
+    proposed_start: hhmm(g.proposed_start),
+    proposed_end:   hhmm(g.proposed_end)
+  }))
+}
+
+export async function resolveSuggestionGroup(key, status, comment = null) {
+  const { data, error } = await supabase.rpc('resolve_change_group', {
+    p_proposal_key: key,
+    p_status: status === 'accepted' ? 'aprobada' : status === 'rejected' ? 'rechazada' : status,
     p_comment: comment
   })
   if (error) throw error
   return data
 }
 
-/* ---------- Referencia ---------- */
-export async function getReferenceSchedules(fullName) {
+/* ---------- Horario del periodo anterior (referencia) ---------- */
+export async function getReferenceSchedules(teacherId, currentPeriodId) {
   const { data, error } = await supabase
-    .from('reference_schedules')
-    .select('*')
-    .eq('teacher_name', fullName)
+    .from('v_schedule')
+    .select('period_id, period_code, course_code, course_name, section_code, day_of_week, start_time, end_time, category, classroom_name')
+    .eq('teacher_id', teacherId)
+    .neq('period_id', currentPeriodId)
+    .order('period_code', { ascending: false })
     .order('day_of_week')
     .order('start_time')
   if (error) throw error
-  return data ?? []
+  const rows = data ?? []
+  const last = rows[0]?.period_code
+  return rows
+    .filter(r => r.period_code === last)
+    .map((r, i) => ({ ...r, id: i, class_code: r.section_code, day_of_week: dayName(r.day_of_week), start_time: hhmm(r.start_time), end_time: hhmm(r.end_time) }))
 }
 
 /* ---------- Aulas ---------- */

@@ -25,7 +25,8 @@ const ROLE_EXPECTED_STATUS = {
 const ROLE_ACTION_LABEL = {
   dept_head: 'Enviar al director de escuela',
   director:  'Enviar al decano',
-  dean:      'Aprobar y publicar'
+  dean:      'Aprobar',
+  admin:     'Aprobar este paso'
 }
 
 const ROLE_NEXT_LABEL = {
@@ -80,7 +81,9 @@ export default function ProposalReview() {
     })
   }, [data])
 
-  const canAct = data?.proposal?.status === ROLE_EXPECTED_STATUS[role]
+  const canAct = role === 'admin'
+    ? ['pending_dept_head', 'pending_director', 'pending_dean'].includes(data?.proposal?.status)
+    : data?.proposal?.status === ROLE_EXPECTED_STATUS[role]
 
   async function handleConfirm(comment) {
     try {
@@ -180,7 +183,7 @@ export default function ProposalReview() {
               <div className="review__actions">
                 <div className="review__action-info is-warn">
                   {proposal.status === 'approved'
-                    ? 'Esta propuesta ya fue aprobada por el decano y publicada.'
+                    ? 'Esta propuesta ya fue aprobada por el decano. El horario se actualizó.'
                     : `Esta propuesta ya no espera tu acción. Estado actual: ${proposal.status}.`}
                 </div>
                 <Button variant="ghost" onClick={() => nav(-1)}>

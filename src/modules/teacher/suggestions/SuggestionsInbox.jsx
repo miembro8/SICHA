@@ -7,22 +7,22 @@ import EmptyState from '../../../components/EmptyState'
 import SuggestionGroupCard from './SuggestionGroupCard'
 
 export default function SuggestionsInbox() {
-  const { period } = useOutletContext()
+  const { period, profile } = useOutletContext()
   const [groups, setGroups] = useState([])
   const [busy, setBusy]     = useState(true)
   const [error, setError]   = useState(null)
 
   async function load() {
     setBusy(true); setError(null)
-    try { setGroups(await getMySuggestionGroups(period.id)) }
+    try { setGroups(await getMySuggestionGroups(period.id, profile.id)) }
     catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
 
-  useEffect(() => { if (period?.id) load() }, [period?.id])
+  useEffect(() => { if (period?.id) load(); else setBusy(false) }, [period?.id])
 
   function handleResolved(hash) {
-    setGroups(gs => gs.filter(g => g.dedupe_hash !== hash))
+    load()
   }
 
   if (busy) return <Spinner label="Cargando solicitudes…" />
@@ -32,7 +32,7 @@ export default function SuggestionsInbox() {
     return (
       <Card title="Solicitudes de estudiantes">
         <EmptyState icon="📬" title="Sin solicitudes pendientes"
-          description="Cuando los estudiantes envíen sugerencias para tus secciones, aparecerán aquí agrupadas." />
+          description="Cuando los estudiantes pidan cambios en tus secciones, aparecerán aquí." />
       </Card>
     )
   }
@@ -40,7 +40,7 @@ export default function SuggestionsInbox() {
   return (
     <Card title={`Solicitudes agrupadas (${groups.length})`}>
       <p className="u-muted" style={{ fontSize: 13, marginBottom: 12 }}>
-        Las solicitudes idénticas se agrupan. Acepta o rechaza el grupo completo.
+        Los pedidos iguales se juntan. Arriba está el más pedido de cada sección. Tú decides cuál aceptar.
       </p>
       {groups.map(g => (
         <SuggestionGroupCard

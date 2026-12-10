@@ -38,7 +38,7 @@ export default function ConfirmedCoursesView({ period }) {
       <table className="tbl" style={{ marginTop: 12 }}>
         <thead>
           <tr>
-            <th>Ciclo</th>
+            <th>Créditos</th>
             <th>Código</th>
             <th>Curso</th>
             <th style={{ textAlign: 'right' }}>Secciones</th>
@@ -47,7 +47,7 @@ export default function ConfirmedCoursesView({ period }) {
         <tbody>
           {rows.map(r => (
             <tr key={r.id}>
-              <td>{r.courses?.cycle}</td>
+              <td>{r.courses?.credits}</td>
               <td><strong>{r.courses?.code}</strong></td>
               <td>{r.courses?.name}</td>
               <td style={{ textAlign: 'right' }}>{r.sections_count}</td>
