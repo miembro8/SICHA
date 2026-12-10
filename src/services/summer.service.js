@@ -49,10 +49,10 @@ export async function getSurvey(studentId, periodId) {
       id, declared_recent_credits, submitted_at,
       summer_selections (
         id, course_id, priority, has_failed, failed_count,
-        courses (id, code, name, credits),
+        courses!summer_selections_course_id_fkey (id, code, name, credits),
         summer_selection_prereqs (
           prerequisite_id, declared_approved,
-          prerequisite:courses (id, code, name)
+          prerequisite:courses!summer_selection_prereqs_prerequisite_id_fkey (id, code, name)
         )
       )
     `)
