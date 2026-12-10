@@ -35,13 +35,26 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 - **Trazabilidad:** `audit_log` guarda quién cambió qué y cuándo. Cada publicación de
   horario queda como versión en `schedule_versions`.
 
-## Copiar los datos de la base anterior
+## Datos iniciales (`seed/`)
 
-`seed/transformar_desde_legacy.sql` pasa los datos del proyecto anterior al esquema nuevo
-y los limpia por el camino: quita los cursos de prueba, toma el ciclo desde el plan,
-convierte los horarios de texto en secciones y bloques y descarta el orden de mérito.
-Los datos personales (créditos, perfiles) se copian directamente entre proyectos y
-**no** se guardan en este repositorio.
+Después de las migraciones se ejecutan, en orden:
+
+| Archivo | Contenido |
+|---|---|
+| `01_catalogo.sql` | Escuelas, 153 cursos, planes EPIES y EPIEC (167 filas), 136 prerrequisitos, rangos de ciclo relativo, rangos de promedio y tipos de examen. |
+| `02_horarios_2026_1.sql` | Horario del ciclo 2026-1: 218 secciones y 495 bloques en 31 aulas. |
+
+Todo se copió de la base anterior y se verificó con una suma de control (md5) contra el
+original. Por el camino se limpiaron los datos: se quitaron los cursos de prueba
+(MAT101, FIS101…), el ciclo se toma del plan (no de `courses.cycle`) y "Sin Aula" queda
+sin aula asignada.
+
+Los créditos de los 926 alumnos (Excel) **no** están en el repositorio porque son datos
+personales. Se cargan directamente en la base.
+
+Nota: el horario 2026-1 tiene 8 cruces de aula, en su mayoría secciones que comparten la
+misma clase de teoría. Por eso los cruces se **avisan** (`slot_conflicts`) en lugar de
+prohibirse con una restricción.
 
 ## Pendiente en el frontend
 
