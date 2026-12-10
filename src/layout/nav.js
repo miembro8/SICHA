@@ -24,7 +24,8 @@ export const NAV = {
     { title: 'Docente', items: [
       { to: '/docente/solicitudes', label: 'Solicitudes',  icon: 'inbox' },
       { to: '/docente/horario',     label: 'Mi propuesta', icon: 'edit' },
-      { to: '/docente/propuestas',  label: 'Historial',    icon: 'clock' }
+      { to: '/docente/propuestas',  label: 'Historial',    icon: 'clock' },
+      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
     ]}
   ],
   dept_head: [
@@ -32,7 +33,8 @@ export const NAV = {
       { to: '/panel', label: 'Panel', icon: 'home' }
     ]},
     { title: 'Jefatura', items: [
-      { to: '/jefe/propuestas', label: 'Propuestas pendientes', icon: 'check' }
+      { to: '/jefe/propuestas', label: 'Propuestas pendientes', icon: 'check' },
+      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
     ]}
   ],
   director: [
@@ -40,7 +42,8 @@ export const NAV = {
       { to: '/panel', label: 'Panel', icon: 'home' }
     ]},
     { title: 'Dirección', items: [
-      { to: '/director/propuestas', label: 'Propuestas pendientes', icon: 'check' }
+      { to: '/director/propuestas', label: 'Propuestas pendientes', icon: 'check' },
+      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
     ]}
   ],
   dean: [
@@ -48,7 +51,8 @@ export const NAV = {
       { to: '/panel', label: 'Panel', icon: 'home' }
     ]},
     { title: 'Decanato', items: [
-      { to: '/decano/propuestas', label: 'Aprobación final', icon: 'check' }
+      { to: '/decano/propuestas', label: 'Aprobación final', icon: 'check' },
+      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
     ]}
   ],
   admin: [

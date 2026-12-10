@@ -84,7 +84,7 @@ export async function saveSurveyCredits(periodId, credits) {
   const { error } = await supabase.rpc('submit_summer_survey', {
     p_period_id: periodId,
     p_declared_recent_credits: credits,
-    p_courses: []
+    p_courses: null   // null = solo créditos; no toca los cursos ya elegidos
   })
   if (error) throw error
 }

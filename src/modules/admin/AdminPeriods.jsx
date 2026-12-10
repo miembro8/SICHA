@@ -136,7 +136,7 @@ export default function AdminPeriods() {
         <form onSubmit={onCreate} className="admin__grid">
           <div className="form-row">
             <label className="form-label">Código</label>
-            <input className="form-input" placeholder="2027-0 o 2027-1" value={form.code}
+            <input className="form-input" placeholder="2026-3 (verano) o 2027-1" value={form.code}
               onChange={e => setForm({ ...form, code: e.target.value })} />
           </div>
           <div className="form-row">
@@ -148,7 +148,7 @@ export default function AdminPeriods() {
           </div>
           <div className="form-row">
             <label className="form-label">Nombre</label>
-            <input className="form-input" placeholder="Ciclo de verano 2027" value={form.name}
+            <input className="form-input" placeholder="Ciclo de verano 2026-3" value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })} />
           </div>
           {form.type === 'verano' && (
