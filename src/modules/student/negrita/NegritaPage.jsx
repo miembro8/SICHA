@@ -1,7 +1,9 @@
 import Card from '../../../components/Card'
 import { NEGRITA_ASSISTANTS } from './negrita.config'
-import { CHRISTMAS, NEGRITA_IMG, NEGRITA_AVATAR } from '../../../config/season'
+import { CHRISTMAS, NEGRITA_IMG } from '../../../config/season'
 import './negrita.css'
+
+const TELEGRAM_URL = 'https://t.me/SichaNegritaBot'
 
 export default function NegritaPage() {
   return (
@@ -31,21 +33,25 @@ export default function NegritaPage() {
         </div>
       </Card>
 
-      {/* Espacio reservado para el futuro bot de Telegram */}
+      {/* Bot de Telegram: @SichaNegritaBot (supabase/functions/telegram-negrita) */}
       <section className="negrita__telegram" id="telegram">
         <div className="negrita__telegram-text">
-          <span className="negrita__badge">Gratis · Telegram · Próximamente</span>
+          <span className="negrita__badge">Gratis · Telegram</span>
           <h2>Negrita también en <span className="serif-accent">Telegram.</span></h2>
           <p>
-            Muy pronto podrás hacerle preguntas puntuales a Negrita desde Telegram,
-            sin entrar a la web: fechas de matrícula, estado del sondeo y avisos del ciclo.
+            Pregúntale a Negrita desde Telegram, sin entrar a la web: demanda y cierre del
+            sondeo de verano, avisos del ciclo y preguntas frecuentes de matrícula, horas
+            extracurriculares, semilleros y asociaciones.
           </p>
-          <button type="button" className="negrita__tg-btn" disabled>Abrir en Telegram</button>
+          <a className="negrita__tg-btn" href={TELEGRAM_URL} target="_blank" rel="noreferrer noopener">
+            Abrir @SichaNegritaBot
+          </a>
         </div>
-        <div className="negrita__qr" aria-hidden="true">
-          <img src={NEGRITA_AVATAR} alt="" />
-          <span>El código QR del bot aparecerá aquí</span>
-        </div>
+        <a className="negrita__qr" href={TELEGRAM_URL} target="_blank" rel="noreferrer noopener"
+          aria-label="Código QR para abrir Negrita en Telegram">
+          <img className="negrita__qr-code" src="/telegram-negrita-qr.svg" alt="" />
+          <span>Escanéalo con tu celular</span>
+        </a>
       </section>
     </div>
   )
