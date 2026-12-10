@@ -253,6 +253,9 @@ returns void language plpgsql security definer set search_path = ''
 as $$
 begin
   if not public.survey_is_open(p_period_id) then raise exception 'El sondeo está cerrado'; end if;
+  -- Primero las selecciones (para que el contador de demanda baje), luego el sondeo
+  delete from public.summer_selections
+   where survey_id in (select id from public.summer_surveys where period_id = p_period_id and student_id = auth.uid());
   delete from public.summer_surveys where period_id = p_period_id and student_id = auth.uid();
 end $$;
 
