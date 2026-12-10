@@ -1,5 +1,6 @@
 .auth {
   min-height: 100vh;
+  background-image: var(--c-bg-art);
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(380px, 46%) 1fr;
@@ -12,27 +13,27 @@
   display: flex; flex-direction: column; justify-content: space-between;
   padding: var(--sp-10);
   color: #E5E5E5;
-  background: #0A0A0A url('/fieecs.jpg') center / cover no-repeat;
+  background: #141A3A url('/fieecs.jpg') center / cover no-repeat;
   overflow: hidden;
 }
-/* Foto de la FIEECS en blanco y negro con velo oscuro para leer el texto */
+/* Foto de la FIEECS con velo azul noche y brillo dorado para leer el texto */
 .auth__hero::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  backdrop-filter: grayscale(1);
-  -webkit-backdrop-filter: grayscale(1);
-  background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.35) 35%, rgba(0,0,0,.82) 75%, rgba(0,0,0,.92) 100%);
+  background:
+    radial-gradient(700px 400px at 0% 100%, rgba(226,190,79,.30), transparent 60%),
+    linear-gradient(180deg, rgba(18,23,53,.55) 0%, rgba(18,23,53,.35) 35%, rgba(18,23,53,.85) 72%, rgba(14,18,42,.95) 100%);
 }
 .auth__brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: #fff; letter-spacing: .5px; position: relative; z-index: 1; }
-.auth__logo { width: 34px; height: 34px; border-radius: 9px; background: #fff; color: #0A0A0A; display: grid; place-items: center; font-weight: 800; }
+.auth__logo { width: 34px; height: 34px; border-radius: 9px; background: var(--c-gold-grad); color: #2A1E05; display: grid; place-items: center; font-weight: 800; }
 .auth__hero-body { max-width: 460px; position: relative; z-index: 1; }
-.auth__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #D4D4D4; }
+.auth__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #F2D57A; }
 .auth__headline { margin: 0 0 var(--sp-4); font-size: 40px; line-height: 1.12; font-weight: 700; letter-spacing: -.8px; color: #fff; }
 .auth__lead { margin: 0 0 var(--sp-6); font-size: var(--fs-lg); line-height: 1.6; color: #D4D4D4; }
 .auth__points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .auth__points li { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); color: #F5F5F5; }
-.auth__points li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; flex-shrink: 0; }
-.auth__hero .auth__hero-credit { text-align: left; color: #A3A3A3; position: relative; z-index: 1; }
-.auth__hero .auth__hero-credit strong { color: #fff; }
+.auth__points li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c-gold-grad); box-shadow: 0 0 10px rgba(242,213,122,.6); flex-shrink: 0; }
+.auth__hero .auth__hero-credit { text-align: left; color: #B9BFDB; position: relative; z-index: 1; }
+.auth__hero .auth__hero-credit strong { color: #F2D57A; }
 
 /* ---------- Panel derecho ---------- */
 .auth__panel { display: flex; flex-direction: column; padding: var(--sp-6) var(--sp-8); }
@@ -41,8 +42,15 @@
 .auth__panel-credit { display: none; }
 
 .auth__card {
-  width: 100%; max-width: 420px;
+  width: 100%; max-width: 460px;
   display: flex; flex-direction: column; gap: var(--sp-3);
+  padding: var(--sp-8);
+  background: var(--c-surface);
+  border: 1px solid var(--c-glass-edge);
+  border-radius: 22px;
+  box-shadow: var(--sh-lg), inset 0 1px 0 var(--c-glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .auth__title { margin: 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.5px; }
 .auth__sub   { margin: 0 0 var(--sp-4); color: var(--c-text-muted); font-size: var(--fs-md); line-height: 1.55; }
@@ -54,7 +62,7 @@
   border-radius: var(--r-md);
   font-size: var(--fs-md);
   font-family: inherit;
-  background: var(--c-surface);
+  background: var(--c-input);
   color: var(--c-text);
   transition: border-color .15s, box-shadow .15s;
 }
@@ -71,11 +79,12 @@
   .auth { grid-template-columns: 1fr; }
   .auth__hero { display: none; }
   .auth__panel { padding: var(--sp-4); }
+  .auth__card { padding: var(--sp-5); }
   .auth__panel-credit { display: block; }
 }
 
-.auth__headline .serif-accent { font-size: 1.12em; }
-.auth__title .serif-accent { font-size: 1.1em; }
+.auth__headline .serif-accent { font-size: 1.12em; color: #F2D57A; }
+.auth__title .serif-accent { font-size: 1.1em; background: var(--c-gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 4px; }
 .auth__hero-photo-label {
   position: relative; z-index: 1; margin: 0 0 var(--sp-6);
   font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #A3A3A3;

@@ -10,18 +10,22 @@
   grid-template-columns: 1fr auto;
   align-items: end;
   gap: var(--sp-6);
-  background: #0A0A0A;
+  background:
+    radial-gradient(500px 320px at 85% 100%, rgba(226,190,79,.38), transparent 65%),
+    radial-gradient(500px 300px at 0% 0%, rgba(99,102,241,.35), transparent 60%),
+    linear-gradient(135deg, #1A2150 0%, #121735 100%);
   color: #FFFFFF;
-  border: 1px solid var(--c-border);
+  border: 1px solid rgba(255,255,255,.10);
+  box-shadow: var(--sh-md);
   border-radius: var(--r-lg);
   padding: var(--sp-8) var(--sp-8) 0;
   overflow: hidden;
 }
 .negrita__hero-text { padding-bottom: var(--sp-8); max-width: 620px; }
-.negrita__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #A3A3A3; }
+.negrita__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #F2D57A; }
 .negrita__hero h1 { margin: 0 0 var(--sp-3); font-size: 34px; line-height: 1.15; letter-spacing: -.6px; color: #FFFFFF; }
-.negrita__hero .serif-accent { font-size: 1.1em; }
-.negrita__hero p { margin: 0; color: #D4D4D4; font-size: var(--fs-lg); line-height: 1.6; }
+.negrita__hero .serif-accent { font-size: 1.1em; color: #F2D57A; }
+.negrita__hero p { margin: 0; color: #D6DAF0; font-size: var(--fs-lg); line-height: 1.6; }
 .negrita__mascot { width: 230px; height: auto; display: block; filter: drop-shadow(0 12px 24px rgba(0,0,0,.4)); }
 
 .negrita__grid {
@@ -61,28 +65,28 @@
 }
 .negrita__card-cta::after { content: ' →'; }
 
-.negrita__card:hover { border-color: var(--c-primary); }
-.negrita__num { font-family: var(--font-serif); font-style: italic; font-size: 30px; line-height: 1; color: var(--c-text-muted); }
+.negrita__card:hover { border-color: var(--c-accent); }
+.negrita__num { font-family: var(--font-serif); font-style: italic; font-size: 32px; line-height: 1; color: var(--c-accent); }
 
 /* ---------- Telegram (próximamente) ---------- */
 .negrita__telegram {
   display: grid; grid-template-columns: 1fr auto; gap: var(--sp-8); align-items: center;
   background: var(--c-surface);
-  border: 1px dashed var(--c-border);
+  border: 1px dashed rgba(212,175,55,.55);
   border-radius: var(--r-lg);
   padding: var(--sp-8);
 }
 .negrita__badge {
   display: inline-block; padding: 4px 10px; border-radius: 999px;
-  border: 1px solid var(--c-border); font-size: 12px; font-weight: 600; color: var(--c-text-muted);
+  border: 1px solid rgba(212,175,55,.45); background: var(--c-accent-soft); font-size: 12px; font-weight: 600; color: var(--c-accent-text);
 }
 .negrita__telegram h2 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-2xl); letter-spacing: -.4px; }
 .negrita__telegram p { margin: 0 0 var(--sp-5); color: var(--c-text-muted); font-size: var(--fs-md); line-height: 1.6; max-width: 560px; }
 .negrita__tg-btn {
   height: 46px; padding: 0 22px; border-radius: var(--r-md); border: none;
-  background: var(--c-primary); color: var(--c-on-primary); font-weight: 600; font-size: var(--fs-md);
+  background: #229ED9; color: #FFFFFF; font-weight: 600; font-size: var(--fs-md);
 }
-.negrita__tg-btn:disabled { opacity: .35; cursor: not-allowed; }
+.negrita__tg-btn:disabled { opacity: .55; cursor: not-allowed; }
 .negrita__qr {
   width: 180px; height: 180px; border-radius: var(--r-lg);
   border: 1px solid var(--c-border); background: var(--c-surface-2);

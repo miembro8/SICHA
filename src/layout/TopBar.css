@@ -1,7 +1,7 @@
 .topbar {
   height: var(--topbar-h);
   background: var(--c-surface);
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--c-glass-edge);
   display: flex;
   align-items: center;
   padding: 0 var(--sp-6);
@@ -37,9 +37,9 @@
 .topbar__avatar {
   width: 38px; height: 38px;
   border-radius: 50%;
-  background: var(--c-primary-soft);
-  color: var(--c-text);
-  border: 1px solid var(--c-border);
+  background: var(--c-gold-grad);
+  color: #2A1E05;
+  border: 1px solid rgba(255,255,255,.4);
   display: grid; place-items: center;
   font-size: 13px; font-weight: 700;
 }

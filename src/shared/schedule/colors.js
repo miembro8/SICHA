@@ -1,7 +1,7 @@
-// Paleta en escala de grises para bloques de cursos (texto blanco legible).
+// Paleta viva tipo joya para bloques de cursos (texto blanco legible).
 export const PALETTE = [
-  '#262626', '#404040', '#525252', '#3A3A3A', '#5C5C5C',
-  '#333333', '#4A4A4A', '#2E2E2E', '#575757', '#454545'
+  '#3446A8', '#7C3AED', '#0F766E', '#B7791F', '#BE185D',
+  '#0369A1', '#4D7C0F', '#9333EA', '#C2410C', '#155E75'
 ]
 
 export function getCourseColor(seed) {

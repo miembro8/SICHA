@@ -107,7 +107,7 @@
   height: 100%; border-radius: 4px; transition: width .3s;
 }
 .demand__fill.is-low  { background: var(--c-text-muted); opacity: .55; }
-.demand__fill.is-ok   { background: var(--c-accent); }
+.demand__fill.is-ok   { background: var(--c-gold-grad); }
 .demand__count { font-weight: 600; text-align: right; font-size: var(--fs-sm); }
 .demand__badge {
   display: inline-block; padding: 2px 8px; border-radius: 999px;
@@ -257,7 +257,7 @@
 }
 .demand-panel__fill { height: 100%; transition: width .3s; }
 .demand-panel__fill.is-low { background: var(--c-text-muted); opacity: .55; }
-.demand-panel__fill.is-ok  { background: var(--c-accent); }
+.demand-panel__fill.is-ok  { background: var(--c-gold-grad); }
 .demand-panel__count {
   text-align: right;
   font-weight: 600;
@@ -286,7 +286,7 @@
   margin-right: 6px;
 }
 .demand-panel__legend-dot.is-low { background: var(--c-text-muted); opacity: .55; }
-.demand-panel__legend-dot.is-ok  { background: var(--c-accent); }
+.demand-panel__legend-dot.is-ok  { background: var(--c-gold-grad); }
 
 
 /* Conflicto: un curso y su prerrequisito seleccionados al mismo tiempo */
