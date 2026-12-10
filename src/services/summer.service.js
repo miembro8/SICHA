@@ -113,6 +113,16 @@ export async function removeSurveyCourse(periodId, courseId) {
   if (error) throw error
 }
 
+/* Cursos del plan de estudios vigente de una escuela (para filtrar la demanda) */
+export async function getPlanCourseIds(schoolId) {
+  const { data, error } = await supabase
+    .from('v_plan_courses')
+    .select('course_id')
+    .eq('school_id', schoolId)
+  if (error) throw error
+  return new Set((data ?? []).map(r => r.course_id))
+}
+
 /* Demanda en vivo (cuenta pública, sin datos personales) */
 export async function getDemand(periodId) {
   const { data, error } = await supabase

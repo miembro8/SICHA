@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../../../services/supabase'
-import { getDemand } from '../../../../services/summer.service'
+import { getDemand, getPlanCourseIds } from '../../../../services/summer.service'
 
-export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
+/* schoolId: si se indica, solo se muestran los cursos del plan de esa escuela
+   (EPIES o EPIEC). El conteo de un curso común a ambas es el total. */
+export default function DemandPanel({ periodId, schoolId = null, title = 'Demanda en vivo' }) {
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState(true)
   const debounceRef = useRef(null)
 
   async function load() {
     try {
-      const data = await getDemand(periodId)
-      setRows(data.filter(r => r.interested_count > 0))
+      const [data, planIds] = await Promise.all([
+        getDemand(periodId),
+        schoolId ? getPlanCourseIds(schoolId) : Promise.resolve(null)
+      ])
+      setRows(data.filter(r => r.interested_count > 0 && (!planIds || planIds.has(r.course_id))))
     } finally {
       setBusy(false)
     }
@@ -37,7 +42,7 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
       if (debounceRef.current) clearTimeout(debounceRef.current)
       supabase.removeChannel(channel)
     }
-  }, [periodId])
+  }, [periodId, schoolId])
 
   if (busy) {
     return (

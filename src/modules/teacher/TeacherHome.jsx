@@ -35,7 +35,7 @@ export default function TeacherHome() {
   }, [profile?.id])
 
   if (busy) return <Spinner />
-  if (!period) return <EmptyState icon="📅" title="No hay periodo activo" />
+  if (!period) return <EmptyState icon="📅" title="No hay ciclo regular activo" description="Las solicitudes de cambio y las propuestas de horario son solo del ciclo regular. En verano el horario se arma desde cero." />
   if (error) return <div className="alert alert--error">{error}</div>
 
   const sectionsTotal = offerings.reduce((n, o) => n + (o.sections?.length ?? 0), 0)

@@ -428,7 +428,7 @@ export default function Survey({ period, profile }) {
         </div>
 
         <aside className="summer__demand-wide">
-          <DemandPanel periodId={period.id} title="Demanda en vivo" />
+          <DemandPanel periodId={period.id} schoolId={profile?.school_id} title="Demanda en vivo" />
         </aside>
       </div>
     )
@@ -612,7 +612,7 @@ export default function Survey({ period, profile }) {
       </aside>
 
       <section className="summer__demand-wide">
-        <DemandPanel periodId={period.id} title="Demanda en vivo" />
+        <DemandPanel periodId={period.id} schoolId={profile?.school_id} title="Demanda en vivo" />
       </section>
     </div>
   )

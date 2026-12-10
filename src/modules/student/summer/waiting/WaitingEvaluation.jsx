@@ -28,7 +28,7 @@ export default function WaitingEvaluation({ period, profile }) {
       </div>
 
       <aside>
-        <DemandPanel periodId={period.id} />
+        <DemandPanel periodId={period.id} schoolId={profile?.school_id} />
       </aside>
     </div>
   )
