@@ -45,7 +45,8 @@ export default function ProposalBuilder() {
       try {
         const [rooms, refs] = await Promise.all([
           getClassrooms(),
-          getReferenceSchedules(profile.id, period.id)
+          // En verano no hay horario de referencia: se arma desde cero
+          period.type === 'verano' ? Promise.resolve([]) : getReferenceSchedules(profile.id, period.id)
         ])
         setClassrooms(rooms)
         setReferences(refs)

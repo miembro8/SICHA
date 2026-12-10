@@ -20,12 +20,16 @@ export default function SuggestionsInbox() {
     finally { setBusy(false) }
   }
 
-  useEffect(() => { if (period?.id) load(); else setBusy(false) }, [period?.id])
+  useEffect(() => { if (period?.id && period.type !== 'verano') load(); else setBusy(false) }, [period?.id])
 
   function handleResolved(hash) {
     load()
   }
 
+  if (period?.type === 'verano') {
+    return <EmptyState icon="☀️" title="En verano no hay solicitudes de cambio"
+      description="El horario de verano lo armas desde cero en «Mi propuesta»." />
+  }
   if (busy) return <Spinner label="Cargando solicitudes…" />
   if (error) return <div className="alert alert--error">{error}</div>
 

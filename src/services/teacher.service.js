@@ -3,10 +3,10 @@ import { getActivePeriod } from './periods.service'
 import { PROPOSAL_STATUS } from './statusMaps'
 import { dayName, dayNumber, hhmm } from '../shared/schedule/days'
 
-/* El docente trabaja solo sobre el ciclo regular activo. En verano no hay
-   solicitudes de cambio ni horario de partida: el horario se arma desde cero. */
+/* El docente trabaja sobre el ciclo regular activo; si no hay, sobre el de verano.
+   En verano no hay solicitudes de cambio ni horario de partida: lo arma desde cero. */
 export async function getTeacherPeriod() {
-  return getActivePeriod('regular')
+  return (await getActivePeriod('regular')) ?? (await getActivePeriod('verano'))
 }
 
 /* ---------- Mis cursos (secciones vinculadas a mi cuenta) ---------- */
