@@ -12,8 +12,8 @@ export default function AuthLayout({ children }) {
           <span>SICHA</span>
         </div>
         <div className="auth__hero-body">
-          <p className="auth__eyebrow">FIEECS · UNI</p>
-          <h2 className="auth__headline">Coordinación horaria académica, en un solo lugar.</h2>
+          <p className="auth__eyebrow">FIEECS · Universidad Nacional de Ingeniería</p>
+          <h2 className="auth__headline">Coordinación horaria académica, <span className="serif-accent">en un solo lugar.</span></h2>
           <p className="auth__lead">
             Sondeo del ciclo de verano, horarios del ciclo regular y solicitudes de cambio,
             con la demanda de cada curso a la vista.

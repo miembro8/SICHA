@@ -9,6 +9,8 @@ body {
   font-size: var(--fs-md);
   color: var(--c-text);
   background: var(--c-bg);
+  background-image: var(--c-bg-art);
+  background-attachment: fixed;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   transition: background-color .2s, color .2s;
@@ -20,7 +22,7 @@ h1, h2, h3, h4 { color: var(--c-text); letter-spacing: -.2px; }
 input, select, textarea {
   font-family: inherit;
   color: var(--c-text);
-  background-color: var(--c-surface);
+  background-color: var(--c-input);
   border-color: var(--c-border);
 }
 input::placeholder, textarea::placeholder { color: var(--c-text-muted); opacity: .8; }
@@ -85,3 +87,17 @@ button { font-family: inherit; cursor: pointer; }
     overflow-y: auto;
   }
 }
+
+/* Acento editorial: cursiva con serif (en toda la app) */
+.serif-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: 0; }
+
+/* Vidrio: paneles translúcidos con desenfoque */
+.card, .topbar, .theme-toggle, .stepper, .regular__stepper, .negrita__telegram, .negrita__card,
+.demand-panel, .exams__filters {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.card { border-color: var(--c-glass-edge); box-shadow: var(--sh-sm), inset 0 1px 0 var(--c-glass-edge); }
+[data-theme="dark"] .card { border-color: var(--c-border); }
+.modal { background: var(--c-surface-solid) !important; }
+.demand__tooltip { background: var(--c-surface-solid) !important; color: var(--c-text) !important; border: 1px solid var(--c-border); }

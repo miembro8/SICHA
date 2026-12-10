@@ -39,7 +39,7 @@ export default function Login() {
   return (
     <AuthLayout>
       <form className="auth__card" onSubmit={onSubmit}>
-        <h1 className="auth__title">Bienvenido a SICHA</h1>
+        <h1 className="auth__title">Bienvenido a <span className="serif-accent">SICHA</span></h1>
         <p className="auth__sub">Ingresa con tu correo institucional para continuar.</p>
 
         <label className="auth__label">Usuario o correo</label>

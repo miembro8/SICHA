@@ -9,7 +9,7 @@ export const NAV = {
     ]},
     { title: 'Recursos', items: [
       { to: '/examenes', label: 'Banco de exámenes', icon: 'file' },
-      { to: '/negrita',  label: 'Negrita',           icon: 'chat' }
+      { to: '/negrita',  label: 'Negrita',           img: '/negrita-avatar.png' }
     ]}
   ],
   teacher: [

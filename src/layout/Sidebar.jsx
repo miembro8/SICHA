@@ -33,7 +33,9 @@ export default function Sidebar({ isOpen, onClose }) {
                 onClick={onClose}
                 className={({ isActive }) => 'sidebar__link' + (isActive ? ' is-active' : '')}
               >
-                <Icon name={item.icon} />
+                {item.img
+                  ? <img className="sidebar__img" src={item.img} alt="" />
+                  : <Icon name={item.icon} />}
                 <span>{item.label}</span>
               </NavLink>
             ))}
