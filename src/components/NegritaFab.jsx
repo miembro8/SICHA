@@ -40,7 +40,7 @@ export default function NegritaFab() {
             ))}
           </div>
           <div className="nfab__foot">
-            <span className="nfab__tg">Telegram · próximamente</span>
+            <a className="nfab__tg" href="https://t.me/SichaNegritaBot" target="_blank" rel="noreferrer noopener">Abrir en Telegram ↗</a>
             <Link to="/negrita" className="nfab__more">Ver todo</Link>
           </div>
         </div>

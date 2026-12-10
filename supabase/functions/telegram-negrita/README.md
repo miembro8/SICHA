@@ -1,6 +1,6 @@
 # Negrita en Telegram
 
-Bot gratuito de SICHA. Corre como una **Edge Function de Supabase** (plan gratis:
+Bot gratuito de SICHA: **@SichaNegritaBot** (https://t.me/SichaNegritaBot). Corre como una **Edge Function de Supabase** (plan gratis:
 500 000 ejecuciones al mes) y no usa ninguna API de IA de pago.
 
 ## Comandos
