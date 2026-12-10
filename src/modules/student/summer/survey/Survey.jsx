@@ -146,9 +146,16 @@ export default function Survey({ period, profile }) {
     [allCourses]
   )
 
+  // Tipos de electivo presentes (solo llegan desde 6.º ciclo relativo)
+  const electiveTypes = useMemo(
+    () => ['electivo', 'electivo_complementario'].filter(t => allCourses.some(c => c.course_type === t)),
+    [allCourses]
+  )
+
   const filteredCourses = useMemo(() => allCourses.filter(c => {
-    if (cycleFilter && String(c.cycle_in_plan) !== String(cycleFilter)) return false
-    return true
+    if (!cycleFilter) return true
+    if (cycleFilter === 'electivo' || cycleFilter === 'electivo_complementario') return c.course_type === cycleFilter
+    return String(c.cycle_in_plan) === String(cycleFilter)
   }), [allCourses, cycleFilter])
 
   const isSelected = (courseId) =>
@@ -476,6 +483,10 @@ export default function Survey({ period, profile }) {
               {cycles.map(c => (
                 <option key={c} value={c}>Ciclo {c}</option>
               ))}
+              {electiveTypes.includes('electivo') && <option value="electivo">Electivo</option>}
+              {electiveTypes.includes('electivo_complementario') && (
+                <option value="electivo_complementario">Electivo complementario</option>
+              )}
             </select>
           </div>
 
@@ -526,10 +537,10 @@ export default function Survey({ period, profile }) {
                     <div className="course-pick__title">
                       {course.course_code} — {course.course_name}
                       {course.course_type === 'electivo' && (
-                        <span className="course-tag is-elective">Electivo</span>
+                        <span className="course-tag is-elective" style={{ marginLeft: 8 }}>Electivo</span>
                       )}
                       {course.course_type === 'electivo_complementario' && (
-                        <span className="course-tag is-complementary">Electivo comp.</span>
+                        <span className="course-tag is-complementary" style={{ marginLeft: 8 }}>Electivo complementario</span>
                       )}
                     </div>
                     <div className="course-pick__code">
