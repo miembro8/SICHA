@@ -92,3 +92,71 @@ begin
 
   return v_id;
 end $$;
+
+-- ---------- Abrir / descartar un curso de verano y asignar docente ----------
+-- El admin decide en «Verano: demanda». Al abrir, se crean las secciones
+-- (A, B, ...) del periodo de verano con el docente asignado; el docente
+-- luego arma el horario desde cero en «Mi propuesta».
+create or replace function public.decide_summer_course(
+  p_period_id uuid, p_course_id uuid, p_open boolean,
+  p_sections int default 1, p_teacher_id uuid default null,
+  p_min int default null, p_capacity int default null)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_period public.academic_periods;
+  v_cap    int;
+  i        int;
+begin
+  if not public.is_admin() then raise exception 'Solo el administrador'; end if;
+  select * into v_period from public.academic_periods where id = p_period_id;
+  if v_period.type is distinct from 'verano' then raise exception 'Este periodo no es de verano'; end if;
+
+  if not p_open then
+    insert into public.summer_course_settings (period_id, course_id, status, sections_opened, updated_by)
+    values (p_period_id, p_course_id, 'descartado', null, auth.uid())
+    on conflict (period_id, course_id) do update
+      set status = 'descartado', sections_opened = null, updated_by = auth.uid(), updated_at = now();
+    update public.sections set is_open = false where period_id = p_period_id and course_id = p_course_id;
+    return;
+  end if;
+
+  if p_teacher_id is null then raise exception 'Elige el docente que dictará el curso'; end if;
+  if not exists (select 1 from public.profiles where id = p_teacher_id and is_active
+                 and role in ('teacher','dept_head','director','dean')) then
+    raise exception 'El usuario elegido no es docente';
+  end if;
+  if coalesce(p_sections, 0) < 1 or p_sections > 10 then raise exception 'Número de secciones no válido'; end if;
+
+  v_cap := coalesce(p_capacity,
+                    (select section_capacity from public.summer_course_settings
+                      where period_id = p_period_id and course_id = p_course_id),
+                    v_period.default_section_capacity);
+
+  insert into public.summer_course_settings (period_id, course_id, min_interested, section_capacity,
+                                             status, sections_opened, updated_by)
+  values (p_period_id, p_course_id, p_min, v_cap, 'confirmado', p_sections, auth.uid())
+  on conflict (period_id, course_id) do update
+    set min_interested = coalesce(excluded.min_interested, public.summer_course_settings.min_interested),
+        section_capacity = excluded.section_capacity,
+        status = 'confirmado', sections_opened = excluded.sections_opened,
+        updated_by = auth.uid(), updated_at = now();
+
+  for i in 1 .. p_sections loop
+    insert into public.sections (period_id, course_id, code, teacher_id, teacher_name, capacity, is_open)
+    values (p_period_id, p_course_id, chr(64 + i), p_teacher_id,
+            (select full_name from public.profiles where id = p_teacher_id), v_cap, true)
+    on conflict (period_id, course_id, code) do update
+      set teacher_id = excluded.teacher_id, teacher_name = excluded.teacher_name,
+          capacity = excluded.capacity, is_open = true;
+  end loop;
+  -- Secciones sobrantes (si antes se abrieron más)
+  update public.sections set is_open = false
+   where period_id = p_period_id and course_id = p_course_id and ascii(code) > 64 + p_sections;
+
+  perform public.notify(array[p_teacher_id], 'sistema', 'Te asignaron un curso de verano',
+    (select code || ' ' || name from public.courses where id = p_course_id)
+      || ': arma su horario en «Mi propuesta».', '/docente/horario');
+end $$;
+revoke execute on function public.decide_summer_course(uuid, uuid, boolean, int, uuid, int, int) from public, anon;
+grant execute on function public.decide_summer_course(uuid, uuid, boolean, int, uuid, int, int) to authenticated;

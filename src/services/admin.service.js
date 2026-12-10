@@ -96,6 +96,27 @@ export async function publishSchedule(periodId, note = null) {
   return data
 }
 
+/* ---------- Verano: abrir (con docente) o descartar un curso ---------- */
+export async function decideSummerCourse({ periodId, courseId, open, sections = 1, teacherId = null, min = null, capacity = null }) {
+  const { error } = await supabase.rpc('decide_summer_course', {
+    p_period_id: periodId, p_course_id: courseId, p_open: open,
+    p_sections: sections, p_teacher_id: teacherId, p_min: min, p_capacity: capacity
+  })
+  if (error) throw error
+}
+
+/* Docentes (y autoridades que también dictan) para asignar cursos */
+export async function listTeachers() {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, role')
+    .in('role', ['teacher', 'dept_head', 'director', 'dean'])
+    .eq('is_active', true)
+    .order('full_name')
+  if (error) throw error
+  return data ?? []
+}
+
 /* ---------- Verano: configuración por curso ---------- */
 export async function upsertSummerCourse(periodId, courseId, fields) {
   const { error } = await supabase
