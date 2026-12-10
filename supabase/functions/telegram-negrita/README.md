@@ -11,7 +11,7 @@ Bot gratuito de SICHA. Corre como una **Edge Function de Supabase** (plan gratis
 | `/verano` | Cursos del sondeo de verano activo con interesados / mínimo |
 | `/cierre` | Fecha y hora (Lima) de cierre del sondeo y cuánto falta |
 | `/avisos` | Últimos 5 anuncios para todo público (fijados primero, sin vencidos) |
-| `/ayuda` | Preguntas frecuentes + botones a los Gems de Negrita |
+| `/ayuda` | Preguntas frecuentes por tema con botones; cada respuesta ofrece el Gem del tema |
 | `/web` | Enlace a https://sicha-dkv.pages.dev |
 
 Lo puede usar cualquier persona. Solo muestra datos públicos: conteos de demanda,
@@ -20,7 +20,10 @@ fechas y anuncios con `audience_role` vacío. Nunca datos de alumnos.
 ## Archivos
 
 - `index.ts`: recibe los avisos de Telegram, comprueba el secreto y responde.
-- `bot.ts`: textos y consultas. Las preguntas frecuentes están en `FAQ`.
+- `bot.ts`: comandos, consultas y menús.
+- `faq.ts`: preguntas frecuentes por tema (sondeo, matrícula, horas extracurriculares,
+  semilleros, asociaciones), escritas desde los Gems. Sin nombres de documentos ni
+  artículos. Cada tema tiene un botón al Gem para casos particulares.
 
 ## Puesta en marcha (una sola vez)
 

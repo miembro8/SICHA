@@ -15,38 +15,16 @@ export const COMMANDS = [
   { command: 'verano', description: 'Demanda de cursos del sondeo de verano' },
   { command: 'cierre', description: '¿Hasta cuándo está abierto el sondeo?' },
   { command: 'avisos', description: 'Últimos anuncios de SICHA' },
-  { command: 'ayuda', description: 'Preguntas frecuentes y asistentes' },
+  { command: 'ayuda', description: 'Matrícula, extracurriculares, semilleros y asociaciones' },
   { command: 'web', description: 'Abrir SICHA en el navegador' },
 ]
 
-// Mismos Gems que la web (src/modules/student/negrita/negrita.config.js)
-export const GEMS = [
-  { title: '📚 Matrícula regular', url: 'https://gemini.google.com/gem/1cGQIJsY6J5Wam976MEPG05gDKLsDzF0p?usp=sharing' },
-  { title: '🧮 Horas extracurriculares', url: 'https://gemini.google.com/gem/1eFd-EGredll9U3l6848EXwBfdDjtZwrM?usp=sharing' },
-  { title: '🔬 Semilleros', url: 'https://gemini.google.com/gem/15hcuYcxldiB1n3gHl3BeoKGAZcZ7_rD5?usp=sharing' },
-  { title: '🤝 Asociaciones', url: 'https://gemini.google.com/gem/1eapugSBnfoG-1qLgpktU270rtA5La1ev?usp=sharing' },
-]
-
-// Preguntas frecuentes. Se completarán con el contenido de los Gems.
-export const FAQ: { q: string; a: string }[] = [
-  {
-    q: '¿Qué es el sondeo de verano?',
-    a: 'Es una encuesta para saber cuántos alumnos quieren llevar cada curso en verano. Si un curso llega al mínimo de interesados (normalmente 15), la facultad evalúa abrirlo. Puedes elegir hasta 2 cursos y cambiarlos hasta el cierre.',
-  },
-  {
-    q: '¿Llegar a 15 asegura que se abra el curso?',
-    a: 'No. Alcanzar el mínimo hace que la facultad lo evalúe; la apertura la decide la facultad.',
-  },
-  {
-    q: '¿SICHA reemplaza la matrícula oficial?',
-    a: 'No. SICHA ayuda a planificar y coordinar; la matrícula oficial se sigue haciendo en el sistema de la UNI.',
-  },
-]
+import { TOPICS } from './faq.ts'
 
 const MENU = {
   inline_keyboard: [
     [{ text: '☀️ Demanda verano', callback_data: 'verano' }, { text: '⏰ Cierre del sondeo', callback_data: 'cierre' }],
-    [{ text: '📢 Avisos', callback_data: 'avisos' }, { text: '❓ Ayuda', callback_data: 'ayuda' }],
+    [{ text: '📢 Avisos', callback_data: 'avisos' }, { text: '❓ Preguntas frecuentes', callback_data: 'ayuda' }],
     [{ text: '🌐 Abrir SICHA', url: WEB_URL }],
   ],
 }
@@ -141,13 +119,45 @@ export async function textoAvisos(db: Deps['db'], now = new Date()): Promise<str
   ).join('\n\n')
 }
 
-export function textoAyuda(): string {
-  return '<b>❓ Preguntas frecuentes</b>\n\n' +
-    FAQ.map((f) => `<b>${esc(f.q)}</b>\n${esc(f.a)}`).join('\n\n') +
-    '\n\n¿Tu duda es de un trámite? Abre el asistente del tema 👇'
+// Texto plano de faq.ts → HTML seguro (**x** → negrita)
+export function fmt(s: string): string {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
 }
 
-const AYUDA_BOTONES = { inline_keyboard: GEMS.map((g) => [{ text: g.title, url: g.url }]) }
+// /ayuda: lista de temas
+export function ayudaTemas() {
+  return {
+    text: '<b>❓ Preguntas frecuentes</b>\nElige un tema 👇',
+    reply_markup: {
+      inline_keyboard: [
+        ...TOPICS.map((t) => [{ text: t.title, callback_data: `faq:${t.key}` }]),
+        [{ text: '« Menú principal', callback_data: 'menu' }],
+      ],
+    },
+  }
+}
+
+// Preguntas de un tema
+export function ayudaTema(key: string) {
+  const t = TOPICS.find((x) => x.key === key)
+  if (!t) return ayudaTemas()
+  const rows = t.faqs.map((f, i) => [{ text: f.q, callback_data: `faq:${t.key}:${i}` }])
+  if (t.gem) rows.push([{ text: '🐾 Mi caso es distinto: preguntar a Negrita', url: t.gem }])
+  rows.push([{ text: '« Temas', callback_data: 'ayuda' }])
+  return { text: `<b>${esc(t.title)}</b>\nElige tu pregunta 👇`, reply_markup: { inline_keyboard: rows } }
+}
+
+// Respuesta a una pregunta
+export function ayudaRespuesta(key: string, i: number) {
+  const t = TOPICS.find((x) => x.key === key)
+  const f = t?.faqs[i]
+  if (!t || !f) return ayudaTemas()
+  const rows = []
+  if (t.gem) rows.push([{ text: '🐾 Preguntar mi caso a Negrita', url: t.gem }])
+  rows.push([{ text: `« Más de ${t.title.replace(/^\S+\s/, '')}`, callback_data: `faq:${t.key}` }])
+  const nota = t.gem ? '\n\n<i>Respuesta general. Para tu caso particular, pregúntale a Negrita con el botón.</i>' : ''
+  return { text: `<b>${esc(f.q)}</b>\n\n${fmt(f.a)}${nota}`, reply_markup: { inline_keyboard: rows } }
+}
 
 const SALUDO = '¡Guau! 🐾 Soy <b>Negrita</b>, la asistente de SICHA (FIEECS-UNI).\n\n' +
   'Te cuento cómo va el sondeo de verano, cuándo cierra y los últimos avisos. Elige una opción o escribe un comando:\n\n' +
@@ -155,6 +165,10 @@ const SALUDO = '¡Guau! 🐾 Soy <b>Negrita</b>, la asistente de SICHA (FIEECS-U
 
 // Responde un comando y devuelve el mensaje a enviar
 export async function responder(cmd: string, db: Deps['db']) {
+  if (cmd.startsWith('faq:')) {
+    const [, key, i] = cmd.split(':')
+    return i === undefined ? ayudaTema(key) : ayudaRespuesta(key, Number(i))
+  }
   switch (cmd) {
     case 'start':
     case 'menu':
@@ -167,7 +181,7 @@ export async function responder(cmd: string, db: Deps['db']) {
       return { text: await textoAvisos(db) }
     case 'ayuda':
     case 'help':
-      return { text: textoAyuda(), reply_markup: AYUDA_BOTONES }
+      return ayudaTemas()
     case 'web':
       return { text: `🌐 SICHA está en ${WEB_URL}`, reply_markup: { inline_keyboard: [[{ text: 'Abrir SICHA', url: WEB_URL }]] } }
     default:
@@ -184,12 +198,14 @@ export function comando(text: string): string {
 // deno-lint-ignore no-explicit-any
 export async function handleUpdate(update: any, { db, tg }: Deps) {
   let chatId: number | undefined
+  let messageId: number | undefined
   let cmd = ''
 
   if (update.callback_query) {
     const q = update.callback_query
     await tg('answerCallbackQuery', { callback_query_id: q.id })
     chatId = q.message?.chat?.id
+    messageId = q.message?.message_id
     cmd = String(q.data ?? '')
   } else if (update.message?.text) {
     chatId = update.message.chat.id
@@ -208,5 +224,12 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
     console.error('Error consultando SICHA', e)
     msg = { text: 'Uy, no pude consultar SICHA en este momento 😿. Intenta de nuevo en unos minutos.' }
   }
-  await tg('sendMessage', { chat_id: chatId, parse_mode: 'HTML', disable_web_page_preview: true, ...msg })
+  const base = { chat_id: chatId, parse_mode: 'HTML', disable_web_page_preview: true, ...msg }
+  // Navegar por las preguntas frecuentes reemplaza el mismo mensaje (no llena el chat)
+  const navega = messageId && (cmd === 'ayuda' || cmd.startsWith('faq:'))
+  if (navega) {
+    const r = await tg('editMessageText', { ...base, message_id: messageId })
+    if (r?.ok) return
+  }
+  await tg('sendMessage', base)
 }
