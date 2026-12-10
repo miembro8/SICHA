@@ -4,31 +4,25 @@ import Register from './modules/auth/Register'
 import AppShell from './layout/AppShell'
 import { ProtectedRoute } from './guards/ProtectedRoute'
 import { RoleGate } from './guards/RoleGate'
-import { useRole } from './hooks/useRole'
-
- //import Merit from './modules/student/merit/Merit' //
-
 import SummerLayout from './modules/student/summer/SummerLayout'
-
 import SchedulePage from './modules/student/schedules/SchedulePage'
-
 import TeacherHome from './modules/teacher/TeacherHome'
 import ProposalsList from './modules/teacher/proposals/ProposalsList'
 import ProposalBuilder from './modules/teacher/proposals/ProposalBuilder'
 import SuggestionsInbox from './modules/teacher/suggestions/SuggestionsInbox'
-
 import ApprovalsQueue from './modules/approvals/ApprovalsQueue'
 import ProposalReview from './modules/approvals/ProposalReview'
-
 import RegularLayout from './modules/student/regular/RegularLayout'
-import RegularPreenrollment from './modules/student/regular/preenrollment/RegularPreenrollment'
+import ChangeRequestsPage from './modules/student/regular/requests/ChangeRequestsPage'
 import DebtsPage from './modules/student/regular/debts/DebtsPage'
-
 import ExamsPage from './modules/student/exams/ExamsPage'
 import NegritaPage from './modules/student/negrita/NegritaPage'
+import AdminUsers from './modules/admin/AdminUsers'
+import AdminPeriods from './modules/admin/AdminPeriods'
+import AdminSummer from './modules/admin/AdminSummer'
+import AdminRequests from './modules/admin/AdminRequests'
 
 function Home() {
-  const { role } = useRole()
   return (
     <AppShell>
       <div className="home-flyer">
@@ -42,6 +36,17 @@ function Home() {
   )
 }
 
+/* Página protegida por sesión y rol, dentro del marco de la app */
+function Page({ allow, children }) {
+  return (
+    <ProtectedRoute>
+      <RoleGate allow={allow}>
+        <AppShell>{children}</AppShell>
+      </RoleGate>
+    </ProtectedRoute>
+  )
+}
+
 export default function Router() {
   return (
     <Routes>
@@ -50,162 +55,46 @@ export default function Router() {
       <Route path="/registro" element={<Register />} />
 
       {/* ---------- Home ---------- */}
-      <Route
-        path="/"
-        element={<ProtectedRoute><Home /></ProtectedRoute>}
-      />
+      <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
 
-      {/* ---------- Estudiante: Orden de mérito ---------- */}
-      {/*
-      <Route
-        path="/merito"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['student']}>
-              <AppShell><Merit /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
-      */}
+      {/* ---------- Estudiante ---------- */}
+      {/* SummerLayout decide qué mostrar según el estado del periodo. */}
+      <Route path="/verano" element={<Page allow={['student']}><SummerLayout /></Page>} />
 
-      
-      {/* ---------- Estudiante: Ciclo verano ---------- */}
-      {/* El SummerLayout decide qué componente mostrar según current_state. */}
-      <Route
-        path="/verano"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['student']}>
-              <AppShell><SummerLayout /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* ---------- Estudiante: Ciclo regular ---------- */}
-      <Route
-        path="/regular"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['student']}>
-              <AppShell><RegularLayout /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      >
+      <Route path="/regular" element={<Page allow={['student']}><RegularLayout /></Page>}>
         <Route index              element={<Navigate to="horarios" replace />} />
-        <Route path="horarios"     element={<SchedulePage />} />
-        <Route path="prematricula" element={<RegularPreenrollment />} />
-        <Route path="deudas"       element={<DebtsPage />} />
+        <Route path="horarios"    element={<SchedulePage />} />
+        <Route path="solicitudes" element={<ChangeRequestsPage />} />
+        <Route path="deudas"      element={<DebtsPage />} />
       </Route>
 
-      {/* ---------- Estudiante: Banco de exámenes ---------- */}
-      <Route
-        path="/examenes"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['student']}>
-              <AppShell><ExamsPage /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* ---------- Estudiante: Negrita ---------- */}
-      <Route
-        path="/negrita"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['student']}>
-              <AppShell><NegritaPage /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
+      <Route path="/examenes" element={<Page allow={['student']}><ExamsPage /></Page>} />
+      <Route path="/negrita"  element={<Page allow={['student']}><NegritaPage /></Page>} />
 
       {/* ---------- Docente ---------- */}
-      <Route
-        path="/docente"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['teacher']}>
-              <AppShell><TeacherHome /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      >
-        <Route index             element={<Navigate to="solicitudes" replace />} />
+      <Route path="/docente" element={<Page allow={['teacher']}><TeacherHome /></Page>}>
+        <Route index              element={<Navigate to="solicitudes" replace />} />
         <Route path="solicitudes" element={<SuggestionsInbox />} />
         <Route path="horario"     element={<ProposalBuilder />} />
         <Route path="propuestas"  element={<ProposalsList />} />
       </Route>
 
-      {/* ---------- Jefe de departamento ---------- */}
-      <Route
-        path="/jefe/propuestas"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['dept_head']}>
-              <AppShell><ApprovalsQueue /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/jefe/propuestas/:id"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['dept_head']}>
-              <AppShell><ProposalReview /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
+      {/* ---------- Cadena de aprobación ---------- */}
+      <Route path="/jefe/propuestas"         element={<Page allow={['dept_head']}><ApprovalsQueue /></Page>} />
+      <Route path="/jefe/propuestas/:id"     element={<Page allow={['dept_head']}><ProposalReview /></Page>} />
+      <Route path="/director/propuestas"     element={<Page allow={['director']}><ApprovalsQueue /></Page>} />
+      <Route path="/director/propuestas/:id" element={<Page allow={['director']}><ProposalReview /></Page>} />
+      <Route path="/decano/propuestas"       element={<Page allow={['dean']}><ApprovalsQueue /></Page>} />
+      <Route path="/decano/propuestas/:id"   element={<Page allow={['dean']}><ProposalReview /></Page>} />
 
-      {/* ---------- Director de escuela ---------- */}
-      <Route
-        path="/director/propuestas"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['director']}>
-              <AppShell><ApprovalsQueue /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/director/propuestas/:id"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['director']}>
-              <AppShell><ProposalReview /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* ---------- Decano ---------- */}
-      <Route
-        path="/decano/propuestas"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['dean']}>
-              <AppShell><ApprovalsQueue /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/decano/propuestas/:id"
-        element={
-          <ProtectedRoute>
-            <RoleGate allow={['dean']}>
-              <AppShell><ProposalReview /></AppShell>
-            </RoleGate>
-          </ProtectedRoute>
-        }
-      />
+      {/* ---------- Administrador ---------- */}
+      <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
+      <Route path="/admin/usuarios"       element={<Page allow={['admin']}><AdminUsers /></Page>} />
+      <Route path="/admin/periodos"       element={<Page allow={['admin']}><AdminPeriods /></Page>} />
+      <Route path="/admin/verano"         element={<Page allow={['admin']}><AdminSummer /></Page>} />
+      <Route path="/admin/solicitudes"    element={<Page allow={['admin']}><AdminRequests /></Page>} />
+      <Route path="/admin/propuestas"     element={<Page allow={['admin']}><ApprovalsQueue /></Page>} />
+      <Route path="/admin/propuestas/:id" element={<Page allow={['admin']}><ProposalReview /></Page>} />
 
       {/* ---------- Fallback ---------- */}
       <Route path="*" element={<Navigate to="/" replace />} />

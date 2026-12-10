@@ -1,14 +1,16 @@
 const ACTION_LABEL = {
   submit:  'Enviado al jefe de departamento',
   approve: 'Aprobado',
-  reject:  'Rechazado'
+  reject:  'Rechazado',
+  return:  'Devuelto al docente para corregir'
 }
 
 const ROLE_LABEL = {
   teacher:   'Docente',
   dept_head: 'Jefe de departamento',
   director:  'Director de escuela',
-  dean:      'Decano'
+  dean:      'Decano',
+  admin:     'Administrador'
 }
 
 export default function ApprovalTimeline({ log = [] }) {

@@ -3,16 +3,24 @@ import { resolveSuggestionGroup } from '../../../services/teacher.service'
 import Button from '../../../components/Button'
 
 const TYPE_LABEL = {
-  move_time:        'Mover horario',
-  change_classroom: 'Cambiar aula',
-  change_teacher:   'Cambiar docente',
-  other:            'Otra'
+  mover_horario:   'Cambiar el día u hora',
+  cambiar_aula:    'Cambiar el aula',
+  cambiar_docente: 'Cambiar el docente',
+  otro:            'Otro cambio'
+}
+
+function describe(g) {
+  if (g.type === 'mover_horario' && g.proposed_day) {
+    return `Pasar la clase al ${g.proposed_day} de ${g.proposed_start} a ${g.proposed_end}`
+  }
+  return g.details || TYPE_LABEL[g.type] || g.type
 }
 
 export default function SuggestionGroupCard({ group, onResolved }) {
   const [busy, setBusy] = useState(false)
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
+  const [showReasons, setShowReasons] = useState(false)
 
   async function resolve(status) {
     setBusy(true); setError(null)
@@ -23,41 +31,61 @@ export default function SuggestionGroupCard({ group, onResolved }) {
     finally { setBusy(false) }
   }
 
-  const payloadText = JSON.stringify(group.payload, null, 2)
+  const suggested = group.rank === 1
 
   return (
     <div className="sug-group">
       <div className="sug-group__head">
         <div>
           <div className="sug-group__course">
-            {group.course_code} — {group.course_name}
+            {group.course_code} — {group.course_name} · Sección {group.section_code}
           </div>
-          <div className="sug-group__section">
-            Sección {group.section_code} · {group.demand_count} estudiante(s)
+          <div style={{ fontSize: 16, fontWeight: 600, margin: '6px 0' }}>
+            {describe(group)}
           </div>
           <span className="sug-group__type">{TYPE_LABEL[group.type] ?? group.type}</span>
+          {suggested && group.has_competitors && (
+            <span className="sug-group__type" style={{ marginLeft: 6, background: 'var(--c-success, #2e7d32)', color: '#fff' }}>
+              Sugerida: es la más pedida
+            </span>
+          )}
         </div>
-        <div className="sug-group__demand">
-          {group.demand_count} ×
+        <div className="sug-group__demand" title="Estudiantes que lo piden">
+          {group.demand_count} {group.demand_count === 1 ? 'alumno' : 'alumnos'}
         </div>
       </div>
 
-      {group.sample_reason && (
-        <div className="sug-group__reason">“{group.sample_reason}”</div>
+      {group.has_competitors && !suggested && (
+        <div className="alert alert--info" style={{ fontSize: 13 }}>
+          Hay otra propuesta para esta sección con más pedidos. Puedes elegir esta si te parece mejor.
+        </div>
       )}
 
-      {Object.keys(group.payload ?? {}).length > 0 && (
-        <div className="sug-group__payload">{payloadText}</div>
+      {group.sample_reason && (
+        <div className="sug-group__reason">
+          “{group.sample_reason}”
+          {group.reasons?.length > 1 && (
+            <button type="button" className="link-button" style={{ marginLeft: 8, fontSize: 12 }}
+              onClick={() => setShowReasons(v => !v)}>
+              {showReasons ? 'Ocultar' : `Ver los ${group.reasons.length} motivos`}
+            </button>
+          )}
+        </div>
+      )}
+      {showReasons && (
+        <ul style={{ fontSize: 13, margin: '0 0 8px 18px' }}>
+          {group.reasons.map((r, i) => <li key={i}>{r}</li>)}
+        </ul>
       )}
 
       <textarea
-        placeholder="Observación (opcional)"
+        placeholder="Mensaje para los estudiantes (opcional)"
         value={comment}
         onChange={e => setComment(e.target.value)}
         disabled={busy}
         rows={2}
         style={{
-          width: '100%', fontFamily: 'inherit', fontSize: 13,
+          width: '100%', fontFamily: 'inherit', fontSize: 14,
           padding: 8, borderRadius: 6, border: '1px solid var(--c-border)',
           marginBottom: 8, resize: 'vertical'
         }}
@@ -66,15 +94,18 @@ export default function SuggestionGroupCard({ group, onResolved }) {
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="sug-group__actions">
-        <Button variant="primary" size="sm" disabled={busy}
-          onClick={() => resolve('accepted')}>
-          {busy ? '…' : 'Aceptar'}
+        <Button variant="primary" disabled={busy} onClick={() => resolve('accepted')}>
+          {busy ? '…' : 'Aceptar este cambio'}
         </Button>
-        <Button variant="ghost" size="sm" disabled={busy}
-          onClick={() => resolve('rejected')}>
-          Rechazar
+        <Button variant="ghost" disabled={busy} onClick={() => resolve('rejected')}>
+          No aceptar
         </Button>
       </div>
+      {group.type === 'mover_horario' && (
+        <div className="u-muted" style={{ fontSize: 12, marginTop: 6 }}>
+          Al aceptar, recuerda aplicar el cambio en «Mi propuesta» y enviarla.
+        </div>
+      )}
     </div>
   )
 }

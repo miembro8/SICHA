@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { signUp } from '../../services/auth.service'
-import { getSchools } from '../../services/schools.service'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { signUp, UNI_DOMAIN } from '../../services/auth.service'
+import { SCHOOLS } from '../../services/schools.service'
 import Button from '../../components/Button'
 import './auth.css'
 
+const CODE_REGEX = /^[0-9]{8}[A-Z]$/
+
 export default function Register() {
-  const [schools, setSchools] = useState([])
-  const [schoolsError, setSchoolsError] = useState(null)
+  const schools = SCHOOLS
+  const schoolsError = null
 
   const [form, setForm] = useState({
     fullName: '',
@@ -18,65 +20,65 @@ export default function Register() {
   })
   const [error, setError] = useState(null)
   const [busy, setBusy]   = useState(false)
-  const nav = useNavigate()
-
-  useEffect(() => {
-    (async () => {
-      try { setSchools(await getSchools()) }
-      catch (e) { setSchoolsError(e.message) }
-    })()
-  }, [])
+  const [done, setDone]   = useState(false)
 
   function set(k, v) { setForm(f => ({ ...f, [k]: v })) }
 
   function validate() {
-    if (!form.fullName.trim())     return 'Ingresa tu nombre completo'
-    if (!/^\d{8}$/.test(form.code.trim()))
-      return 'El código universitario debe tener 8 dígitos'
-    if (!form.schoolId)            return 'Selecciona tu escuela profesional'
-    if (!form.email.includes('@')) return 'Ingresa un correo válido'
-    if (form.password.length < 8)  return 'La contraseña debe tener al menos 8 caracteres'
+    if (!form.fullName.trim()) return 'Ingresa tu nombre completo'
+    if (!CODE_REGEX.test(form.code.trim().toUpperCase()))
+      return 'El código universitario debe tener 8 dígitos seguidos de una letra mayúscula (ej. 20234107K).'
+    if (!form.schoolId) return 'Selecciona tu escuela profesional'
+    if (!form.email.trim().toLowerCase().endsWith(UNI_DOMAIN))
+      return 'Usa tu correo institucional @uni.pe'
+    if (form.password.length < 8) return 'La contraseña debe tener al menos 8 caracteres'
     return null
   }
 
-  const CODE_REGEX = /^[0-9]{8}[A-Z]$/
   async function onSubmit(e) {
-      e.preventDefault()
-      setBusy(true); setError(null)
-    
-      try {
-        // Solo los estudiantes tienen código universitario
-        if (form.role === 'student') {
-          const code = form.code.trim().toUpperCase()
-          if (!CODE_REGEX.test(code)) {
-            throw new Error(
-              'El código universitario debe tener 8 dígitos seguidos de una letra mayúscula (ej. 20234107K).'
-            )
-          }
-        }
-    
-        await signUp({
-          email: form.email,
-          password: form.password,
-          fullName: form.fullName,
-          code: form.code,
-          role: 'student',
-          schoolId: form.schoolId
-        })
-        nav('/login', { replace: true })
-      } catch (err) {
-        setError(err.message ?? 'Error al registrarse')
-      } finally {
-        setBusy(false)
-      }
+    e.preventDefault()
+    const problem = validate()
+    if (problem) { setError(problem); return }
+    setBusy(true); setError(null)
+    try {
+      const data = await signUp({
+        email: form.email,
+        password: form.password,
+        fullName: form.fullName,
+        code: form.code,
+        schoolCode: form.schoolId
+      })
+      // Si el proyecto pide confirmar el correo, no hay sesión todavía
+      setDone(data?.session ? 'session' : 'confirm')
+    } catch (err) {
+      setError(err.message ?? 'Error al registrarse')
+    } finally {
+      setBusy(false)
     }
+  }
+
+  if (done) {
+    return (
+      <div className="auth">
+        <div className="auth__card">
+          <h1 className="auth__title">Cuenta creada</h1>
+          <p className="auth__sub">
+            {done === 'confirm'
+              ? 'Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego inicia sesión.'
+              : 'Tu cuenta está lista.'}
+          </p>
+          <Link to="/login"><Button style={{ width: '100%' }}>Ir a iniciar sesión</Button></Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="auth">
       <form className="auth__card" onSubmit={onSubmit}>
-        <h1 className="auth__title">Registro de estudiante</h1>
+        <h1 className="auth__title">Crear cuenta</h1>
         <p className="auth__sub">
-          Solo para estudiantes UNI. Usa tu correo institucional y código universitario.
+          Usa tu correo institucional @uni.pe. Todas las cuentas empiezan como estudiante; si eres docente o autoridad, el administrador te asignará tu rol.
         </p>
 
         <label className="auth__label">Nombre completo</label>
@@ -103,12 +105,12 @@ export default function Register() {
         <select
           className="auth__input" required
           value={form.schoolId}
-          disabled={busy || schools.length === 0}
+          disabled={busy}
           onChange={e => set('schoolId', e.target.value)}
         >
           <option value="">Selecciona…</option>
           {schools.map(s => (
-            <option key={s.id} value={s.id}>{s.name}</option>
+            <option key={s.code} value={s.code}>{s.name}</option>
           ))}
         </select>
         {schoolsError && (

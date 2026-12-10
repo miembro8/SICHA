@@ -24,7 +24,7 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
       .channel(`demand-${periodId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'survey_courses' },
+        { event: '*', schema: 'public', table: 'summer_demand_counts', filter: `period_id=eq.${periodId}` },
         () => {
           // Debounce: agrupar ráfagas de cambios en una sola recarga
           if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -64,14 +64,14 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
       ) : (
         <div className="demand-panel__list">
           {rows.map(r => {
-            const isLow  = r.interested_count < 15
+            const isLow  = r.is_low
             const isFull = r.is_full
             const width  = Math.min(100, (r.interested_count / maxCount) * 100)
             return (
               <div key={r.course_id} className="demand-panel__row">
                 <div className="demand-panel__course">
                   <strong>{r.code}</strong>
-                  <span>{r.name}</span>
+                  <span>{r.name} · mín. {r.threshold}</span>
                 </div>
                 <div className="demand-panel__track">
                   <div
@@ -91,9 +91,9 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
       )}
 
       <div className="demand-panel__legend">
-        <span className="demand-panel__legend-dot is-low" /> Menos de 15 → podría no abrirse
+        <span className="demand-panel__legend-dot is-low" /> Por debajo del mínimo del curso → podría no abrirse
         <br />
-        <span className="demand-panel__legend-dot is-ok" /> 15 o más → se abre
+        <span className="demand-panel__legend-dot is-ok" /> Mínimo alcanzado → se puede abrir
       </div>
     </div>
   )

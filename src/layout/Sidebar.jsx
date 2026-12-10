@@ -5,11 +5,11 @@ import './Sidebar.css'
 const NAV = {
   student: [
     { to: '/',               label: 'Inicio',            end: true },
-    // { to: '/merito',         label: 'Orden de mérito' }, //
     { to: '/examenes',       label: 'Banco de exámenes' },
     { to: '/negrita',        label: 'Negrita' },
     { to: '/verano',         label: 'Ciclo verano' },
     { to: '/regular',        label: 'Ciclo regular' },
+    { to: '/regular/solicitudes', label: 'Pedir cambio de horario' },
     { to: '/regular/deudas', label: 'Mis deudas' }
   ],
   teacher: [
@@ -29,6 +29,14 @@ const NAV = {
   dean: [
     { to: '/',                  label: 'Inicio', end: true },
     { to: '/decano/propuestas', label: 'Aprobación final' }
+  ],
+  admin: [
+    { to: '/',                  label: 'Inicio', end: true },
+    { to: '/admin/usuarios',    label: 'Usuarios y roles' },
+    { to: '/admin/periodos',    label: 'Periodos y publicación' },
+    { to: '/admin/verano',      label: 'Verano: demanda y cursos' },
+    { to: '/admin/propuestas',  label: 'Propuestas de horario' },
+    { to: '/admin/solicitudes', label: 'Solicitudes de cambio' }
   ]
 }
 

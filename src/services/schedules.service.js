@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
+import { dayName, hhmm } from '../shared/schedule/days'
 
+/* Secciones (con sus bloques) de un periodo, en el formato de la interfaz */
 export async function getPublishedSections(periodId) {
   const { data, error } = await supabase
     .from('v_published_sections')
@@ -8,23 +10,29 @@ export async function getPublishedSections(periodId) {
     .order('course_code')
     .order('section_code')
   if (error) throw error
-  return data ?? []
+  return (data ?? []).map(s => ({
+    ...s,
+    slots: (s.slots ?? []).map(sl => ({
+      ...sl,
+      day_of_week: dayName(sl.day_of_week),
+      start_time:  hhmm(sl.start_time),
+      end_time:    hhmm(sl.end_time)
+    }))
+  }))
 }
 
 export async function getSavedSchedule(studentId, periodId) {
   const { data, error } = await supabase
-    .from('student_saved_schedules')
-    .select(`
-      id, is_default, created_at,
-      student_saved_slots (section_id)
-    `)
+    .from('saved_schedules')
+    .select('id, is_default, created_at, updated_at, saved_schedule_sections (section_id)')
     .eq('student_id', studentId)
     .eq('period_id', periodId)
+    .eq('is_default', true)
     .maybeSingle()
   if (error) throw error
   if (!data) return null
-  const sectionIds = [...new Set(data.student_saved_slots.map(s => s.section_id))]
-  return { id: data.id, createdAt: data.created_at, sectionIds }
+  const sectionIds = [...new Set(data.saved_schedule_sections.map(s => s.section_id))]
+  return { id: data.id, createdAt: data.updated_at ?? data.created_at, sectionIds }
 }
 
 export async function saveStudentSchedule(periodId, sectionIds) {
@@ -34,12 +42,4 @@ export async function saveStudentSchedule(periodId, sectionIds) {
   })
   if (error) throw error
   return data
-}
-
-export async function computeConflicts(sectionIds) {
-  const { data, error } = await supabase.rpc('compute_schedule_conflicts', {
-    p_section_ids: sectionIds
-  })
-  if (error) throw error
-  return data?.[0] ?? null
 }

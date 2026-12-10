@@ -8,6 +8,7 @@ export function useRole() {
     isTeacher:  role === 'teacher',
     isDeptHead: role === 'dept_head',
     isDirector: role === 'director',
-    isDean:     role === 'dean'
+    isDean:     role === 'dean',
+    isAdmin:    role === 'admin'
   }
 }

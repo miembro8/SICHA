@@ -2,20 +2,19 @@ const STEPS = [
   { key: 'survey',       short: '1', label: 'Sondeo' },
   { key: 'confirmation', short: '2', label: 'Confirmación' },
   { key: 'schedules',    short: '3', label: 'Horarios' },
-  { key: 'preenroll',    short: '4', label: 'Prematrícula' },
+  { key: 'pick',         short: '4', label: 'Arma tu horario' },
   { key: 'official',     short: '5', label: 'Matrícula' }
 ]
 
 const STATE_TO_STEP = {
-  configuracion:           -1,
-  sondeo_abierto:           0,
-  sondeo_cerrado:           0,
-  cursos_en_evaluacion:     0,
-  cursos_confirmados:       1,
-  horarios_en_elaboracion:  1,
-  prematricula_abierta:     3,
-  prematricula_cerrada:     3,
-  matricula_oficial:        4
+  configuracion:          -1,
+  sondeo_abierto:          0,
+  sondeo_cerrado:          0,
+  cursos_en_evaluacion:    0,
+  cursos_confirmados:      1,
+  horarios_en_elaboracion: 2,
+  horario_publicado:       3,
+  cerrado:                 4
 }
 
 export default function SummerStepper({ currentState }) {

@@ -6,25 +6,23 @@ import Spinner from '../../../components/Spinner'
 import './regular.css'
 
 const STEPS = [
-  { key: 'horarios',     label: 'Horarios' },
-  { key: 'prematricula', label: 'Prematrícula' },
-  { key: 'oficial',      label: 'Matrícula oficial' }
+  { key: 'elaboracion', label: 'Horarios en elaboración' },
+  { key: 'publicado',   label: 'Arma tu horario' },
+  { key: 'oficial',     label: 'Matrícula oficial' }
 ]
 
+// Estados del periodo en la base (academic_periods.state)
 const STATE_TO_STEP = {
-  configuracion:            -1,
-  horarios_en_elaboracion:  -1,
-  horarios_disponibles:      0,
-  prematricula_abierta:      1,
-  prematricula_cerrada:      1,
-  matricula_oficial:         2
+  configuracion:           -1,
+  horarios_en_elaboracion:  0,
+  horario_publicado:        1,
+  cerrado:                  2
 }
 
 const STATE_TO_PATH = {
-  horarios_disponibles:    '/regular/horarios',
-  prematricula_abierta:    '/regular/prematricula',
-  prematricula_cerrada:    '/regular/prematricula',
-  matricula_oficial:       '/regular/prematricula'
+  horarios_en_elaboracion: '/regular/solicitudes',
+  horario_publicado:       '/regular/horarios',
+  cerrado:                 '/regular/horarios'
 }
 
 export default function RegularLayout() {
@@ -64,7 +62,7 @@ export default function RegularLayout() {
     if (target) return <Navigate to={target} replace />
     return (
       <div className="alert alert--info">
-        El ciclo regular está en preparación. Los horarios aún no han sido publicados.
+        El ciclo regular está en preparación. Vuelve más tarde.
       </div>
     )
   }

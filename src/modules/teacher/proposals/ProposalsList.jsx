@@ -16,14 +16,14 @@ const STATUS_LABEL = {
 }
 
 export default function ProposalsList() {
-  const { period } = useOutletContext()
+  const { period, profile } = useOutletContext()
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState(true)
 
   useEffect(() => {
-    if (!period?.id) return
+    if (!period?.id) { setBusy(false); return }
     ;(async () => {
-      try { setRows(await getMyProposals(period.id)) }
+      try { setRows(await getMyProposals(period.id, profile.id)) }
       finally { setBusy(false) }
     })()
   }, [period?.id])

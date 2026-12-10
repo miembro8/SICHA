@@ -21,6 +21,12 @@ const ROLE_CONTEXT = {
     emptyTitle: 'Sin propuestas pendientes',
     emptyDesc: 'Cuando el jefe de departamento apruebe una propuesta, aparecerá aquí.'
   },
+  admin: {
+    base: '/admin/propuestas',
+    title: 'Propuestas pendientes (todas)',
+    emptyTitle: 'Sin propuestas pendientes',
+    emptyDesc: 'Aquí verás cualquier propuesta que esté esperando una aprobación.'
+  },
   dean: {
     base: '/decano/propuestas',
     title: 'Propuestas pendientes de aprobación final',

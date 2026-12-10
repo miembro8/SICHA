@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext, useSearchParams, useNavigate } from 'react-router-dom'
 import {
   getProposalDetail, createDraft, replaceProposalSlots,
-  submitProposal, getClassrooms, getReferenceSchedules
+  submitProposal, getClassrooms, getReferenceSchedules, checkProposal
 } from '../../../services/teacher.service'
 import { useAuth } from '../../../hooks/useAuth'
 import Card from '../../../components/Card'
@@ -10,12 +10,15 @@ import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
 import WeekGrid from '../../../components/schedule/WeekGrid'
-import CourseBlock from '../../../components/schedule/CourseBlock'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import SlotEditor from './SlotEditor'
 import ReferencePanel from './ReferencePanel'
 
-const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']
+
+const STATUS_LABEL = {
+  draft: 'Borrador', pending_dept_head: 'Pendiente jefe', pending_director: 'Pendiente director',
+  pending_dean: 'Pendiente decano', approved: 'Aprobada', rejected: 'Rechazada'
+}
 
 export default function ProposalBuilder() {
   const { period } = useOutletContext()
@@ -31,6 +34,7 @@ export default function ProposalBuilder() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [msg, setMsg] = useState(null)
+  const [serverConflicts, setServerConflicts] = useState([])
 
   const proposalId = params.get('id')
 
@@ -41,7 +45,7 @@ export default function ProposalBuilder() {
       try {
         const [rooms, refs] = await Promise.all([
           getClassrooms(),
-          getReferenceSchedules(profile.full_name)
+          getReferenceSchedules(profile.id, period.id)
         ])
         setClassrooms(rooms)
         setReferences(refs)
@@ -53,11 +57,12 @@ export default function ProposalBuilder() {
             id: s.id,
             section_id: s.section_id,
             day_of_week: s.day_of_week,
-            start_time: s.start_time.slice(0,5),
-            end_time: s.end_time.slice(0,5),
+            start_time: s.start_time,
+            end_time: s.end_time,
             category: s.category,
             classroom_id: s.classroom_id
           })))
+          if (detail.status === 'draft') setServerConflicts(await checkProposal(proposalId))
         }
       } catch (e) { setError(e.message) }
       finally { setBusy(false) }
@@ -77,7 +82,6 @@ export default function ProposalBuilder() {
         course_id: course.id,
         course_code: course.code,
         course_name: course.name,
-        cycle: course.cycle,
         color: getCourseColor(course.id),
         slots: slots
           .filter(s => s.section_id === sec.id)
@@ -118,6 +122,7 @@ export default function ProposalBuilder() {
     setSaving(true); setError(null); setMsg(null)
     try {
       await replaceProposalSlots(proposal.id, slots)
+      setServerConflicts(await checkProposal(proposal.id))
       setMsg('Borrador guardado')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
@@ -135,6 +140,11 @@ export default function ProposalBuilder() {
     setSaving(true); setError(null); setMsg(null)
     try {
       await replaceProposalSlots(proposal.id, slots)
+      const found = await checkProposal(proposal.id)
+      setServerConflicts(found)
+      if (found.some(c => c.conflict_type === 'aula_ocupada')) {
+        throw new Error('Hay un aula ocupada por otro curso en el mismo horario. Revisa la lista de cruces.')
+      }
       await submitProposal(proposal.id)
       setMsg('Propuesta enviada al jefe de departamento')
       const fresh = await getProposalDetail(proposal.id)
@@ -150,12 +160,28 @@ export default function ProposalBuilder() {
     setSlots(s => s.filter((_, i) => i !== index))
   }
 
+  async function onStart() {
+    setSaving(true); setError(null)
+    try {
+      const id = await createDraft({ periodId: period.id })
+      nav(`/docente/horario?id=${id}`)
+    } catch (e) { setError(e.message) }
+    finally { setSaving(false) }
+  }
+
   if (busy) return <Spinner />
+  if (!period) return null
   if (!proposal) {
     return (
-      <Card title="Constructor de propuesta">
-        <EmptyState icon="📝" title="Selecciona o crea una propuesta"
-          description="Ve a 'Mis propuestas' o inicia una nueva desde una oferta." />
+      <Card title="Mi propuesta de horario">
+        <EmptyState icon="📝" title="Arma tu horario para este periodo"
+          description="SICHA copia tu último horario para que solo cambies lo necesario. Luego lo envías al jefe de departamento." />
+        {error && <div className="alert alert--error">{error}</div>}
+        <div style={{ textAlign: 'center', marginTop: 12 }}>
+          <Button variant="primary" onClick={onStart} disabled={saving}>
+            {saving ? 'Preparando…' : 'Empezar o continuar mi propuesta'}
+          </Button>
+        </div>
       </Card>
     )
   }
@@ -167,7 +193,7 @@ export default function ProposalBuilder() {
           <h2 style={{ margin: 0, color: 'var(--c-primary)' }}>
             Propuesta v{proposal.version}
           </h2>
-          <span className={`prop-status ${proposal.status}`}>{proposal.status}</span>
+          <span className={`prop-status ${proposal.status}`}>{STATUS_LABEL[proposal.status] ?? proposal.status}</span>
         </div>
         {isDraft && (
           <div style={{ display: 'flex', gap: 8 }}>
@@ -186,6 +212,23 @@ export default function ProposalBuilder() {
       {hasConflicts && (
         <div className="alert alert--warning">
           Hay conflictos de aula en tu propuesta. Corrígelos antes de enviar.
+        </div>
+      )}
+      {serverConflicts.length > 0 && (
+        <div className="alert alert--warning">
+          <strong>Cruces con otros cursos (según el último guardado):</strong>
+          <ul style={{ margin: '6px 0 0 18px' }}>
+            {serverConflicts.map((c, i) => (
+              <li key={i}>
+                {c.conflict_type === 'aula_ocupada' ? 'Aula ocupada' : 'Docente ocupado'}: {c.course_code} Sec. {c.section_code},
+                {' '}{c.day_of_week} {String(c.start_time).slice(0, 5)}–{String(c.end_time).slice(0, 5)}
+                {c.classroom_name && ` en ${c.classroom_name}`}
+              </li>
+            ))}
+          </ul>
+          <div style={{ fontSize: 12, marginTop: 4 }}>
+            Si el aula está ocupada no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
+          </div>
         </div>
       )}
 

@@ -111,6 +111,17 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     }
   }
 
+  const state = outlet.period?.current_state
+  if (state && !['horario_publicado', 'cerrado'].includes(state)) {
+    return (
+      <EmptyState
+        icon="🗓️"
+        title="El horario todavía no se publica"
+        description="Los docentes están armando el horario. Mientras tanto puedes pedir cambios en «Pedir cambio de horario»."
+      />
+    )
+  }
+
   if (busy) return <Spinner label="Cargando secciones publicadas…" />
 
   if (sections.length === 0) {
@@ -118,7 +129,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <EmptyState
         icon="🗓️"
         title="Aún no hay horarios publicados"
-        description="Cuando las propuestas de los docentes sean aprobadas por el decano, aparecerán aquí."
+        description="Cuando el administrador publique el horario, aparecerá aquí."
       />
     )
   }

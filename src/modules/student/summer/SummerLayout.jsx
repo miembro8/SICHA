@@ -9,31 +9,33 @@ import WaitingEvaluation from './waiting/WaitingEvaluation'
 import ConfirmedCoursesView from './courses/ConfirmedCoursesView'
 import BuildingSchedules from './schedules/BuildingSchedules'
 import SchedulePage from '../schedules/SchedulePage'
-import Preenrollment from './preenrollment/Preenrollment'
 import OfficialEnrollment from './official/OfficialEnrollment'
 
 import './summer.css'
 
+// Estados del periodo en la base (academic_periods.state)
 const STATE_COMPONENT = {
-  sondeo_abierto:           Survey,
-  sondeo_cerrado:           Survey,           // en modo lectura
-  cursos_en_evaluacion:     WaitingEvaluation,
-  cursos_confirmados:       ConfirmedCoursesView,
-  horarios_en_elaboracion:  BuildingSchedules,
-  prematricula_abierta:     Preenrollment,
-  prematricula_cerrada:     Preenrollment,    // en modo lectura
-  matricula_oficial:        OfficialEnrollment
+  sondeo_abierto:          Survey,
+  sondeo_cerrado:          Survey,             // en modo lectura
+  cursos_en_evaluacion:    WaitingEvaluation,
+  cursos_confirmados:      ConfirmedCoursesView,
+  horarios_en_elaboracion: BuildingSchedules,
+  horario_publicado:       PublishedSchedule,  // el alumno arma y guarda su horario
+  cerrado:                 OfficialEnrollment
 }
 
-const STATE_TO_PATH = {
-  sondeo_abierto:           '/verano/sondeo',
-  sondeo_cerrado:           '/verano/sondeo',
-  cursos_en_evaluacion:     '/verano/evaluacion',
-  cursos_confirmados:       '/verano/confirmados',
-  horarios_en_elaboracion:  '/verano/horarios',
-  prematricula_abierta:     '/verano/prematricula',
-  prematricula_cerrada:     '/verano/prematricula',
-  matricula_oficial:        '/verano/matricula'
+const STATE_LABEL = {
+  sondeo_abierto:          'sondeo abierto',
+  sondeo_cerrado:          'sondeo cerrado',
+  cursos_en_evaluacion:    'cursos en evaluación',
+  cursos_confirmados:      'cursos confirmados',
+  horarios_en_elaboracion: 'horarios en elaboración',
+  horario_publicado:       'horario publicado',
+  cerrado:                 'matrícula oficial'
+}
+
+function PublishedSchedule({ period }) {
+  return <SchedulePage periodId={period.id} />
 }
 
 export default function SummerLayout() {
@@ -59,7 +61,7 @@ export default function SummerLayout() {
   }
 
   const Current = STATE_COMPONENT[period.current_state]
-  const path = STATE_TO_PATH[period.current_state]
+  const path = STATE_LABEL[period.current_state]
 
   return (
     <div className="summer">
@@ -67,7 +69,7 @@ export default function SummerLayout() {
 
       {path && (
         <div className="summer__breadcrumb">
-          Etapa actual: <strong>{path.split('/').pop()}</strong>
+          Etapa actual: <strong>{path}</strong>
         </div>
       )}
 
