@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth'
 import ThemeToggle from '../components/ThemeToggle'
 import Icon from '../components/Icon'
 import { pageTitle } from './nav'
+import { CHRISTMAS } from '../config/season'
 import './TopBar.css'
 
 const ROLE_LABEL = {
@@ -27,6 +28,7 @@ export default function TopBar({ onMenuClick }) {
       <h1 className="topbar__title">{pageTitle(pathname, profile?.role)}</h1>
 
       <div className="topbar__right">
+        {CHRISTMAS && <span className="topbar__season">🎄 Felices fiestas</span>}
         <ThemeToggle />
         <div className="topbar__user">
           <span className="topbar__avatar" aria-hidden="true">{initials || '·'}</span>

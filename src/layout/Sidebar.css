@@ -32,11 +32,11 @@
 .sidebar__logo {
   width: 34px; height: 34px;
   border-radius: 9px;
-  background: var(--c-gold-grad);
-  color: #2A1E05;
+  background: linear-gradient(#000,#000) padding-box, var(--c-ai-grad) border-box;
+  border: 2px solid transparent;
+  color: #FFFFFF;
   display: grid; place-items: center;
-  font-weight: 800; font-size: 17px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.5);
+  font-weight: 800; font-size: 16px;
   flex-shrink: 0;
 }
 .sidebar__brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
@@ -79,12 +79,16 @@
 .sidebar__link svg { flex-shrink: 0; opacity: .85; }
 .sidebar__link:hover { background: var(--c-side-hover); color: #FFFFFF; text-decoration: none; }
 .sidebar__link.is-active {
-  background: var(--c-gold-grad);
-  color: #2A1E05;
+  background: rgba(255,255,255,.08);
+  color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 6px 18px rgba(201,151,43,.30), inset 0 1px 0 rgba(255,255,255,.5);
+  position: relative;
 }
-.sidebar__link.is-active:hover { background: var(--c-gold-grad); color: #2A1E05; }
+.sidebar__link.is-active::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px;
+  background: linear-gradient(180deg, #4285F4, #9B72CB, #D96570);
+}
+.sidebar__link.is-active:hover { background: rgba(255,255,255,.10); color: #FFFFFF; }
 .sidebar__link.is-active svg { opacity: 1; }
 
 .sidebar__foot {

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getActiveSummerPeriod, getDemand } from '../../services/summer.service'
+import { getActiveSummerPeriod, getDemand, getSurveyTimeline } from '../../services/summer.service'
+import Donut from '../../components/charts/Donut'
+import AreaChart from '../../components/charts/AreaChart'
 import { upsertSummerCourse } from '../../services/admin.service'
 import { supabase } from '../../services/supabase'
 import Card from '../../components/Card'
@@ -57,12 +59,14 @@ function Row({ r, periodId, onDone }) {
 export default function AdminSummer() {
   const [period, setPeriod] = useState(null)
   const [rows, setRows] = useState([])
+  const [timeline, setTimeline] = useState([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
 
   async function load(p = period) {
     if (!p) return
     setRows(await getDemand(p.id))
+    try { setTimeline(await getSurveyTimeline(p.id)) } catch { /* sin permiso o sin datos */ }
   }
 
   useEffect(() => {
@@ -87,8 +91,37 @@ export default function AdminSummer() {
   if (busy) return <Spinner label="Cargando demanda…" />
   if (!period) return <EmptyState icon="☀️" title="No hay un periodo de verano activo" description="Créalo y actívalo en «Periodos y publicación»." />
 
+  const opened    = rows.filter(r => r.course_status === 'confirmado').length
+  const discarded = rows.filter(r => r.course_status === 'descartado').length
+  const pending   = rows.filter(r => r.course_status !== 'confirmado' && r.course_status !== 'descartado')
+  const reached   = pending.filter(r => !r.is_low).length
+  const atRisk    = pending.length - reached
+  const totalStudents = timeline.length ? timeline[timeline.length - 1].value : null
+
   return (
     <div className="admin">
+      {rows.length > 0 && (
+        <div className="admin__charts">
+          <Card title="Estado de los cursos">
+            <Donut
+              centerLabel="cursos"
+              data={[
+                { label: 'Se abren',                  value: opened,    color: '#229ED9' },
+                { label: 'Alcanzan el mínimo',        value: reached,   color: '#9B72CB' },
+                { label: 'En riesgo (bajo el mínimo)', value: atRisk,   color: '#D96570' },
+                { label: 'Descartados',               value: discarded, color: '#A3A3A3' }
+              ]}
+            />
+          </Card>
+          <Card title={`Alumnos que respondieron${totalStudents != null ? ` · ${totalStudents}` : ''}`}>
+            {timeline.length
+              ? <AreaChart points={timeline} valueLabel="Respuestas acumuladas" />
+              : <p className="admin__muted">La curva aparece cuando lleguen las primeras respuestas.</p>}
+            <p className="admin__muted" style={{ marginTop: 8 }}>Respuestas acumuladas por día del sondeo.</p>
+          </Card>
+        </div>
+      )}
+
       <Card title={`Demanda del sondeo · ${period.name}`}>
         <p className="admin__muted">
           El mínimo y el tope por sección se pueden cambiar por curso. Cuando decidas, marca qué cursos

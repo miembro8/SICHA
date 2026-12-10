@@ -25,7 +25,7 @@
   text-transform: uppercase;
   letter-spacing: .5px;
 }
-.week__day-head.is-today { background: var(--c-gold-grad); color: #2A1E05; font-weight: 700; }
+.week__day-head.is-today { background: var(--c-tg); color: #FFFFFF; font-weight: 700; }
 
 .week__times {
   grid-column: 1;

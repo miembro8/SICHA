@@ -91,13 +91,10 @@ button { font-family: inherit; cursor: pointer; }
 /* Acento editorial: cursiva con serif (en toda la app) */
 .serif-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: 0; }
 
-/* Vidrio: paneles translúcidos con desenfoque */
-.card, .topbar, .theme-toggle, .stepper, .regular__stepper, .negrita__telegram, .negrita__card,
-.demand-panel, .exams__filters {
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-.card { border-color: var(--c-glass-edge); box-shadow: var(--sh-sm), inset 0 1px 0 var(--c-glass-edge); }
-[data-theme="dark"] .card { border-color: var(--c-border); }
+/* Paneles */
+.card { box-shadow: var(--sh-sm); }
 .modal { background: var(--c-surface-solid) !important; }
 .demand__tooltip { background: var(--c-surface-solid) !important; color: var(--c-text) !important; border: 1px solid var(--c-border); }
+
+/* Texto con degradado tipo Gemini */
+.ai-text { background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }

@@ -1,20 +1,21 @@
 import Card from '../../../components/Card'
 import { NEGRITA_ASSISTANTS } from './negrita.config'
+import { CHRISTMAS, NEGRITA_IMG, NEGRITA_AVATAR } from '../../../config/season'
 import './negrita.css'
 
 export default function NegritaPage() {
   return (
     <div className="negrita">
-      <section className="negrita__hero">
+      <section className={`negrita__hero ${CHRISTMAS ? 'is-xmas' : ''}`}>
         <div className="negrita__hero-text">
           <p className="negrita__eyebrow">Asistente virtual · FIEECS</p>
-          <h1>Hola, soy Negrita. <span className="serif-accent">¿En qué te ayudo?</span></h1>
+          <h1>{CHRISTMAS ? '¡Felices fiestas! Soy Negrita.' : 'Hola, soy Negrita.'} <span className="serif-accent ai-text">¿En qué te ayudo?</span></h1>
           <p>
             Elige el tema de tu consulta y te llevo al asistente especializado.
             Respondo sobre matrícula, trámites y la vida en la facultad.
           </p>
         </div>
-        <img className="negrita__mascot" src="/negrita.png" alt="Negrita, la mascota asistente de SICHA" />
+        <img className="negrita__mascot" src={NEGRITA_IMG} alt="Negrita, la mascota asistente de SICHA" />
       </section>
 
       <Card title="Asistentes disponibles">
@@ -42,7 +43,7 @@ export default function NegritaPage() {
           <button type="button" className="negrita__tg-btn" disabled>Abrir en Telegram</button>
         </div>
         <div className="negrita__qr" aria-hidden="true">
-          <img src="/negrita-avatar.png" alt="" />
+          <img src={NEGRITA_AVATAR} alt="" />
           <span>El código QR del bot aparecerá aquí</span>
         </div>
       </section>

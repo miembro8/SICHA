@@ -22,6 +22,7 @@ import AdminPeriods from './modules/admin/AdminPeriods'
 import AdminSummer from './modules/admin/AdminSummer'
 import AdminRequests from './modules/admin/AdminRequests'
 import { useRole } from './hooks/useRole'
+import Dashboard from './modules/dashboard/Dashboard'
 import { HOME_BY_ROLE } from './layout/nav'
 
 /* Ya no hay página "Inicio": cada rol entra directo a su primera pantalla. */
@@ -50,6 +51,8 @@ export default function Router() {
 
       {/* ---------- Entrada: redirige según el rol ---------- */}
       <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
+
+      <Route path="/panel" element={<Page allow={['student','teacher','dept_head','director','dean','admin']}><Dashboard /></Page>} />
 
       {/* ---------- Estudiante ---------- */}
       {/* SummerLayout decide qué mostrar según el estado del periodo. */}

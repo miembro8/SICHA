@@ -1,0 +1,15 @@
+.snow { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.snow__flake {
+  position: absolute; top: -12px; border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 6px rgba(255,255,255,.8), 0 0 1px rgba(0,0,0,.25);
+  opacity: .85;
+  animation-name: snow-fall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes snow-fall {
+  0%   { transform: translate(0, -10px); }
+  50%  { transform: translate(var(--drift), 50vh); }
+  100% { transform: translate(0, 105vh); }
+}
+:root:not([data-theme="dark"]) .snow__flake { background: #CFE3F5; box-shadow: 0 0 4px rgba(26,139,196,.35); }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
