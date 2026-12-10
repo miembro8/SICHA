@@ -11,30 +11,27 @@
   position: relative;
   display: flex; flex-direction: column; justify-content: space-between;
   padding: var(--sp-10);
-  color: #E2E8F0;
-  background:
-    radial-gradient(1200px 500px at 110% 110%, rgba(37,99,235,.35), transparent 60%),
-    radial-gradient(600px 300px at -10% -10%, rgba(148,163,184,.18), transparent 60%),
-    #0F172A;
+  color: #E5E5E5;
+  background: #0A0A0A url('/fieecs.jpg') center / cover no-repeat;
   overflow: hidden;
 }
-.auth__hero::after {
+/* Foto de la FIEECS en blanco y negro con velo oscuro para leer el texto */
+.auth__hero::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: linear-gradient(180deg, transparent, #000 40%, #000 70%, transparent);
+  backdrop-filter: grayscale(1);
+  -webkit-backdrop-filter: grayscale(1);
+  background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.35) 35%, rgba(0,0,0,.82) 75%, rgba(0,0,0,.92) 100%);
 }
 .auth__brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: #fff; letter-spacing: .5px; position: relative; z-index: 1; }
-.auth__logo { width: 34px; height: 34px; border-radius: 9px; background: #fff; color: #0F172A; display: grid; place-items: center; font-weight: 800; }
+.auth__logo { width: 34px; height: 34px; border-radius: 9px; background: #fff; color: #0A0A0A; display: grid; place-items: center; font-weight: 800; }
 .auth__hero-body { max-width: 460px; position: relative; z-index: 1; }
-.auth__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #93C5FD; }
-.auth__headline { margin: 0 0 var(--sp-4); font-size: 38px; line-height: 1.12; font-weight: 700; letter-spacing: -.8px; color: #fff; }
-.auth__lead { margin: 0 0 var(--sp-6); font-size: var(--fs-lg); line-height: 1.6; color: #CBD5E1; }
+.auth__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #D4D4D4; }
+.auth__headline { margin: 0 0 var(--sp-4); font-size: 40px; line-height: 1.12; font-weight: 700; letter-spacing: -.8px; color: #fff; }
+.auth__lead { margin: 0 0 var(--sp-6); font-size: var(--fs-lg); line-height: 1.6; color: #D4D4D4; }
 .auth__points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.auth__points li { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); color: #E2E8F0; }
-.auth__points li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #60A5FA; flex-shrink: 0; }
-.auth__hero .auth__hero-credit { text-align: left; color: #94A3B8; position: relative; z-index: 1; }
+.auth__points li { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); color: #F5F5F5; }
+.auth__points li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; flex-shrink: 0; }
+.auth__hero .auth__hero-credit { text-align: left; color: #A3A3A3; position: relative; z-index: 1; }
 .auth__hero .auth__hero-credit strong { color: #fff; }
 
 /* ---------- Panel derecho ---------- */
@@ -75,4 +72,11 @@
   .auth__hero { display: none; }
   .auth__panel { padding: var(--sp-4); }
   .auth__panel-credit { display: block; }
+}
+
+.auth__headline .serif-accent { font-size: 1.12em; }
+.auth__title .serif-accent { font-size: 1.1em; }
+.auth__hero-photo-label {
+  position: relative; z-index: 1; margin: 0 0 var(--sp-6);
+  font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #A3A3A3;
 }

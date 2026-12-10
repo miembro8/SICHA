@@ -85,3 +85,6 @@ button { font-family: inherit; cursor: pointer; }
     overflow-y: auto;
   }
 }
+
+/* Acento editorial: cursiva con serif (en toda la app) */
+.serif-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: 0; }

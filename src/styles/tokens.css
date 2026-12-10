@@ -1,57 +1,57 @@
 /* ============================================================
  *  SICHA · Tokens de diseño
- *  Paleta minimalista (grises fríos + azul sobrio).
+ *  Paleta en blanco y negro (inspirada en editoriales sobrias).
  *  Modo claro por defecto; modo oscuro con [data-theme="dark"].
  * ============================================================ */
 :root {
   color-scheme: light;
 
   /* Marca / acción principal */
-  --c-primary: #111827;
-  --c-primary-hover: #1F2937;
-  --c-primary-soft: #F1F3F6;
+  --c-primary: #0A0A0A;
+  --c-primary-hover: #262626;
+  --c-primary-soft: #F4F4F5;
   --c-on-primary: #FFFFFF;
-  --c-accent: #2563EB;
-  --c-accent-hover: #1D4ED8;
-  --c-accent-soft: #EFF5FF;
-  --c-accent-text: #1D4ED8;
+  --c-accent: #0A0A0A;
+  --c-accent-hover: #262626;
+  --c-accent-soft: #F4F4F5;
+  --c-accent-text: #0A0A0A;
   --c-on-accent: #FFFFFF;
-  --c-focus: rgba(37, 99, 235, .22);
+  --c-focus: rgba(10, 10, 10, .14);
 
   /* Semánticos */
   --c-success: #15803D;
   --c-warning: #B45309;
   --c-danger:  #B91C1C;
-  --c-info:    #1D4ED8;
+  --c-info:    #404040;
   --c-success-soft: #ECFDF3;  --c-success-text: #166534;
   --c-warning-soft: #FFF7E6;  --c-warning-text: #92400E;
   --c-danger-soft:  #FEF2F2;  --c-danger-text:  #991B1B;  --c-danger-border: #FECACA;
-  --c-info-soft:    #EFF6FF;  --c-info-text:    #1E40AF;
-  --c-violet-soft:  #F5F3FF;  --c-violet-text:  #5B21B6;
+  --c-info-soft:    #F4F4F5;  --c-info-text:    #262626;
+  --c-violet-soft:  #EDEDED;  --c-violet-text:  #262626;
   --c-highlight: #F59E0B;
 
   /* Neutros */
-  --c-bg: #F6F7F9;
+  --c-bg: #FAFAFA;
   --c-surface: #FFFFFF;
-  --c-surface-2: #F8F9FB;     /* cabeceras de tabla, zonas suaves */
-  --c-muted-bg: #EEF0F3;      /* chips, barras vacías */
-  --c-border: #E3E6EB;
-  --c-border-soft: #EDEFF2;
-  --c-text: #111827;
-  --c-text-muted: #5B6472;
-  --c-overlay: rgba(15, 23, 42, .45);
-  --c-scroll: #C7CCD4;
+  --c-surface-2: #F7F7F7;     /* cabeceras de tabla, zonas suaves */
+  --c-muted-bg: #EFEFEF;      /* chips, barras vacías */
+  --c-border: #E5E5E5;
+  --c-border-soft: #EEEEEE;
+  --c-text: #0A0A0A;
+  --c-text-muted: #595959;
+  --c-overlay: rgba(0, 0, 0, .45);
+  --c-scroll: #CFCFCF;
 
   /* Barra lateral (oscura en ambos modos) */
-  --c-side-bg: #0F172A;
-  --c-side-text: #CBD5E1;
-  --c-side-muted: #64748B;
+  --c-side-bg: #0A0A0A;
+  --c-side-text: #D4D4D4;
+  --c-side-muted: #737373;
   --c-side-hover: rgba(255,255,255,.06);
   --c-side-active: rgba(255,255,255,.10);
   --c-side-border: rgba(255,255,255,.08);
 
   /* Estados de propuestas */
-  --c-state-draft: #9CA3AF;
+  --c-state-draft: #A3A3A3;
   --c-state-pending: #B45309;
   --c-state-approved: #15803D;
   --c-state-rejected: #B91C1C;
@@ -69,6 +69,7 @@
 
   /* Tipografía: un poco más grande para lectura cómoda */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --fs-xs: 12.5px; --fs-sm: 14px; --fs-md: 15px;
   --fs-lg: 17px; --fs-xl: 21px; --fs-2xl: 28px;
 
@@ -80,40 +81,40 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --c-primary: #E5E7EB;
+  --c-primary: #FAFAFA;
   --c-primary-hover: #FFFFFF;
-  --c-primary-soft: #1C2330;
-  --c-on-primary: #0B0F17;
-  --c-accent: #60A5FA;
-  --c-accent-hover: #93C5FD;
-  --c-accent-soft: rgba(96,165,250,.12);
-  --c-accent-text: #93C5FD;
-  --c-on-accent: #0B0F17;
-  --c-focus: rgba(96,165,250,.30);
+  --c-primary-soft: #1F1F1F;
+  --c-on-primary: #0A0A0A;
+  --c-accent: #FAFAFA;
+  --c-accent-hover: #FFFFFF;
+  --c-accent-soft: rgba(255,255,255,.07);
+  --c-accent-text: #FAFAFA;
+  --c-on-accent: #0A0A0A;
+  --c-focus: rgba(255,255,255,.22);
 
   --c-success: #4ADE80;
   --c-warning: #FBBF24;
   --c-danger:  #F87171;
-  --c-info:    #60A5FA;
+  --c-info:    #D4D4D4;
   --c-success-soft: rgba(74,222,128,.12);  --c-success-text: #86EFAC;
   --c-warning-soft: rgba(251,191,36,.12);  --c-warning-text: #FCD34D;
   --c-danger-soft:  rgba(248,113,113,.12); --c-danger-text:  #FCA5A5; --c-danger-border: rgba(248,113,113,.35);
-  --c-info-soft:    rgba(96,165,250,.12);  --c-info-text:    #93C5FD;
-  --c-violet-soft:  rgba(167,139,250,.14); --c-violet-text:  #C4B5FD;
+  --c-info-soft:    rgba(255,255,255,.06);  --c-info-text:    #E5E5E5;
+  --c-violet-soft:  rgba(255,255,255,.10); --c-violet-text:  #E5E5E5;
   --c-highlight: #FBBF24;
 
-  --c-bg: #0B0F17;
-  --c-surface: #121823;
-  --c-surface-2: #161D2A;
-  --c-muted-bg: #1F2735;
-  --c-border: #263041;
-  --c-border-soft: #1E2635;
-  --c-text: #E5E9F0;
-  --c-text-muted: #94A0B4;
+  --c-bg: #0A0A0A;
+  --c-surface: #141414;
+  --c-surface-2: #181818;
+  --c-muted-bg: #222222;
+  --c-border: #2A2A2A;
+  --c-border-soft: #202020;
+  --c-text: #F5F5F5;
+  --c-text-muted: #A3A3A3;
   --c-overlay: rgba(0,0,0,.6);
-  --c-scroll: #334155;
+  --c-scroll: #3A3A3A;
 
-  --c-side-bg: #0A0E15;
+  --c-side-bg: #000000;
   --c-side-border: rgba(255,255,255,.06);
 
   --c-state-draft: #6B7280;
