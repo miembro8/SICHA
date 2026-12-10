@@ -1,3 +1,5 @@
+import { NEGRITA_AVATAR } from '../config/season'
+
 // Menú por rol. Cada grupo tiene un título y sus enlaces.
 export const NAV = {
   student: [
@@ -9,7 +11,7 @@ export const NAV = {
     ]},
     { title: 'Recursos', items: [
       { to: '/examenes', label: 'Banco de exámenes', icon: 'file' },
-      { to: '/negrita',  label: 'Negrita',           img: '/negrita-avatar.png' }
+      { to: '/negrita',  label: 'Negrita',           img: NEGRITA_AVATAR }
     ]}
   ],
   teacher: [

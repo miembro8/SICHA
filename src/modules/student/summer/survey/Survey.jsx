@@ -356,7 +356,7 @@ export default function Survey({ period, profile }) {
   /* Fase 1: pregunta de créditos */
   if (!creditsConfirmed) {
     return (
-      <div className="summer__grid">
+      <div className="summer__grid summer__grid--single">
         <div>
           <Card title="1. Sondeo del ciclo verano">
           {isOpen && period.survey_closes_at && (
@@ -415,7 +415,7 @@ export default function Survey({ period, profile }) {
           </Card>
         </div>
 
-        <aside>
+        <aside className="summer__demand-wide">
           <DemandPanel periodId={period.id} title="Demanda en vivo" />
         </aside>
       </div>
@@ -591,10 +591,11 @@ export default function Survey({ period, profile }) {
           )}
         </Card>
 
-        <div style={{ marginTop: 16 }}>
-          <DemandPanel periodId={period.id} title="Demanda en vivo" />
-        </div>
       </aside>
+
+      <section className="summer__demand-wide">
+        <DemandPanel periodId={period.id} title="Demanda en vivo" />
+      </section>
     </div>
   )
 }

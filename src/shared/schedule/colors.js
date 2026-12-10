@@ -1,7 +1,7 @@
-// Paleta viva tipo joya para bloques de cursos (texto blanco legible).
+// Acentos tipo Gemini/Telegram y grises para bloques de cursos (texto blanco legible).
 export const PALETTE = [
-  '#3446A8', '#7C3AED', '#0F766E', '#B7791F', '#BE185D',
-  '#0369A1', '#4D7C0F', '#9333EA', '#C2410C', '#155E75'
+  '#1A73E8', '#7B4FB8', '#C2456A', '#1A8BC4', '#262626',
+  '#5B5BD6', '#B0558F', '#0F7A8A', '#404040', '#8E5AD0'
 ]
 
 export function getCourseColor(seed) {

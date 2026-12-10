@@ -48,7 +48,10 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
     )
   }
 
-  const maxCount = Math.max(...rows.map(r => r.interested_count), 1)
+  const scaleMax = Math.max(...rows.map(r => Math.max(r.interested_count, r.threshold ?? 0)), 1) * 1.1
+  const total = rows.reduce((a, r) => a + r.interested_count, 0)
+  const okCount = rows.filter(r => !r.is_low).length
+  const lowCount = rows.length - okCount
 
   return (
     <div className="demand-panel">
@@ -56,6 +59,23 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
         {title}
         <span className="demand-panel__live">● en vivo</span>
       </h3>
+
+      {rows.length > 0 && (
+        <div className="demand-kpis">
+          <div className="demand-kpi">
+            <span className="demand-kpi__value">{total}</span>
+            <span className="demand-kpi__label">alumnos interesados</span>
+          </div>
+          <div className="demand-kpi is-ok">
+            <span className="demand-kpi__value">{okCount}</span>
+            <span className="demand-kpi__label">cursos alcanzan el mínimo</span>
+          </div>
+          <div className="demand-kpi is-low">
+            <span className="demand-kpi__value">{lowCount}</span>
+            <span className="demand-kpi__label">cursos en riesgo</span>
+          </div>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <div className="u-muted" style={{ fontSize: 13, padding: '20px 0' }}>
@@ -66,21 +86,20 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
           {rows.map(r => {
             const isLow  = r.is_low
             const isFull = r.is_full
-            const width  = Math.min(100, (r.interested_count / maxCount) * 100)
+            const width  = Math.min(100, (r.interested_count / scaleMax) * 100)
+            const minAt  = Math.min(100, ((r.threshold ?? 0) / scaleMax) * 100)
             return (
               <div key={r.course_id} className="demand-panel__row">
                 <div className="demand-panel__course">
                   <strong>{r.code}</strong>
-                  <span>{r.name} · mín. {r.threshold}</span>
+                  <span title={r.name}>{r.name}</span>
                 </div>
                 <div className="demand-panel__track">
-                  <div
-                    className={`demand-panel__fill ${isLow ? 'is-low' : 'is-ok'}`}
-                    style={{ width: `${width}%` }}
-                  />
+                  <div className={`demand-panel__fill ${isLow ? 'is-low' : 'is-ok'}`} style={{ width: `${width}%` }} />
+                  {r.threshold ? <div className="demand-panel__min" style={{ left: `${minAt}%` }} title={`Mínimo: ${r.threshold}`} /> : null}
                 </div>
                 <div className="demand-panel__count">
-                  {r.interested_count}
+                  {r.interested_count}<small>/{r.threshold}</small>
                   {isFull && <span className="demand-panel__badge is-full">Agotado</span>}
                   {!isFull && isLow && <span className="demand-panel__badge is-low">Riesgo</span>}
                 </div>
@@ -91,9 +110,9 @@ export default function DemandPanel({ periodId, title = 'Demanda en vivo' }) {
       )}
 
       <div className="demand-panel__legend">
-        <span className="demand-panel__legend-dot is-low" /> Por debajo del mínimo del curso → podría no abrirse
-        <br />
-        <span className="demand-panel__legend-dot is-ok" /> Mínimo alcanzado → se puede abrir
+        <span><span className="demand-panel__legend-dot is-ok" /> Mínimo alcanzado: se puede abrir</span>
+        <span><span className="demand-panel__legend-dot is-low" /> Por debajo del mínimo: podría no abrirse</span>
+        <span><span className="demand-panel__legend-line" /> Línea del mínimo del curso</span>
       </div>
     </div>
   )
