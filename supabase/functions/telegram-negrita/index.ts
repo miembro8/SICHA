@@ -50,7 +50,8 @@ Deno.serve(async (req) => {
   // Activación: registra el webhook y los comandos
   if (req.method === 'GET' && url.searchParams.has('setup')) {
     if (url.searchParams.get('setup') !== SECRET) return new Response('No autorizado', { status: 401 })
-    const hook = `${url.origin}${url.pathname}`.replace(/^http:/, 'https:')
+    // Dentro de Supabase, req.url no trae /functions/v1: se arma la URL pública
+    const hook = `${Deno.env.get('SUPABASE_URL')}/functions/v1/telegram-negrita`
     const a = await tg('setWebhook', {
       url: hook,
       secret_token: SECRET,
