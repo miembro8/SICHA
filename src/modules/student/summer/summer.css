@@ -241,7 +241,7 @@
   border: 1px solid var(--c-border); border-radius: var(--r-md);
   background: var(--c-surface-2);
 }
-.demand-kpi__value { font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+.demand-kpi__value { align-self: flex-start; font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
 .demand-kpi__label { font-size: var(--fs-sm); color: var(--c-text-muted); }
 .demand-kpi.is-ok .demand-kpi__value { background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .demand-kpi.is-low .demand-kpi__value { color: var(--c-text-muted); }

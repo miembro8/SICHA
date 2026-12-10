@@ -149,3 +149,24 @@ export async function getConfirmedCourses(periodId) {
     courses: r.courses
   }))
 }
+
+/* Respuestas del sondeo por día (para la curva del admin) */
+export async function getSurveyTimeline(periodId) {
+  const { data, error } = await supabase
+    .from('summer_surveys')
+    .select('submitted_at')
+    .eq('period_id', periodId)
+    .order('submitted_at')
+  if (error) throw error
+  const byDay = new Map()
+  for (const r of data ?? []) {
+    const k = String(r.submitted_at).slice(0, 10)
+    byDay.set(k, (byDay.get(k) ?? 0) + 1)
+  }
+  let acc = 0
+  return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, n]) => {
+    acc += n
+    const [, m, d] = day.split('-')
+    return { label: `${d}/${m}`, value: acc, daily: n }
+  })
+}

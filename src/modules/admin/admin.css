@@ -7,3 +7,6 @@
 .admin__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .admin__state { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--c-border-soft); font-size: 12px; }
 .admin__state.is-active { background: var(--c-primary); color: var(--c-on-primary); }
+
+.admin__charts { display: grid; grid-template-columns: minmax(360px, 1fr) 1.4fr; gap: var(--sp-5); margin-bottom: var(--sp-5); }
+@media (max-width: 1000px) { .admin__charts { grid-template-columns: 1fr; } }

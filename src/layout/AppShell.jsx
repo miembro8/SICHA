@@ -4,6 +4,7 @@ import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Credit from '../components/Credit'
 import Snowfall from '../components/Snowfall'
+import NegritaFab from '../components/NegritaFab'
 import './AppShell.css'
 
 export default function AppShell({ children }) {
@@ -28,6 +29,7 @@ export default function AppShell({ children }) {
   return (
     <div className={`shell ${isSidebarOpen ? 'is-sidebar-open' : ''}`}>
       <Snowfall />
+      <NegritaFab />
       <Sidebar
         isOpen={isSidebarOpen}
         onClose={() => setSidebarOpen(false)}

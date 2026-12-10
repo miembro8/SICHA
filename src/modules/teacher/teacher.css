@@ -170,3 +170,10 @@
   .slot-form input,
   .slot-form select { font-size: 16px; }
 }
+
+.teacher__overview { display: grid; grid-template-columns: minmax(280px, 1fr) 2fr; gap: var(--sp-5); margin-bottom: var(--sp-5); }
+@media (max-width: 1000px) { .teacher__overview { grid-template-columns: 1fr; } }
+.teacher__top { display: flex; gap: var(--sp-5); align-items: center; }
+.teacher__top-count { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -2px;
+  background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; display: flex; flex-direction: column; }
+.teacher__top-count span { font-size: var(--fs-sm); letter-spacing: 0; font-weight: 600; -webkit-text-fill-color: var(--c-text-muted); }

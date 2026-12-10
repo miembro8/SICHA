@@ -1,0 +1,24 @@
+/* ---------- Dona ---------- */
+.chart-donut { display: flex; align-items: center; gap: var(--sp-6); flex-wrap: wrap; }
+.chart-donut__value { font-size: 34px; font-weight: 700; fill: var(--c-text); }
+.chart-donut__label { font-size: 13px; fill: var(--c-text-muted); }
+.chart-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 220px; flex: 1; }
+.chart-legend li { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; font-size: var(--fs-md); }
+.chart-legend__dot { width: 14px; height: 14px; border-radius: 4px; }
+.chart-legend strong { font-size: var(--fs-lg); }
+
+/* ---------- Curva ---------- */
+.chart-area { width: 100%; height: 240px; display: block; }
+.chart-axis { font-size: 12px; fill: var(--c-text-muted); }
+
+/* ---------- Mapa de calor ---------- */
+.heatmap { overflow-x: auto; }
+.heatmap__grid { display: grid; gap: 4px; min-width: 560px; }
+.heatmap__day { text-align: center; font-size: var(--fs-sm); font-weight: 600; padding-bottom: 4px; }
+.heatmap__hour { font-size: 12px; color: var(--c-text-muted); font-family: ui-monospace, monospace; display: flex; align-items: center; }
+.heatmap__cell {
+  height: 30px; border-radius: 6px; background: var(--c-muted-bg);
+  display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff;
+}
+.heatmap__scale { display: flex; align-items: center; gap: 10px; margin-top: var(--sp-3); font-size: var(--fs-sm); color: var(--c-text-muted); }
+.heatmap__bar { width: 140px; height: 10px; border-radius: 6px; background: linear-gradient(90deg, rgba(155,114,203,.15), rgba(155,114,203,.9)); }

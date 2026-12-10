@@ -21,6 +21,7 @@
   padding: var(--sp-8) var(--sp-8) 0;
   overflow: hidden;
 }
+[data-theme="dark"] .negrita__hero { border-color: var(--c-border); }
 .negrita__hero-text { padding-bottom: var(--sp-8); max-width: 620px; }
 .negrita__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #9CA3AF; }
 .negrita__hero h1 { margin: 0 0 var(--sp-3); font-size: 34px; line-height: 1.15; letter-spacing: -.6px; color: #FFFFFF; }

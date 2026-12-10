@@ -3,6 +3,9 @@ import { NEGRITA_AVATAR } from '../config/season'
 // Menú por rol. Cada grupo tiene un título y sus enlaces.
 export const NAV = {
   student: [
+    { title: 'General', items: [
+      { to: '/panel', label: 'Panel', icon: 'home' }
+    ]},
     { title: 'Ciclos', items: [
       { to: '/verano',              label: 'Ciclo de verano',  icon: 'summer' },
       { to: '/regular/horarios',    label: 'Ciclo regular',    icon: 'calendar' },
@@ -15,6 +18,9 @@ export const NAV = {
     ]}
   ],
   teacher: [
+    { title: 'General', items: [
+      { to: '/panel', label: 'Panel', icon: 'home' }
+    ]},
     { title: 'Docente', items: [
       { to: '/docente/solicitudes', label: 'Solicitudes',  icon: 'inbox' },
       { to: '/docente/horario',     label: 'Mi propuesta', icon: 'edit' },
@@ -22,21 +28,33 @@ export const NAV = {
     ]}
   ],
   dept_head: [
+    { title: 'General', items: [
+      { to: '/panel', label: 'Panel', icon: 'home' }
+    ]},
     { title: 'Jefatura', items: [
       { to: '/jefe/propuestas', label: 'Propuestas pendientes', icon: 'check' }
     ]}
   ],
   director: [
+    { title: 'General', items: [
+      { to: '/panel', label: 'Panel', icon: 'home' }
+    ]},
     { title: 'Dirección', items: [
       { to: '/director/propuestas', label: 'Propuestas pendientes', icon: 'check' }
     ]}
   ],
   dean: [
+    { title: 'General', items: [
+      { to: '/panel', label: 'Panel', icon: 'home' }
+    ]},
     { title: 'Decanato', items: [
       { to: '/decano/propuestas', label: 'Aprobación final', icon: 'check' }
     ]}
   ],
   admin: [
+    { title: 'General', items: [
+      { to: '/panel', label: 'Panel', icon: 'home' }
+    ]},
     { title: 'Administración', items: [
       { to: '/admin/usuarios',    label: 'Usuarios y roles',        icon: 'users' },
       { to: '/admin/periodos',    label: 'Periodos y publicación',  icon: 'layers' },
@@ -49,12 +67,8 @@ export const NAV = {
 
 // Primera pantalla de cada rol (reemplaza la antigua página "Inicio").
 export const HOME_BY_ROLE = {
-  student: '/verano',
-  teacher: '/docente/solicitudes',
-  dept_head: '/jefe/propuestas',
-  director: '/director/propuestas',
-  dean: '/decano/propuestas',
-  admin: '/admin/usuarios'
+  student: '/panel', teacher: '/panel', dept_head: '/panel',
+  director: '/panel', dean: '/panel', admin: '/panel'
 }
 
 // Título de la página actual para la barra superior

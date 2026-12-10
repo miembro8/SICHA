@@ -1,0 +1,43 @@
+.nfab { position: fixed; right: 22px; bottom: 22px; z-index: 70; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.nfab__btn {
+  display: flex; align-items: center; gap: 10px;
+  height: 58px; padding: 0 20px 0 6px; border-radius: 999px;
+  border: 2px solid transparent;
+  background: linear-gradient(#0A0A0A, #0A0A0A) padding-box, var(--c-ai-grad) border-box;
+  color: #fff; font-weight: 600; font-size: var(--fs-md);
+  box-shadow: 0 10px 30px rgba(0,0,0,.3), 0 0 24px rgba(155,114,203,.35);
+  transition: transform .15s;
+}
+.nfab__btn:hover { transform: translateY(-2px); }
+.nfab__btn img { width: 44px; height: 44px; border-radius: 50%; background: #fff; object-fit: contain; }
+.nfab__btn.is-open .nfab__label { display: none; }
+.nfab__btn.is-open { padding-right: 6px; }
+
+.nfab__panel {
+  width: 320px; max-width: calc(100vw - 32px);
+  background: var(--c-surface-solid); color: var(--c-text);
+  border: 1px solid var(--c-border); border-radius: 18px;
+  box-shadow: var(--sh-lg); overflow: hidden;
+  animation: nfab-in .15s ease-out;
+}
+@keyframes nfab-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.nfab__head { display: flex; gap: 12px; align-items: center; padding: 16px; background: #000; color: #fff; }
+.nfab__head img { width: 52px; height: 52px; border-radius: 50%; background: #fff; object-fit: contain; }
+.nfab__head strong { display: block; font-size: var(--fs-lg); }
+.nfab__head span { font-size: var(--fs-sm); color: #BDBDBD; }
+.nfab__list { display: flex; flex-direction: column; padding: 8px; }
+.nfab__item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px; border-radius: 10px; color: var(--c-text); font-size: var(--fs-md); font-weight: 500;
+}
+.nfab__item:hover { background: var(--c-primary-soft); text-decoration: none; }
+.nfab__foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--c-border); font-size: var(--fs-sm); }
+.nfab__tg { color: var(--c-accent-text); font-weight: 600; }
+.nfab__more { font-weight: 600; }
+
+@media (max-width: 768px) {
+  .nfab { right: 14px; bottom: 14px; }
+  .nfab__label { display: none; }
+  .nfab__btn { padding: 0 6px; height: 56px; }
+}
+@media print { .nfab { display: none; } }
