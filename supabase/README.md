@@ -62,3 +62,16 @@ El frontend actual todavía llama a las funciones y vistas antiguas. Hay que ada
 a los nombres nuevos (`submit_summer_survey(periodo, créditos, cursos)`,
 `v_summer_demand`, `v_schedule`, `transition_proposal` con acciones en español, etc.)
 y enviar `school_code` en lugar de `role` al registrarse.
+
+## Estado del proyecto nuevo (10 dic 2026)
+
+- Proyecto Supabase `shutwpgjgbbdihxzydpl` (SICHA, sa-east-1): las 8 migraciones aplicadas y
+  los datos cargados (153 cursos, 167 cursos de plan, 136 prerrequisitos, 22 rangos de ciclo,
+  31 aulas, 218 secciones, 495 bloques del 2026-1 y créditos de 926 alumnos). Cada tabla se
+  comparó con una suma de control contra la carga local.
+- Asesor de seguridad: quedan dos avisos esperados. Las funciones `security definer` las puede
+  llamar cualquier usuario con sesión porque cada una revisa el rol por dentro; y
+  `timerange`/`timemultirange` son constructores automáticos del tipo (no se pueden modificar).
+- Primer administrador: regístrate con tu correo @uni.pe y luego, en el SQL Editor:
+  `update public.profiles set role = 'admin' where email = '<tu correo>';`
+  Desde ahí los demás roles se asignan con `set_user_role` (panel de admin).
