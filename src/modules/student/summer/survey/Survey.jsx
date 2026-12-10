@@ -179,7 +179,10 @@ export default function Survey({ period, profile }) {
    * Selección de cursos
    * ----------------------------------------------------------- */
   async function toggleCourse(course) {
-    if (!isOpen || locked) return
+    if (!isOpen) return
+    // Con el sondeo guardado no se desmarca aquí (se usa "Quitar"),
+    // pero sí se puede agregar otro curso si aún no llega al máximo.
+    if (locked && (isSelected(course.course_id) || selected.length >= MAX)) return
 
     if (isSelected(course.course_id)) {
       setSelected(sel => sel.filter(s => s.course.course_id !== course.course_id))
@@ -215,6 +218,8 @@ export default function Survey({ period, profile }) {
         return
       }
 
+      setLocked(false)
+      setSaved(false)
       setSelected(sel => [...sel, {
         course,
         has_failed: false,
@@ -465,7 +470,7 @@ export default function Survey({ period, profile }) {
               className="form-select"
               value={cycleFilter}
               onChange={e => setCycleFilter(e.target.value)}
-              disabled={locked}
+              disabled={locked && selected.length >= MAX}
             >
               <option value="">Todos los ciclos</option>
               {cycles.map(c => (
@@ -481,7 +486,9 @@ export default function Survey({ period, profile }) {
             </span>
             {locked && (
               <span className="u-muted" style={{ fontSize: 12 }}>
-                Sondeo guardado. Quita un curso para modificarlo.
+                {selected.length >= MAX
+                  ? 'Sondeo guardado. Quita un curso para cambiarlo.'
+                  : 'Sondeo guardado. Puedes agregar otro curso o quitar uno para cambiarlo.'}
               </span>
             )}
           </div>
@@ -495,7 +502,7 @@ export default function Survey({ period, profile }) {
               const picked      = isSelected(course.course_id)
               const loadingThis = loadingPrereqs.has(course.course_id)
               const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
-              const disabled    = !isOpen || locked || loadingThis || blocked ||
+              const disabled    = !isOpen || (locked && picked) || loadingThis || blocked ||
                                   (selected.length >= MAX && !picked)
               return (
                 <label
