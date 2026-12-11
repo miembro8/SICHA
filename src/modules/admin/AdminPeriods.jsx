@@ -72,7 +72,7 @@ function PeriodRow({ p, onDone }) {
         )}
       </div>
 
-      <div className="admin__grid" style={{ marginTop: 10 }}>
+      <div className="admin__period-grid" style={{ marginTop: 10 }}>
         <div className="form-row">
           <label className="form-label">Cambiar etapa</label>
           <div style={{ display: 'flex', gap: 6 }}>
