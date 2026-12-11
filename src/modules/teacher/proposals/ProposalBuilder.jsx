@@ -37,6 +37,7 @@ export default function ProposalBuilder() {
   const [msg, setMsg] = useState(null)
   const [serverConflicts, setServerConflicts] = useState([])
   const [summerChecks, setSummerChecks] = useState([])   // verano: reglas y avisos
+  const [dirty, setDirty] = useState(false)              // hay cambios sin guardar
 
   const isSummer = period?.type === 'verano'
   const canShare = isSummer && ['cursos_en_evaluacion', 'sugerencias'].includes(period?.state)
@@ -45,6 +46,7 @@ export default function ProposalBuilder() {
   async function refreshChecks(id) {
     setServerConflicts(await checkProposal(id))
     if (isSummer) setSummerChecks(await checkSummerProposal(id))
+    setDirty(false)
   }
 
   const proposalId = params.get('id')
@@ -171,7 +173,8 @@ export default function ProposalBuilder() {
     finally { setSaving(false) }
   }
 
-  const ruleBreaks = summerChecks.filter(c => c.severity === 'regla')
+  // Las reglas se revisan con lo último guardado; si hay cambios sin guardar, se revisan al compartir
+  const ruleBreaks = dirty ? [] : summerChecks.filter(c => c.severity === 'regla')
 
   async function onShare() {
     if (slots.length === 0) { setError('Agrega al menos un bloque antes de compartir'); return }
@@ -189,10 +192,10 @@ export default function ProposalBuilder() {
   }
 
   function addSlot(newSlot) {
-    setSlots(s => [...s, newSlot])
+    setSlots(s => [...s, newSlot]); setDirty(true)
   }
   function removeSlot(index) {
-    setSlots(s => s.filter((_, i) => i !== index))
+    setSlots(s => s.filter((_, i) => i !== index)); setDirty(true)
   }
 
   async function onStart() {
@@ -273,6 +276,9 @@ export default function ProposalBuilder() {
       )}
       {error && <div className="alert alert--error">{error}</div>}
       {msg && <div className="alert alert--success">{msg}</div>}
+      {dirty && isSummer && isDraft && (
+        <div className="alert alert--warning">Tienes cambios sin guardar. Al guardar o compartir, SICHA vuelve a revisar las reglas.</div>
+      )}
       {ruleBreaks.length > 0 && (
         <div className="alert alert--error">
           <strong>Regla general: cursos del mismo ciclo no pueden cruzarse.</strong>
