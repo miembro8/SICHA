@@ -432,3 +432,10 @@
 .plan-sug__status.is-rechazada { background: var(--c-danger-soft, rgba(239,68,68,.12)); }
 .plan-keep { display: flex; gap: 18px; margin-top: 8px; font-size: 15px; }
 .plan-keep label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* Demanda en la columna lateral (360px): nombre y número arriba, barra abajo */
+.summer__grid > aside .demand-panel__row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+.summer__grid > aside .demand-panel__track { grid-column: 1 / -1; grid-row: 2; }
+.summer__grid > aside .demand-panel__count { padding-left: 0; font-size: var(--fs-lg); }
+.summer__grid > aside .demand-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.summer__grid > aside .demand-kpis * { overflow-wrap: anywhere; }
