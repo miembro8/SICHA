@@ -131,6 +131,9 @@ export default function ProposalBuilder() {
 
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
+  // Verano: después de las sugerencias el horario queda fijo (los alumnos decidieron con él)
+  const summerLocked = isSummer && !canShare
+  const canEdit = isDraft && !summerLocked
 
   async function onSave() {
     setSaving(true); setError(null); setMsg(null)
@@ -154,7 +157,8 @@ export default function ProposalBuilder() {
     }
     setSaving(true); setError(null); setMsg(null)
     try {
-      await replaceProposalSlots(proposal.id, slots)
+      // En verano se envía tal cual se compartió (guardar de nuevo lo «descomparte»)
+      if (!isSummer) await replaceProposalSlots(proposal.id, slots)
       const found = await checkProposal(proposal.id)
       setServerConflicts(found)
       if (found.some(c => c.conflict_type === 'aula_ocupada')) {
@@ -247,9 +251,11 @@ export default function ProposalBuilder() {
         )}
         {isDraft && isSummer && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <Button variant="ghost" onClick={onSave} disabled={saving}>
-              {saving ? '…' : 'Guardar borrador'}
-            </Button>
+            {!summerLocked && (
+              <Button variant="ghost" onClick={onSave} disabled={saving}>
+                {saving ? '…' : 'Guardar borrador'}
+              </Button>
+            )}
             <span title={!canShare ? 'Se comparte mientras los cursos están en evaluación o en la etapa de sugerencias' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
               <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
                 disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
@@ -328,9 +334,9 @@ export default function ProposalBuilder() {
         {/* Columna izquierda: agregar slots + referencia */}
         <div className="builder__panel">
           <h3 className="builder__panel-title">
-            {isDraft ? 'Agregar bloque' : 'Detalle'}
+            {canEdit ? 'Agregar bloque' : 'Detalle'}
           </h3>
-          {isDraft ? (
+          {canEdit ? (
             <SlotEditor
               sections={sections}
               classrooms={classrooms}
@@ -339,7 +345,9 @@ export default function ProposalBuilder() {
             />
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
-              Esta propuesta ya no es editable.
+              {summerLocked && isDraft
+                ? 'El horario quedó fijo: los alumnos ya confirmaron sus cursos con este horario. Solo falta enviarlo a aprobación.'
+                : 'Esta propuesta ya no es editable.'}
             </p>
           )}
 
@@ -417,7 +425,7 @@ export default function ProposalBuilder() {
                           {room && ` · ${room.name}`}
                         </div>
                       </div>
-                      {isDraft && (
+                      {canEdit && (
                         <button className="slot-item__del"
                           onClick={() => removeSlot(i)}>×</button>
                       )}
