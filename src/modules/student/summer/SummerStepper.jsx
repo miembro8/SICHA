@@ -3,7 +3,7 @@ const STEPS = [
   { key: 'suggest',      short: '2', label: 'Sugerencias' },
   { key: 'confirmation', short: '3', label: 'Confirmación final' },
   { key: 'guide',        short: '4', label: 'Horario guía' },
-  { key: 'official',     short: '5', label: 'Matrícula' }
+  { key: 'official',     short: '↗', label: 'Matrícula UNI' }
 ]
 
 const STATE_TO_STEP = {

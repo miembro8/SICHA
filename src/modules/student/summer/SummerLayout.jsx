@@ -35,7 +35,7 @@ const STATE_LABEL = {
   cursos_confirmados:      'recuento final: cursos que se abren',
   horarios_en_elaboracion: 'horarios en elaboración',
   horario_publicado:       'horario guía publicado',
-  cerrado:                 'matrícula oficial'
+  cerrado:                 'matrícula oficial (en el portal de la UNI)'
 }
 
 export default function SummerLayout() {

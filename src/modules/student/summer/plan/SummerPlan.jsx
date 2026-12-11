@@ -10,6 +10,7 @@ import EmptyState from '../../../../components/EmptyState'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
 import { DAY_NAMES, dayName } from '../../../../shared/schedule/days'
+import { EnrollmentNotice } from '../official/OfficialEnrollment'
 
 /* Etapas del verano después del sondeo:
    mode = 'suggest' (sugerencias) | 'confirm' (confirmación final)
@@ -232,6 +233,8 @@ export default function SummerPlan({ period, profile, mode }) {
               </Card>
             )
           })}
+
+          {mode === 'guide' && <EnrollmentNotice period={period} />}
 
           {mode === 'confirm' && (
             <Card title="Tu decisión">

@@ -46,6 +46,8 @@ function PeriodRow({ p, onDone }) {
   const [sugCloses, setSugCloses] = useState(toLocal(p.suggestions_close_at))
   const [confCloses, setConfCloses] = useState(toLocal(p.confirmation_closes_at))
   const [confirmPublish, setConfirmPublish] = useState(false)
+  const [enrollAt, setEnrollAt] = useState(toLocal(p.enrollment_opens_at))
+  const [enrollUrl, setEnrollUrl] = useState(p.enrollment_url ?? '')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -134,6 +136,24 @@ function PeriodRow({ p, onDone }) {
           </div>
         )}
 
+        {p.type === 'verano' && (
+          <div className="form-row">
+            <label className="form-label">Matrícula oficial UNI: fecha y enlace</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input className="form-input" type="datetime-local" value={enrollAt}
+                onChange={e => setEnrollAt(e.target.value)} disabled={busy} />
+            </div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+              <input className="form-input" placeholder="https://matricula-alumno.uni.edu.pe/login" value={enrollUrl}
+                onChange={e => setEnrollUrl(e.target.value)} disabled={busy} />
+              <Button size="sm" variant="ghost" disabled={busy}
+                onClick={() => run(() => updatePeriod(p.id, {
+                  enrollment_opens_at: fromLocal(enrollAt), enrollment_url: enrollUrl.trim() || null
+                }))}>Guardar</Button>
+            </div>
+            <span className="admin__muted">Los alumnos lo ven junto a su horario guía, con un botón a la página oficial.</span>
+          </div>
+        )}
         <div className="form-row">
           <label className="form-label">{p.type === 'verano' ? 'Publicar horario guía' : 'Publicar horario definitivo'}</label>
           <div style={{ display: 'flex', gap: 6 }}>
