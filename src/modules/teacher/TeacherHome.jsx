@@ -46,7 +46,7 @@ export default function TeacherHome() {
         <NavLink to="/docente" end className={({ isActive }) =>
           'teacher__tab' + (isActive ? ' is-active' : '')}>Resumen</NavLink>
         <NavLink to="/docente/solicitudes" className={({ isActive }) =>
-          'teacher__tab' + (isActive ? ' is-active' : '')}>Solicitudes</NavLink>
+          'teacher__tab' + (isActive ? ' is-active' : '')}>{period.type === 'verano' ? 'Sugerencias' : 'Solicitudes'}</NavLink>
         <NavLink to="/docente/horario" className={({ isActive }) =>
           'teacher__tab' + (isActive ? ' is-active' : '')}>Mi propuesta</NavLink>
         <NavLink to="/docente/propuestas" className={({ isActive }) =>

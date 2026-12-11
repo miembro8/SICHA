@@ -3,7 +3,8 @@ import { getActivePeriod } from './periods.service'
 import { PROPOSAL_STATUS } from './statusMaps'
 import { dayName, dayNumber, hhmm } from '../shared/schedule/days'
 
-/* El docente trabaja sobre el ciclo regular activo; si no hay, sobre el de verano */
+/* El docente trabaja sobre el ciclo regular activo; si no hay, sobre el de verano.
+   En verano no hay solicitudes de cambio ni horario de partida: lo arma desde cero. */
 export async function getTeacherPeriod() {
   return (await getActivePeriod('regular')) ?? (await getActivePeriod('verano'))
 }
@@ -55,7 +56,7 @@ export async function getProposalDetail(proposalId) {
   const { data, error } = await supabase
     .from('schedule_proposals')
     .select(`
-      id, period_id, teacher_id, status, version, submitted_at, resolved_at,
+      id, period_id, teacher_id, status, version, submitted_at, resolved_at, shared_at,
       proposal_slots (
         id, section_id, day_of_week, start_time, end_time, category, classroom_id,
         classrooms (id, name, type)
@@ -186,4 +187,39 @@ export async function getClassrooms() {
     .order('name')
   if (error) throw error
   return data ?? []
+}
+
+/* ---------- Verano: compartir con alumnos, reglas y sugerencias ---------- */
+export async function shareSummerProposal(proposalId) {
+  const { error } = await supabase.rpc('share_summer_proposal', { p_proposal_id: proposalId })
+  if (error) throw error
+}
+
+/* Reglas generales (bloquean) y avisos (solo informan) de una propuesta de verano */
+export async function checkSummerProposal(proposalId) {
+  const { data, error } = await supabase.rpc('summer_check_proposal', { p_proposal_id: proposalId })
+  if (error) throw error
+  return (data ?? []).map(c => ({
+    ...c, day_of_week: dayName(c.day_of_week), start_time: hhmm(c.start_time), end_time: hhmm(c.end_time)
+  }))
+}
+
+export async function getSummerSuggestionGroups(periodId) {
+  const { data, error } = await supabase.rpc('summer_suggestion_groups', { p_period_id: periodId })
+  if (error) throw error
+  return (data ?? []).map(g => ({
+    ...g,
+    day_name: g.proposed_day ? dayName(g.proposed_day) : null,
+    start: hhmm(g.proposed_start), end: hhmm(g.proposed_end)
+  }))
+}
+
+export async function resolveSummerSuggestions(periodId, g, accept, reply) {
+  const { data, error } = await supabase.rpc('resolve_summer_suggestions', {
+    p_period_id: periodId, p_course_id: g.course_id,
+    p_day: g.proposed_day ?? null, p_start: g.proposed_start ?? null, p_end: g.proposed_end ?? null,
+    p_accept: accept, p_reply: reply || null
+  })
+  if (error) throw error
+  return data
 }

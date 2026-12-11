@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { getActiveSummerPeriod, getDemand, getSurveyTimeline } from '../../services/summer.service'
+import { getActiveSummerPeriod, getDemand, getSurveyTimeline, downloadSummerReport } from '../../services/summer.service'
 import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
-import { upsertSummerCourse } from '../../services/admin.service'
+import { upsertSummerCourse, decideSummerCourse, listTeachers } from '../../services/admin.service'
 import { supabase } from '../../services/supabase'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
@@ -12,12 +12,22 @@ import './admin.css'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
 
-function Row({ r, periodId, onDone }) {
+function Row({ r, periodId, teachers, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [sections, setSections] = useState(r.projected_sections || 1)
+  const [teacherId, setTeacherId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+
+  async function decide(open) {
+    setBusy(true); setError(null)
+    try {
+      await decideSummerCourse({ periodId, courseId: r.course_id, open, sections,
+        teacherId: teacherId || null, min, capacity: cap })
+      await onDone()
+    } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
 
   async function save(fields) {
     setBusy(true); setError(null)
@@ -46,10 +56,16 @@ function Row({ r, periodId, onDone }) {
           onClick={() => save({ min_interested: min, section_capacity: cap })}>Guardar</Button>{' '}
         <input className="form-input" type="number" min="1" title="Secciones a abrir" style={{ width: 56 }}
           value={sections} onChange={e => setSections(Number(e.target.value))} disabled={busy} />{' '}
-        <Button size="sm" variant="primary" disabled={busy}
-          onClick={() => save({ status: 'confirmado', sections_opened: sections, min_interested: min, section_capacity: cap })}>Abrir</Button>{' '}
+        <select className="form-select" style={{ width: 170, display: 'inline-block' }} value={teacherId}
+          onChange={e => setTeacherId(e.target.value)} disabled={busy} title="Docente que dictará el curso">
+          <option value="">Docente…</option>
+          {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name || t.email}</option>)}
+        </select>{' '}
+        <Button size="sm" variant="primary" disabled={busy || !teacherId}
+          title={teacherId ? 'Abrir el curso con este docente' : 'Primero elige el docente'}
+          onClick={() => decide(true)}>Abrir</Button>{' '}
         <Button size="sm" variant="ghost" disabled={busy}
-          onClick={() => save({ status: 'descartado', sections_opened: null })}>Descartar</Button>
+          onClick={() => decide(false)}>Descartar</Button>
         {error && <div className="alert alert--error">{error}</div>}
       </td>
     </tr>
@@ -59,6 +75,7 @@ function Row({ r, periodId, onDone }) {
 export default function AdminSummer() {
   const [period, setPeriod] = useState(null)
   const [rows, setRows] = useState([])
+  const [teachers, setTeachers] = useState([])
   const [timeline, setTimeline] = useState([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
@@ -75,6 +92,7 @@ export default function AdminSummer() {
       try {
         const p = await getActiveSummerPeriod()
         setPeriod(p)
+        listTeachers().then(setTeachers, () => setTeachers([]))
         if (p) {
           await load(p)
           channel = supabase.channel(`admin-demand-${p.id}`)
@@ -122,7 +140,12 @@ export default function AdminSummer() {
         </div>
       )}
 
-      <Card title={`Demanda del sondeo · ${period.name}`}>
+      <Card title={`Demanda del sondeo · ${period.name}`}
+        actions={rows.length > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => downloadSummerReport(period).catch(e => setError(e.message))}>
+            Descargar reporte (Excel)
+          </Button>
+        )}>
         <p className="admin__muted">
           El mínimo y el tope por sección se pueden cambiar por curso. Cuando decidas, marca qué cursos
           se abren; luego pasa el periodo a «Cursos confirmados».
@@ -137,7 +160,7 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope/sección</th><th>Situación</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} onDone={() => load()} />)}
+                {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} teachers={teachers} onDone={() => load()} />)}
               </tbody>
             </table>
           </div>

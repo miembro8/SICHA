@@ -23,6 +23,7 @@ import AdminSummer from './modules/admin/AdminSummer'
 import AdminRequests from './modules/admin/AdminRequests'
 import { useRole } from './hooks/useRole'
 import Dashboard from './modules/dashboard/Dashboard'
+import StaffSummerDemand from './modules/staff/StaffSummerDemand'
 import { HOME_BY_ROLE } from './layout/nav'
 
 /* Ya no hay página "Inicio": cada rol entra directo a su primera pantalla. */
@@ -75,6 +76,9 @@ export default function Router() {
         <Route path="horario"     element={<ProposalBuilder />} />
         <Route path="propuestas"  element={<ProposalsList />} />
       </Route>
+
+      {/* ---------- Demanda de verano (solo lectura para docentes y autoridades) ---------- */}
+      <Route path="/demanda-verano" element={<Page allow={['teacher','dept_head','director','dean']}><StaffSummerDemand /></Page>} />
 
       {/* ---------- Cadena de aprobación ---------- */}
       <Route path="/jefe/propuestas"         element={<Page allow={['dept_head']}><ApprovalsQueue /></Page>} />

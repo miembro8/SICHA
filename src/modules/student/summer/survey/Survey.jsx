@@ -146,9 +146,16 @@ export default function Survey({ period, profile }) {
     [allCourses]
   )
 
+  // Tipos de electivo presentes (solo llegan desde 6.º ciclo relativo)
+  const electiveTypes = useMemo(
+    () => ['electivo', 'electivo_complementario'].filter(t => allCourses.some(c => c.course_type === t)),
+    [allCourses]
+  )
+
   const filteredCourses = useMemo(() => allCourses.filter(c => {
-    if (cycleFilter && String(c.cycle_in_plan) !== String(cycleFilter)) return false
-    return true
+    if (!cycleFilter) return true
+    if (cycleFilter === 'electivo' || cycleFilter === 'electivo_complementario') return c.course_type === cycleFilter
+    return String(c.cycle_in_plan) === String(cycleFilter)
   }), [allCourses, cycleFilter])
 
   const isSelected = (courseId) =>
@@ -179,7 +186,10 @@ export default function Survey({ period, profile }) {
    * Selección de cursos
    * ----------------------------------------------------------- */
   async function toggleCourse(course) {
-    if (!isOpen || locked) return
+    if (!isOpen) return
+    // Con el sondeo guardado no se desmarca aquí (se usa "Quitar"),
+    // pero sí se puede agregar otro curso si aún no llega al máximo.
+    if (locked && (isSelected(course.course_id) || selected.length >= MAX)) return
 
     if (isSelected(course.course_id)) {
       setSelected(sel => sel.filter(s => s.course.course_id !== course.course_id))
@@ -215,6 +225,8 @@ export default function Survey({ period, profile }) {
         return
       }
 
+      setLocked(false)
+      setSaved(false)
       setSelected(sel => [...sel, {
         course,
         has_failed: false,
@@ -416,7 +428,7 @@ export default function Survey({ period, profile }) {
         </div>
 
         <aside className="summer__demand-wide">
-          <DemandPanel periodId={period.id} title="Demanda en vivo" />
+          <DemandPanel periodId={period.id} schoolId={profile?.school_id} title="Demanda en vivo" />
         </aside>
       </div>
     )
@@ -465,12 +477,16 @@ export default function Survey({ period, profile }) {
               className="form-select"
               value={cycleFilter}
               onChange={e => setCycleFilter(e.target.value)}
-              disabled={locked}
+              disabled={locked && selected.length >= MAX}
             >
               <option value="">Todos los ciclos</option>
               {cycles.map(c => (
                 <option key={c} value={c}>Ciclo {c}</option>
               ))}
+              {electiveTypes.includes('electivo') && <option value="electivo">Electivo</option>}
+              {electiveTypes.includes('electivo_complementario') && (
+                <option value="electivo_complementario">Electivo complementario</option>
+              )}
             </select>
           </div>
 
@@ -481,7 +497,9 @@ export default function Survey({ period, profile }) {
             </span>
             {locked && (
               <span className="u-muted" style={{ fontSize: 12 }}>
-                Sondeo guardado. Quita un curso para modificarlo.
+                {selected.length >= MAX
+                  ? 'Sondeo guardado. Quita un curso para cambiarlo.'
+                  : 'Sondeo guardado. Puedes agregar otro curso o quitar uno para cambiarlo.'}
               </span>
             )}
           </div>
@@ -495,7 +513,7 @@ export default function Survey({ period, profile }) {
               const picked      = isSelected(course.course_id)
               const loadingThis = loadingPrereqs.has(course.course_id)
               const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
-              const disabled    = !isOpen || locked || loadingThis || blocked ||
+              const disabled    = !isOpen || (locked && picked) || loadingThis || blocked ||
                                   (selected.length >= MAX && !picked)
               return (
                 <label
@@ -519,10 +537,10 @@ export default function Survey({ period, profile }) {
                     <div className="course-pick__title">
                       {course.course_code} — {course.course_name}
                       {course.course_type === 'electivo' && (
-                        <span className="course-tag is-elective">Electivo</span>
+                        <span className="course-tag is-elective" style={{ marginLeft: 8 }}>Electivo</span>
                       )}
                       {course.course_type === 'electivo_complementario' && (
-                        <span className="course-tag is-complementary">Electivo comp.</span>
+                        <span className="course-tag is-complementary" style={{ marginLeft: 8 }}>Electivo complementario</span>
                       )}
                     </div>
                     <div className="course-pick__code">
@@ -594,7 +612,7 @@ export default function Survey({ period, profile }) {
       </aside>
 
       <section className="summer__demand-wide">
-        <DemandPanel periodId={period.id} title="Demanda en vivo" />
+        <DemandPanel periodId={period.id} schoolId={profile?.school_id} title="Demanda en vivo" />
       </section>
     </div>
   )

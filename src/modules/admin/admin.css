@@ -10,3 +10,10 @@
 
 .admin__charts { display: grid; grid-template-columns: minmax(360px, 1fr) 1.4fr; gap: var(--sp-5); margin-bottom: var(--sp-5); }
 @media (max-width: 1000px) { .admin__charts { grid-template-columns: 1fr; } }
+
+/* Fila de periodo: cada control con su botón, sin encimarse */
+.admin__period-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px 18px; }
+.admin__period-grid .form-row > div { display: flex; gap: 6px; min-width: 0; }
+.admin__period-grid .form-row > div > .form-input,
+.admin__period-grid .form-row > div > .form-select { flex: 1 1 auto; min-width: 0; width: auto; }
+.admin__period-grid .form-row > div > button { flex: 0 0 auto; }

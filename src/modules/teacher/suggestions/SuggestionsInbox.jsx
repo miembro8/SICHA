@@ -6,6 +6,7 @@ import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
 import SuggestionGroupCard from './SuggestionGroupCard'
 import Heatmap from '../../../components/charts/Heatmap'
+import SummerSuggestions from './SummerSuggestions'
 
 export default function SuggestionsInbox() {
   const { period, profile } = useOutletContext()
@@ -20,12 +21,15 @@ export default function SuggestionsInbox() {
     finally { setBusy(false) }
   }
 
-  useEffect(() => { if (period?.id) load(); else setBusy(false) }, [period?.id])
+  useEffect(() => { if (period?.id && period.type !== 'verano') load(); else setBusy(false) }, [period?.id])
 
   function handleResolved(hash) {
     load()
   }
 
+  if (period?.type === 'verano') {
+    return <SummerSuggestions period={period} />
+  }
   if (busy) return <Spinner label="Cargando solicitudes…" />
   if (error) return <div className="alert alert--error">{error}</div>
 
