@@ -184,7 +184,7 @@ export default function SummerPlan({ period, profile, mode }) {
               <Card key={c.course_id} title={`${c.course_code} — ${c.course_name}`}>
                 <div className="plan-course__meta">
                   {c.teacher_name ? `Docente: ${c.teacher_name}` : 'Docente por confirmar'}
-                  {' · '}{c.interested} de {c.min_interested} alumnos mínimos
+                  {' · '}{c.interested} alumnos (mínimo {c.min_interested})
                   {c.source === 'propuesta' && mode !== 'guide' && ' · horario propuesto'}
                 </div>
                 {c.slots.length > 0 ? (
