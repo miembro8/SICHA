@@ -7,7 +7,6 @@ import SummerStepper from './SummerStepper'
 import Survey from './survey/Survey'
 import WaitingEvaluation from './waiting/WaitingEvaluation'
 import BuildingSchedules from './schedules/BuildingSchedules'
-import OfficialEnrollment from './official/OfficialEnrollment'
 import SummerPlan from './plan/SummerPlan'
 
 import './summer.css'
@@ -23,7 +22,8 @@ const STATE_COMPONENT = {
   horarios_en_elaboracion: BuildingSchedules,
   // En verano no se eligen secciones: la matrícula oficial de la UNI las asigna.
   horario_publicado:       props => <SummerPlan {...props} mode="guide" />,
-  cerrado:                 OfficialEnrollment
+  // Cerrado: el alumno sigue viendo su horario guía y el aviso de la matrícula UNI
+  cerrado:                 props => <SummerPlan {...props} mode="guide" />
 }
 
 const STATE_LABEL = {
