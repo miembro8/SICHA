@@ -240,3 +240,76 @@ export async function downloadSummerReport(period) {
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
+
+/* ---------- Horario propuesto, sugerencias y confirmación final ---------- */
+
+/* Mis cursos de verano con el horario propuesto (o aprobado) de cada uno */
+export async function getMySummerPlan(periodId) {
+  const { data, error } = await supabase.rpc('my_summer_plan', { p_period_id: periodId })
+  if (error) throw error
+  const byCourse = new Map()
+  for (const r of data ?? []) {
+    if (!byCourse.has(r.course_id)) {
+      byCourse.set(r.course_id, {
+        course_id: r.course_id, course_code: r.course_code, course_name: r.course_name,
+        credits: r.credits, withdrawn: r.withdrawn, course_status: r.course_status,
+        interested: r.interested, min_interested: r.min_interested,
+        teacher_name: null, source: null, slots: []
+      })
+    }
+    const c = byCourse.get(r.course_id)
+    if (r.day_of_week) {
+      c.teacher_name = c.teacher_name ?? r.teacher_name
+      c.source = c.source ?? r.source
+      c.slots.push({
+        section_code: r.section_code, day_of_week: r.day_of_week,
+        start_time: String(r.start_time).slice(0, 5), end_time: String(r.end_time).slice(0, 5),
+        category: r.category, classroom_name: r.classroom_name
+      })
+    }
+  }
+  return [...byCourse.values()]
+}
+
+export async function getMySummerSuggestions(periodId, studentId) {
+  const { data, error } = await supabase
+    .from('summer_suggestions')
+    .select('id, course_id, proposed_day, proposed_start, proposed_end, comment, status, teacher_reply, updated_at')
+    .eq('period_id', periodId)
+    .eq('student_id', studentId)
+  if (error) throw error
+  return data ?? []
+}
+
+export async function submitSummerSuggestion({ periodId, courseId, day, start, end, comment }) {
+  const { error } = await supabase.rpc('submit_summer_suggestion', {
+    p_period_id: periodId, p_course_id: courseId,
+    p_day: day || null, p_start: start || null, p_end: end || null,
+    p_comment: comment || null
+  })
+  if (error) throw error
+}
+
+export async function deleteSummerSuggestion(periodId, courseId) {
+  const { error } = await supabase.rpc('delete_summer_suggestion', { p_period_id: periodId, p_course_id: courseId })
+  if (error) throw error
+}
+
+export async function confirmSummerCourses(periodId, keepCourseIds) {
+  const { data, error } = await supabase.rpc('confirm_summer_courses', {
+    p_period_id: periodId, p_keep: keepCourseIds
+  })
+  if (error) throw error
+  return data
+}
+
+export async function getMyFinalConfirmation(periodId, studentId) {
+  const { data, error } = await supabase
+    .from('summer_surveys')
+    .select('final_confirmed_at')
+    .eq('period_id', periodId)
+    .eq('student_id', studentId)
+    .maybeSingle()
+  if (error) throw error
+  return data?.final_confirmed_at ?? null
+}

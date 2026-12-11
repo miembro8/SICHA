@@ -13,10 +13,11 @@ const STATES = {
     ['configuracion',           'En configuración'],
     ['sondeo_abierto',          'Sondeo abierto'],
     ['sondeo_cerrado',          'Sondeo cerrado'],
-    ['cursos_en_evaluacion',    'Cursos en evaluación'],
-    ['cursos_confirmados',      'Cursos confirmados'],
-    ['horarios_en_elaboracion', 'Horarios en elaboración'],
-    ['horario_publicado',       'Horario publicado'],
+    ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
+    ['sugerencias',             'Sugerencias de los alumnos'],
+    ['confirmacion_final',      'Confirmación final de los alumnos'],
+    ['cursos_confirmados',      'Recuento final y aprobación'],
+    ['horario_publicado',       'Horario guía publicado'],
     ['cerrado',                 'Cerrado']
   ],
   regular: [
@@ -26,7 +27,14 @@ const STATES = {
     ['cerrado',                 'Cerrado']
   ]
 }
-const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
+const STATE_LABEL = Object.fromEntries([...STATES.regular, ...STATES.verano, ['horarios_en_elaboracion', 'Horarios en elaboración']])
+
+const STATE_HELP = {
+  cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
+  sugerencias: 'Los alumnos ven el horario compartido y envían sugerencias; los docentes las aceptan o rechazan.',
+  confirmacion_final: 'Cada alumno decide si se queda o se retira. No puede agregar cursos.',
+  cursos_confirmados: 'Al pasar aquí desde la confirmación final, SICHA recuenta: el curso bajo el mínimo no se abre. Luego los docentes envían su horario a aprobación.'
+}
 
 // datetime-local <-> ISO
 const toLocal = iso => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
@@ -35,6 +43,9 @@ const fromLocal = v => (v ? new Date(v).toISOString() : null)
 function PeriodRow({ p, onDone }) {
   const [state, setState] = useState(p.state)
   const [closes, setCloses] = useState(toLocal(p.survey_closes_at))
+  const [sugCloses, setSugCloses] = useState(toLocal(p.suggestions_close_at))
+  const [confCloses, setConfCloses] = useState(toLocal(p.confirmation_closes_at))
+  const [confirmPublish, setConfirmPublish] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -71,7 +82,11 @@ function PeriodRow({ p, onDone }) {
             <Button size="sm" variant="primary" disabled={busy || state === p.state}
               onClick={() => run(() => setPeriodState(p.id, state))}>Aplicar</Button>
           </div>
-          <span className="admin__muted">Al abrir o cerrar el sondeo y al publicar, se avisa a los alumnos.</span>
+          <span className="admin__muted">
+            {STATE_HELP[state] ?? 'Al abrir o cerrar el sondeo y al publicar, se avisa a los alumnos.'}
+            {p.type === 'verano' && p.state === 'confirmacion_final' && state === 'cursos_confirmados' &&
+              ' Ojo: este paso hace el recuento final y no se deshace.'}
+          </span>
         </div>
 
         {p.type === 'verano' && (
@@ -85,19 +100,45 @@ function PeriodRow({ p, onDone }) {
             </div>
           </div>
         )}
+        {p.type === 'verano' && (
+          <div className="form-row">
+            <label className="form-label">Cierre de sugerencias</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input className="form-input" type="datetime-local" value={sugCloses}
+                onChange={e => setSugCloses(e.target.value)} disabled={busy} />
+              <Button size="sm" variant="ghost" disabled={busy}
+                onClick={() => run(() => updatePeriod(p.id, { suggestions_close_at: fromLocal(sugCloses) }))}>Guardar</Button>
+            </div>
+          </div>
+        )}
+        {p.type === 'verano' && (
+          <div className="form-row">
+            <label className="form-label">Cierre de la confirmación final</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input className="form-input" type="datetime-local" value={confCloses}
+                onChange={e => setConfCloses(e.target.value)} disabled={busy} />
+              <Button size="sm" variant="ghost" disabled={busy}
+                onClick={() => run(() => updatePeriod(p.id, { confirmation_closes_at: fromLocal(confCloses) }))}>Guardar</Button>
+            </div>
+          </div>
+        )}
 
         <div className="form-row">
-          <label className="form-label">Publicar horario definitivo</label>
+          <label className="form-label">{p.type === 'verano' ? 'Publicar horario guía' : 'Publicar horario definitivo'}</label>
           <div style={{ display: 'flex', gap: 6 }}>
             <input className="form-input" placeholder="Nota (opcional)" value={note}
               onChange={e => setNote(e.target.value)} disabled={busy} />
-            <Button size="sm" variant="accent" disabled={busy}
-              onClick={() => {
-                if (window.confirm(`¿Publicar el horario de ${p.name}? Los alumnos podrán verlo y armar su horario.`)) {
-                  run(() => publishSchedule(p.id, note || null))
-                }
-              }}>Publicar</Button>
+            {!confirmPublish ? (
+              <Button size="sm" variant="accent" disabled={busy} onClick={() => setConfirmPublish(true)}>Publicar</Button>
+            ) : (
+              <>
+                <Button size="sm" variant="accent" disabled={busy}
+                  onClick={() => { setConfirmPublish(false); run(() => publishSchedule(p.id, note || null)) }}>Sí, publicar</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmPublish(false)}>Cancelar</Button>
+              </>
+            )}
           </div>
+          {confirmPublish && <span className="admin__muted">¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>}
           <span className="admin__muted">Guarda una copia del horario y pasa el periodo a «Horario publicado».</span>
         </div>
       </div>

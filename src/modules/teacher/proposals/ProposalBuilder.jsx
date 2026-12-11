@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext, useSearchParams, useNavigate } from 'react-router-dom'
 import {
   getProposalDetail, createDraft, replaceProposalSlots,
-  submitProposal, getClassrooms, getReferenceSchedules, checkProposal
+  submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
+  shareSummerProposal, checkSummerProposal
 } from '../../../services/teacher.service'
 import { useAuth } from '../../../hooks/useAuth'
 import Card from '../../../components/Card'
@@ -35,6 +36,16 @@ export default function ProposalBuilder() {
   const [error, setError] = useState(null)
   const [msg, setMsg] = useState(null)
   const [serverConflicts, setServerConflicts] = useState([])
+  const [summerChecks, setSummerChecks] = useState([])   // verano: reglas y avisos
+
+  const isSummer = period?.type === 'verano'
+  const canShare = isSummer && ['cursos_en_evaluacion', 'sugerencias'].includes(period?.state)
+  const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
+
+  async function refreshChecks(id) {
+    setServerConflicts(await checkProposal(id))
+    if (isSummer) setSummerChecks(await checkSummerProposal(id))
+  }
 
   const proposalId = params.get('id')
 
@@ -63,7 +74,7 @@ export default function ProposalBuilder() {
             category: s.category,
             classroom_id: s.classroom_id
           })))
-          if (detail.status === 'draft') setServerConflicts(await checkProposal(proposalId))
+          if (detail.status === 'draft') await refreshChecks(proposalId)
         }
       } catch (e) { setError(e.message) }
       finally { setBusy(false) }
@@ -123,8 +134,9 @@ export default function ProposalBuilder() {
     setSaving(true); setError(null); setMsg(null)
     try {
       await replaceProposalSlots(proposal.id, slots)
-      setServerConflicts(await checkProposal(proposal.id))
-      setMsg('Borrador guardado')
+      await refreshChecks(proposal.id)
+      setProposal(p => ({ ...p, shared_at: null }))
+      setMsg(isSummer ? 'Borrador guardado. Si ya lo habías compartido, vuelve a compartirlo para que los alumnos vean el cambio.' : 'Borrador guardado')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
   }
@@ -146,10 +158,32 @@ export default function ProposalBuilder() {
       if (found.some(c => c.conflict_type === 'aula_ocupada')) {
         throw new Error('Hay un aula ocupada por otro curso en el mismo horario. Revisa la lista de cruces.')
       }
+      if (isSummer) {
+        const rules = await checkSummerProposal(proposal.id)
+        setSummerChecks(rules)
+        if (rules.some(c => c.severity === 'regla')) throw new Error(rules.find(c => c.severity === 'regla').message)
+      }
       await submitProposal(proposal.id)
       setMsg('Propuesta enviada al jefe de departamento')
       const fresh = await getProposalDetail(proposal.id)
       setProposal(fresh)
+    } catch (e) { setError(e.message) }
+    finally { setSaving(false) }
+  }
+
+  const ruleBreaks = summerChecks.filter(c => c.severity === 'regla')
+
+  async function onShare() {
+    if (slots.length === 0) { setError('Agrega al menos un bloque antes de compartir'); return }
+    setSaving(true); setError(null); setMsg(null)
+    try {
+      await replaceProposalSlots(proposal.id, slots)
+      await refreshChecks(proposal.id)
+      await shareSummerProposal(proposal.id)
+      setProposal(await getProposalDetail(proposal.id))
+      setMsg(period.state === 'sugerencias'
+        ? 'Horario compartido. Los alumnos de tu curso ya lo ven y pueden enviarte sugerencias.'
+        : 'Horario compartido. Los alumnos lo verán cuando empiece la etapa de sugerencias.')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
   }
@@ -176,7 +210,9 @@ export default function ProposalBuilder() {
     return (
       <Card title="Mi propuesta de horario">
         <EmptyState icon="📝" title="Arma tu horario para este periodo"
-          description="SICHA copia tu último horario para que solo cambies lo necesario. Luego lo envías al jefe de departamento." />
+          description={isSummer
+            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos para recibir sugerencias; después de la confirmación final lo envías a aprobación.'
+            : 'SICHA copia tu último horario para que solo cambies lo necesario. Luego lo envías al jefe de departamento.'} />
         {error && <div className="alert alert--error">{error}</div>}
         <div style={{ textAlign: 'center', marginTop: 12 }}>
           <Button variant="primary" onClick={onStart} disabled={saving}>
@@ -196,7 +232,7 @@ export default function ProposalBuilder() {
           </h2>
           <span className={`prop-status ${proposal.status}`}>{STATUS_LABEL[proposal.status] ?? proposal.status}</span>
         </div>
-        {isDraft && (
+        {isDraft && !isSummer && (
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="ghost" onClick={onSave} disabled={saving}>
               {saving ? '…' : 'Guardar borrador'}
@@ -206,10 +242,59 @@ export default function ProposalBuilder() {
             </Button>
           </div>
         )}
+        {isDraft && isSummer && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <Button variant="ghost" onClick={onSave} disabled={saving}>
+              {saving ? '…' : 'Guardar borrador'}
+            </Button>
+            <span title={!canShare ? 'Se comparte mientras los cursos están en evaluación o en la etapa de sugerencias' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
+              <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
+                disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
+                1. Compartir con alumnos
+              </Button>
+            </span>
+            <span title={!canSendSummer ? 'Se habilita después de las sugerencias y la confirmación final de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
+              <Button variant="primary" onClick={onSubmit}
+                disabled={saving || !canSendSummer || !proposal.shared_at || hasConflicts || ruleBreaks.length > 0}>
+                2. Enviar a aprobación
+              </Button>
+            </span>
+          </div>
+        )}
       </div>
 
+      {isSummer && isDraft && (
+        <div className="alert alert--info">
+          {proposal.shared_at
+            ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
+            : <>Aún no lo compartes con los alumnos.</>}
+          {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar a aprobación.
+        </div>
+      )}
       {error && <div className="alert alert--error">{error}</div>}
       {msg && <div className="alert alert--success">{msg}</div>}
+      {ruleBreaks.length > 0 && (
+        <div className="alert alert--error">
+          <strong>Regla general: cursos del mismo ciclo no pueden cruzarse.</strong>
+          <ul style={{ margin: '6px 0 0 18px' }}>
+            {ruleBreaks.map((c, i) => (
+              <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}
+                {c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
+            ))}
+          </ul>
+          <div style={{ fontSize: 12, marginTop: 4 }}>Puedes guardar, pero no compartir ni enviar hasta moverlo.</div>
+        </div>
+      )}
+      {summerChecks.some(c => c.severity === 'aviso') && (
+        <div className="alert alert--warning">
+          <strong>Avisos (tú decides):</strong>
+          <ul style={{ margin: '6px 0 0 18px' }}>
+            {summerChecks.filter(c => c.severity === 'aviso').map((c, i) => (
+              <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {hasConflicts && (
         <div className="alert alert--warning">
           Hay conflictos de aula en tu propuesta. Corrígelos antes de enviar.
@@ -252,10 +337,14 @@ export default function ProposalBuilder() {
             </p>
           )}
 
-          <h3 className="builder__panel-title" style={{ marginTop: 20 }}>
-            Referencia del periodo anterior
-          </h3>
-          <ReferencePanel items={references} />
+          {!isSummer && (
+            <>
+              <h3 className="builder__panel-title" style={{ marginTop: 20 }}>
+                Referencia del periodo anterior
+              </h3>
+              <ReferencePanel items={references} />
+            </>
+          )}
         </div>
 
         {/* Columna central: rejilla + lista de slots */}

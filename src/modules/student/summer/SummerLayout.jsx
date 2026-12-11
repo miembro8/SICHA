@@ -6,10 +6,9 @@ import SummerStepper from './SummerStepper'
 
 import Survey from './survey/Survey'
 import WaitingEvaluation from './waiting/WaitingEvaluation'
-import ConfirmedCoursesView from './courses/ConfirmedCoursesView'
 import BuildingSchedules from './schedules/BuildingSchedules'
-import SchedulePage from '../schedules/SchedulePage'
 import OfficialEnrollment from './official/OfficialEnrollment'
+import SummerPlan from './plan/SummerPlan'
 
 import './summer.css'
 
@@ -18,24 +17,25 @@ const STATE_COMPONENT = {
   sondeo_abierto:          Survey,
   sondeo_cerrado:          Survey,             // en modo lectura
   cursos_en_evaluacion:    WaitingEvaluation,
-  cursos_confirmados:      ConfirmedCoursesView,
+  sugerencias:             props => <SummerPlan {...props} mode="suggest" />,
+  confirmacion_final:      props => <SummerPlan {...props} mode="confirm" />,
+  cursos_confirmados:      props => <SummerPlan {...props} mode="result" />,
   horarios_en_elaboracion: BuildingSchedules,
-  horario_publicado:       PublishedSchedule,  // el alumno arma y guarda su horario
+  // En verano no se eligen secciones: la matrícula oficial de la UNI las asigna.
+  horario_publicado:       props => <SummerPlan {...props} mode="guide" />,
   cerrado:                 OfficialEnrollment
 }
 
 const STATE_LABEL = {
   sondeo_abierto:          'sondeo abierto',
   sondeo_cerrado:          'sondeo cerrado',
-  cursos_en_evaluacion:    'cursos en evaluación',
-  cursos_confirmados:      'cursos confirmados',
+  cursos_en_evaluacion:    'cursos en evaluación (los docentes arman el horario)',
+  sugerencias:             'sugerencias sobre el horario propuesto',
+  confirmacion_final:      'confirmación final',
+  cursos_confirmados:      'recuento final: cursos que se abren',
   horarios_en_elaboracion: 'horarios en elaboración',
-  horario_publicado:       'horario publicado',
+  horario_publicado:       'horario guía publicado',
   cerrado:                 'matrícula oficial'
-}
-
-function PublishedSchedule({ period }) {
-  return <SchedulePage periodId={period.id} />
 }
 
 export default function SummerLayout() {

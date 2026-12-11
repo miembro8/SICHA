@@ -6,6 +6,7 @@ import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
 import SuggestionGroupCard from './SuggestionGroupCard'
 import Heatmap from '../../../components/charts/Heatmap'
+import SummerSuggestions from './SummerSuggestions'
 
 export default function SuggestionsInbox() {
   const { period, profile } = useOutletContext()
@@ -27,8 +28,7 @@ export default function SuggestionsInbox() {
   }
 
   if (period?.type === 'verano') {
-    return <EmptyState icon="☀️" title="En verano no hay solicitudes de cambio"
-      description="El horario de verano lo armas desde cero en «Mi propuesta»." />
+    return <SummerSuggestions period={period} />
   }
   if (busy) return <Spinner label="Cargando solicitudes…" />
   if (error) return <div className="alert alert--error">{error}</div>
