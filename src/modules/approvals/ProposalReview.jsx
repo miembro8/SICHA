@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   getProposalForReview,
-  approveProposal,
+  returnProposal,
   rejectProposal
 } from '../../services/approvals.service'
-import { useRole } from '../../hooks/useRole'
-import ApprovalProgress from './ApprovalProgress'
 import ApprovalTimeline from './ApprovalTimeline'
 import ActionDialog from './ActionDialog'
 import WeekGrid from '../../components/schedule/WeekGrid'
@@ -16,29 +14,13 @@ import Spinner from '../../components/Spinner'
 import { getCourseColor } from '../../shared/schedule/colors'
 import './approvals.css'
 
-const ROLE_EXPECTED_STATUS = {
-  dept_head: 'pending_dept_head',
-  director:  'pending_director',
-  dean:      'pending_dean'
-}
-
-const ROLE_ACTION_LABEL = {
-  dept_head: 'Enviar al director de escuela',
-  director:  'Enviar al decano',
-  dean:      'Aprobar',
-  admin:     'Aprobar este paso'
-}
-
-const ROLE_NEXT_LABEL = {
-  dept_head: 'docente',
-  director:  'jefe de departamento',
-  dean:      'director de escuela'
+const STATUS_LABEL = {
+  draft: 'Borrador (devuelto al docente)', approved: 'Enviado (final)', rejected: 'Rechazado'
 }
 
 export default function ProposalReview() {
   const { id } = useParams()
   const nav = useNavigate()
-  const { role } = useRole()
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
@@ -81,26 +63,21 @@ export default function ProposalReview() {
     })
   }, [data])
 
-  const canAct = role === 'admin'
-    ? ['pending_dept_head', 'pending_director', 'pending_dean'].includes(data?.proposal?.status)
-    : data?.proposal?.status === ROLE_EXPECTED_STATUS[role]
+  // Solo el admin entra aquí. Puede devolver o rechazar un horario enviado.
+  const canAct = data?.proposal?.status === 'approved'
 
   async function handleConfirm(comment) {
-    try {
-      if (dialogMode === 'approve') {
-        await approveProposal(id, comment)
-        setMsg('Propuesta aprobada')
-      } else {
-        await rejectProposal(id, comment)
-        setMsg('Propuesta rechazada')
-      }
-      await load()
-    } catch (e) {
-      throw e
+    if (dialogMode === 'return') {
+      await returnProposal(id, comment)
+      setMsg('Horario devuelto al docente')
+    } else {
+      await rejectProposal(id, comment)
+      setMsg('Horario rechazado')
     }
+    await load()
   }
 
-  if (busy)  return <Spinner label="Cargando propuesta…" />
+  if (busy)  return <Spinner label="Cargando horario…" />
   if (error) return <div className="alert alert--error">{error}</div>
   if (!data) return null
 
@@ -110,7 +87,7 @@ export default function ProposalReview() {
     <div className="approvals">
       <div className="review__header">
         <h1 className="review__title">
-          Propuesta de {proposal.teacher_name}
+          Horario de {proposal.teacher_name}
         </h1>
         <div className="review__meta">
           <span>Departamento: <strong>{proposal.department_name ?? '—'}</strong></span>
@@ -122,7 +99,9 @@ export default function ProposalReview() {
             <span>Enviada: <strong>{new Date(proposal.submitted_at).toLocaleString()}</strong></span>
           )}
         </div>
-        <ApprovalProgress status={proposal.status} log={log} />
+        <div className="review__meta">
+          <span>Estado: <strong>{STATUS_LABEL[proposal.status] ?? proposal.status}</strong></span>
+        </div>
       </div>
 
       {msg && <div className="alert alert--success">{msg}</div>}
@@ -130,9 +109,9 @@ export default function ProposalReview() {
       <div className="review">
         <div>
           <div className="review__panel">
-            <h3 className="review__panel-title">Horario propuesto</h3>
+            <h3 className="review__panel-title">Horario enviado</h3>
             {weekSections.length === 0 || weekSections.every(s => s.slots.length === 0) ? (
-              <p className="u-muted">La propuesta no contiene bloques.</p>
+              <p className="u-muted">El horario no tiene bloques.</p>
             ) : (
               <WeekGrid sections={weekSections} />
             )}
@@ -158,7 +137,7 @@ export default function ProposalReview() {
 
         <div>
           <div className="review__panel">
-            <h3 className="review__panel-title">Historial de aprobaciones</h3>
+            <h3 className="review__panel-title">Historial</h3>
             <ApprovalTimeline log={log} />
           </div>
 
@@ -168,11 +147,12 @@ export default function ProposalReview() {
             {canAct ? (
               <div className="review__actions">
                 <div className="review__action-info">
-                  Esta propuesta espera tu decisión.
+                  El docente ya envió este horario como final y se aplicó al horario vigente.
+                  Si hace falta corregirlo, devuélveselo.
                 </div>
                 <div className="review__action-buttons">
-                  <Button variant="primary" onClick={() => setDialogMode('approve')}>
-                    {ROLE_ACTION_LABEL[role]}
+                  <Button variant="primary" onClick={() => setDialogMode('return')}>
+                    Devolver al docente
                   </Button>
                   <Button variant="ghost" onClick={() => setDialogMode('reject')}>
                     Rechazar
@@ -182,9 +162,9 @@ export default function ProposalReview() {
             ) : (
               <div className="review__actions">
                 <div className="review__action-info is-warn">
-                  {proposal.status === 'approved'
-                    ? 'Esta propuesta ya fue aprobada por el decano. El horario se actualizó.'
-                    : `Esta propuesta ya no espera tu acción. Estado actual: ${proposal.status}.`}
+                  {proposal.status === 'draft'
+                    ? 'El docente está corrigiendo este horario. Volverá a aparecer cuando lo envíe.'
+                    : `Estado actual: ${STATUS_LABEL[proposal.status] ?? proposal.status}.`}
                 </div>
                 <Button variant="ghost" onClick={() => nav(-1)}>
                   Volver

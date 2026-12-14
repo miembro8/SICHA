@@ -16,7 +16,7 @@ const STATES = {
     ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
     ['sugerencias',             'Sugerencias de los alumnos'],
     ['confirmacion_final',      'Confirmación final de los alumnos'],
-    ['cursos_confirmados',      'Recuento final y aprobación'],
+    ['cursos_confirmados',      'Recuento final y horario final'],
     ['horario_publicado',       'Horario guía publicado'],
     ['cerrado',                 'Cerrado']
   ],
@@ -33,7 +33,7 @@ const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
   sugerencias: 'Los alumnos ven el horario compartido y envían sugerencias; los docentes las aceptan o rechazan.',
   confirmacion_final: 'Cada alumno decide si se queda o se retira. No puede agregar cursos.',
-  cursos_confirmados: 'Al pasar aquí desde la confirmación final, SICHA recuenta: el curso bajo el mínimo no se abre. Luego los docentes envían su horario a aprobación.'
+  cursos_confirmados: 'Al pasar aquí desde la confirmación final, SICHA recuenta: el curso bajo el mínimo no se abre. Luego cada docente envía su horario final y tú publicas el horario guía.'
 }
 
 // datetime-local <-> ISO

@@ -17,8 +17,7 @@ import ReferencePanel from './ReferencePanel'
 
 
 const STATUS_LABEL = {
-  draft: 'Borrador', pending_dept_head: 'Pendiente jefe', pending_director: 'Pendiente director',
-  pending_dean: 'Pendiente decano', approved: 'Aprobada', rejected: 'Rechazada'
+  draft: 'Borrador', approved: 'Enviada', rejected: 'Rechazada'
 }
 
 export default function ProposalBuilder() {
@@ -170,7 +169,7 @@ export default function ProposalBuilder() {
         if (rules.some(c => c.severity === 'regla')) throw new Error(rules.find(c => c.severity === 'regla').message)
       }
       await submitProposal(proposal.id)
-      setMsg('Propuesta enviada al jefe de departamento')
+      setMsg('Horario enviado. Ya es tu horario final; el administrador lo publica.')
       const fresh = await getProposalDetail(proposal.id)
       setProposal(fresh)
     } catch (e) { setError(e.message) }
@@ -218,8 +217,8 @@ export default function ProposalBuilder() {
       <Card title="Mi propuesta de horario">
         <EmptyState icon="📝" title="Arma tu horario para este periodo"
           description={isSummer
-            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos para recibir sugerencias; después de la confirmación final lo envías a aprobación.'
-            : 'SICHA copia tu último horario para que solo cambies lo necesario. Luego lo envías al jefe de departamento.'} />
+            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos para recibir sugerencias; después de la confirmación final lo envías como horario final.'
+            : 'SICHA copia tu último horario para que solo cambies lo necesario. Cuando esté listo, lo envías y queda como tu horario final.'} />
         {error && <div className="alert alert--error">{error}</div>}
         <div style={{ textAlign: 'center', marginTop: 12 }}>
           <Button variant="primary" onClick={onStart} disabled={saving}>
@@ -245,7 +244,7 @@ export default function ProposalBuilder() {
               {saving ? '…' : 'Guardar borrador'}
             </Button>
             <Button variant="primary" onClick={onSubmit} disabled={saving || hasConflicts}>
-              Enviar al jefe
+              Enviar horario final
             </Button>
           </div>
         )}
@@ -265,7 +264,7 @@ export default function ProposalBuilder() {
             <span title={!canSendSummer ? 'Se habilita después de las sugerencias y la confirmación final de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
               <Button variant="primary" onClick={onSubmit}
                 disabled={saving || !canSendSummer || !proposal.shared_at || hasConflicts || ruleBreaks.length > 0}>
-                2. Enviar a aprobación
+                2. Enviar horario final
               </Button>
             </span>
           </div>
@@ -277,7 +276,7 @@ export default function ProposalBuilder() {
           {proposal.shared_at
             ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
             : <>Aún no lo compartes con los alumnos.</>}
-          {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar a aprobación.
+          {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar horario final.
         </div>
       )}
       {error && <div className="alert alert--error">{error}</div>}
@@ -346,7 +345,7 @@ export default function ProposalBuilder() {
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
               {summerLocked && isDraft
-                ? 'El horario quedó fijo: los alumnos ya confirmaron sus cursos con este horario. Solo falta enviarlo a aprobación.'
+                ? 'El horario quedó fijo: los alumnos ya confirmaron sus cursos con este horario. Solo falta enviarlo.'
                 : 'Esta propuesta ya no es editable.'}
             </p>
           )}

@@ -12,9 +12,6 @@ import './admin.css'
 const ROLES = [
   { value: 'student',   label: 'Estudiante' },
   { value: 'teacher',   label: 'Docente' },
-  { value: 'dept_head', label: 'Jefe de departamento' },
-  { value: 'director',  label: 'Director de escuela' },
-  { value: 'dean',      label: 'Decano' },
   { value: 'admin',     label: 'Administrador' }
 ]
 const ROLE_LABEL = Object.fromEntries(ROLES.map(r => [r.value, r.label]))
@@ -67,14 +64,14 @@ export default function AdminUsers() {
 
   if (busy) return <Spinner label="Cargando usuarios…" />
 
-  const teachers = users.filter(u => ['teacher', 'dept_head', 'director', 'dean'].includes(u.role))
+  const teachers = users.filter(u => u.role === 'teacher')
 
   return (
     <div className="admin">
       <Card title={`Usuarios (${users.length})`}>
         <p className="admin__muted">
-          Todos se registran como estudiantes. Aquí les das su rol. Un jefe de departamento
-          necesita un departamento y un director necesita su escuela.
+          Todos se registran como estudiantes. Aquí les das su rol: estudiante, docente o
+          administrador. Al docente puedes ponerle su escuela y su departamento.
         </p>
         <div className="admin__toolbar">
           <input className="form-input" placeholder="Buscar por nombre, correo o código"
@@ -105,14 +102,14 @@ export default function AdminUsers() {
                           onChange={e => setEditing({ ...editing, role: e.target.value })}>
                           {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                         </select>
-                        {['director', 'student', 'teacher'].includes(editing.role) && (
+                        {['student', 'teacher'].includes(editing.role) && (
                           <select className="form-select" value={editing.schoolId}
                             onChange={e => setEditing({ ...editing, schoolId: e.target.value })}>
                             <option value="">Escuela…</option>
                             {schools.map(s => <option key={s.id} value={s.id}>{s.code}</option>)}
                           </select>
                         )}
-                        {['dept_head', 'teacher'].includes(editing.role) && (
+                        {editing.role === 'teacher' && (
                           <select className="form-select" value={editing.departmentId}
                             onChange={e => setEditing({ ...editing, departmentId: e.target.value })}>
                             <option value="">Departamento…</option>

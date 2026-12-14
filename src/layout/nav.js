@@ -28,33 +28,6 @@ export const NAV = {
       { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
     ]}
   ],
-  dept_head: [
-    { title: 'General', items: [
-      { to: '/panel', label: 'Panel', icon: 'home' }
-    ]},
-    { title: 'Jefatura', items: [
-      { to: '/jefe/propuestas', label: 'Propuestas pendientes', icon: 'check' },
-      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
-    ]}
-  ],
-  director: [
-    { title: 'General', items: [
-      { to: '/panel', label: 'Panel', icon: 'home' }
-    ]},
-    { title: 'Dirección', items: [
-      { to: '/director/propuestas', label: 'Propuestas pendientes', icon: 'check' },
-      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
-    ]}
-  ],
-  dean: [
-    { title: 'General', items: [
-      { to: '/panel', label: 'Panel', icon: 'home' }
-    ]},
-    { title: 'Decanato', items: [
-      { to: '/decano/propuestas', label: 'Aprobación final', icon: 'check' },
-      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
-    ]}
-  ],
   admin: [
     { title: 'General', items: [
       { to: '/panel', label: 'Panel', icon: 'home' }
@@ -63,7 +36,7 @@ export const NAV = {
       { to: '/admin/usuarios',    label: 'Usuarios y roles',        icon: 'users' },
       { to: '/admin/periodos',    label: 'Periodos y publicación',  icon: 'layers' },
       { to: '/admin/verano',      label: 'Verano: demanda',         icon: 'chart' },
-      { to: '/admin/propuestas',  label: 'Propuestas de horario',   icon: 'check' },
+      { to: '/admin/propuestas',  label: 'Horarios enviados',       icon: 'check' },
       { to: '/admin/solicitudes', label: 'Solicitudes de cambio',   icon: 'swap' }
     ]}
   ]
@@ -71,8 +44,7 @@ export const NAV = {
 
 // Primera pantalla de cada rol (reemplaza la antigua página "Inicio").
 export const HOME_BY_ROLE = {
-  student: '/panel', teacher: '/panel', dept_head: '/panel',
-  director: '/panel', dean: '/panel', admin: '/panel'
+  student: '/panel', teacher: '/panel', admin: '/panel'
 }
 
 // Título de la página actual para la barra superior

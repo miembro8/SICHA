@@ -27,66 +27,6 @@
 }
 .queue__stats strong { color: var(--c-text); font-weight: 600; }
 
-/* ---------- Barra de progreso ---------- */
-.approval-progress {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0;
-  align-items: start;
-  padding: var(--sp-4) 0;
-  position: relative;
-}
-.approval-progress__step {
-  display: flex; flex-direction: column; align-items: center;
-  gap: var(--sp-2); position: relative; text-align: center;
-}
-.approval-progress__step::before {
-  content: '';
-  position: absolute;
-  top: 15px; left: 0; right: 0;
-  height: 2px; background: var(--c-border);
-  z-index: 0;
-}
-.approval-progress__step:first-child::before { left: 50%; }
-.approval-progress__step:last-child::before  { right: 50%; }
-
-.approval-progress__dot {
-  width: 32px; height: 32px; border-radius: 50%;
-  display: grid; place-items: center;
-  background: var(--c-muted-bg); color: var(--c-text-muted);
-  border: 2px solid var(--c-border);
-  font-size: 13px; font-weight: 700;
-  position: relative; z-index: 1;
-  transition: all .2s;
-}
-.approval-progress__label {
-  font-size: 11px; color: var(--c-text-muted);
-  max-width: 100px; line-height: 1.2;
-}
-
-.approval-progress__step.is-done .approval-progress__dot {
-  background: var(--c-success); color: var(--c-on-primary); border-color: var(--c-success);
-}
-.approval-progress__step.is-done .approval-progress__label {
-  color: var(--c-success); font-weight: 500;
-}
-.approval-progress__step.is-done::before { background: var(--c-success); }
-
-.approval-progress__step.is-current .approval-progress__dot {
-  background: var(--c-primary); color: var(--c-on-primary); border-color: var(--c-primary);
-  box-shadow: 0 0 0 4px var(--c-focus);
-}
-.approval-progress__step.is-current .approval-progress__label {
-  color: var(--c-primary); font-weight: 600;
-}
-
-.approval-progress__step.is-rejected .approval-progress__dot {
-  background: var(--c-danger); color: var(--c-on-primary); border-color: var(--c-danger);
-}
-.approval-progress__step.is-rejected .approval-progress__label {
-  color: var(--c-danger); font-weight: 600;
-}
-
 /* ---------- Vista de revisión ---------- */
 .review {
   display: grid;
@@ -249,18 +189,6 @@
 
 
 @media (max-width: 768px) {
-  .approval-progress {
-    grid-template-columns: repeat(5, 1fr);
-    padding: var(--sp-3) 0;
-  }
-  .approval-progress__dot {
-    width: 26px; height: 26px; font-size: 11px;
-  }
-  .approval-progress__label {
-    font-size: 9px;
-    max-width: 60px;
-  }
-  .approval-progress__step::before { top: 12px; }
 
   .review__title { font-size: var(--fs-lg); }
   .review__meta { flex-direction: column; gap: var(--sp-2); }

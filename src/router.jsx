@@ -53,7 +53,7 @@ export default function Router() {
       {/* ---------- Entrada: redirige según el rol ---------- */}
       <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
 
-      <Route path="/panel" element={<Page allow={['student','teacher','dept_head','director','dean','admin']}><Dashboard /></Page>} />
+      <Route path="/panel" element={<Page allow={['student','teacher','admin']}><Dashboard /></Page>} />
 
       {/* ---------- Estudiante ---------- */}
       {/* SummerLayout decide qué mostrar según el estado del periodo. */}
@@ -78,15 +78,8 @@ export default function Router() {
       </Route>
 
       {/* ---------- Demanda de verano (solo lectura para docentes y autoridades) ---------- */}
-      <Route path="/demanda-verano" element={<Page allow={['teacher','dept_head','director','dean']}><StaffSummerDemand /></Page>} />
+      <Route path="/demanda-verano" element={<Page allow={['teacher']}><StaffSummerDemand /></Page>} />
 
-      {/* ---------- Cadena de aprobación ---------- */}
-      <Route path="/jefe/propuestas"         element={<Page allow={['dept_head']}><ApprovalsQueue /></Page>} />
-      <Route path="/jefe/propuestas/:id"     element={<Page allow={['dept_head']}><ProposalReview /></Page>} />
-      <Route path="/director/propuestas"     element={<Page allow={['director']}><ApprovalsQueue /></Page>} />
-      <Route path="/director/propuestas/:id" element={<Page allow={['director']}><ProposalReview /></Page>} />
-      <Route path="/decano/propuestas"       element={<Page allow={['dean']}><ApprovalsQueue /></Page>} />
-      <Route path="/decano/propuestas/:id"   element={<Page allow={['dean']}><ProposalReview /></Page>} />
 
       {/* ---------- Administrador ---------- */}
       <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />

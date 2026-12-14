@@ -105,12 +105,12 @@ export async function decideSummerCourse({ periodId, courseId, open, sections = 
   if (error) throw error
 }
 
-/* Docentes (y autoridades que también dictan) para asignar cursos */
+/* Docentes para asignar cursos */
 export async function listTeachers() {
   const { data, error } = await supabase
     .from('profiles')
     .select('id, full_name, email, role')
-    .in('role', ['teacher', 'dept_head', 'director', 'dean'])
+    .eq('role', 'teacher')
     .eq('is_active', true)
     .order('full_name')
   if (error) throw error
