@@ -1,43 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyQueue } from '../../services/approvals.service'
-import { useRole } from '../../hooks/useRole'
 import Card from '../../components/Card'
 import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import Button from '../../components/Button'
 import './approvals.css'
 
-const ROLE_CONTEXT = {
-  dept_head: {
-    base: '/jefe/propuestas',
-    title: 'Propuestas pendientes de mi departamento',
-    emptyTitle: 'Sin propuestas pendientes',
-    emptyDesc: 'Cuando los docentes de tu departamento envíen propuestas, aparecerán aquí.'
-  },
-  director: {
-    base: '/director/propuestas',
-    title: 'Propuestas pendientes de mi escuela',
-    emptyTitle: 'Sin propuestas pendientes',
-    emptyDesc: 'Cuando el jefe de departamento apruebe una propuesta, aparecerá aquí.'
-  },
-  admin: {
-    base: '/admin/propuestas',
-    title: 'Propuestas pendientes (todas)',
-    emptyTitle: 'Sin propuestas pendientes',
-    emptyDesc: 'Aquí verás cualquier propuesta que esté esperando una aprobación.'
-  },
-  dean: {
-    base: '/decano/propuestas',
-    title: 'Propuestas pendientes de aprobación final',
-    emptyTitle: 'Sin propuestas para aprobación final',
-    emptyDesc: 'Cuando el director de escuela apruebe una propuesta, aparecerá aquí.'
-  }
+// Solo el admin: horarios que los docentes ya enviaron como finales.
+// Ya no hay cadena de aprobación (jefe → director → decano).
+const ctx = {
+  base: '/admin/propuestas',
+  title: 'Horarios enviados por los docentes',
+  emptyTitle: 'Aún no hay horarios enviados',
+  emptyDesc: 'Cuando un docente envíe su horario final aparecerá aquí. Puedes revisarlo y, si hace falta, devolvérselo.'
 }
 
 export default function ApprovalsQueue() {
-  const { role } = useRole()
-  const ctx = ROLE_CONTEXT[role]
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
@@ -57,9 +36,8 @@ export default function ApprovalsQueue() {
     return () => { mounted = false }
   }, [])
 
-  if (busy) return <Spinner label="Cargando cola…" />
+  if (busy) return <Spinner label="Cargando horarios…" />
   if (error) return <div className="alert alert--error">{error}</div>
-  if (!ctx)  return null
 
   if (rows.length === 0) {
     return (
@@ -89,7 +67,7 @@ export default function ApprovalsQueue() {
           </div>
           <div>
             <Link to={`${ctx.base}/${row.proposal_id}`}>
-              <Button variant="primary" size="sm">Revisar</Button>
+              <Button variant="primary" size="sm">Ver</Button>
             </Link>
           </div>
         </div>

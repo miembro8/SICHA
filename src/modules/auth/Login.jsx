@@ -4,7 +4,7 @@ import { signIn } from '../../services/auth.service'
 import Button from '../../components/Button'
 import AuthLayout from './AuthLayout'
 
-// Dominio interno para autoridades (docentes, jefes, directores, decanos).
+// Dominio interno para autoridades (docentes).
 // No es un correo real; Supabase lo usa como identificador.
 const AUTHORITY_DOMAIN = 'docente.uni.edu.pe'
 

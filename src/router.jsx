@@ -23,6 +23,7 @@ import AdminSummer from './modules/admin/AdminSummer'
 import AdminRequests from './modules/admin/AdminRequests'
 import { useRole } from './hooks/useRole'
 import Dashboard from './modules/dashboard/Dashboard'
+import StaffSummerDemand from './modules/staff/StaffSummerDemand'
 import { HOME_BY_ROLE } from './layout/nav'
 
 /* Ya no hay página "Inicio": cada rol entra directo a su primera pantalla. */
@@ -52,7 +53,7 @@ export default function Router() {
       {/* ---------- Entrada: redirige según el rol ---------- */}
       <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
 
-      <Route path="/panel" element={<Page allow={['student','teacher','dept_head','director','dean','admin']}><Dashboard /></Page>} />
+      <Route path="/panel" element={<Page allow={['student','teacher','admin']}><Dashboard /></Page>} />
 
       {/* ---------- Estudiante ---------- */}
       {/* SummerLayout decide qué mostrar según el estado del periodo. */}
@@ -76,13 +77,9 @@ export default function Router() {
         <Route path="propuestas"  element={<ProposalsList />} />
       </Route>
 
-      {/* ---------- Cadena de aprobación ---------- */}
-      <Route path="/jefe/propuestas"         element={<Page allow={['dept_head']}><ApprovalsQueue /></Page>} />
-      <Route path="/jefe/propuestas/:id"     element={<Page allow={['dept_head']}><ProposalReview /></Page>} />
-      <Route path="/director/propuestas"     element={<Page allow={['director']}><ApprovalsQueue /></Page>} />
-      <Route path="/director/propuestas/:id" element={<Page allow={['director']}><ProposalReview /></Page>} />
-      <Route path="/decano/propuestas"       element={<Page allow={['dean']}><ApprovalsQueue /></Page>} />
-      <Route path="/decano/propuestas/:id"   element={<Page allow={['dean']}><ProposalReview /></Page>} />
+      {/* ---------- Demanda de verano (solo lectura para docentes y autoridades) ---------- */}
+      <Route path="/demanda-verano" element={<Page allow={['teacher']}><StaffSummerDemand /></Page>} />
+
 
       {/* ---------- Administrador ---------- */}
       <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
