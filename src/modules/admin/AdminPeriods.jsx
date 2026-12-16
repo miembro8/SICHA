@@ -74,6 +74,12 @@ function PeriodRow({ p, onDone }) {
         )}
       </div>
 
+      {!p.is_active && (
+        <div className="admin__muted" style={{ marginTop: 6 }}>
+          Periodo inactivo: solo se puede editar el periodo activo. Actívalo si necesitas cambiar algo.
+        </div>
+      )}
+      {p.is_active && (<>
       <div className="admin__period-grid" style={{ marginTop: 10 }}>
         <div className="form-row">
           <label className="form-label">Cambiar etapa</label>
@@ -173,6 +179,7 @@ function PeriodRow({ p, onDone }) {
           <span className="admin__muted">Guarda una copia del horario y pasa el periodo a «Horario publicado».</span>
         </div>
       </div>
+      </>)}
       {error && <div className="alert alert--error" style={{ marginTop: 8 }}>{error}</div>}
     </div>
   )
@@ -238,7 +245,7 @@ export default function AdminPeriods() {
       </Card>
 
       <Card title="Periodos">
-        {periods.map(p => <PeriodRow key={p.id} p={p} onDone={load} />)}
+        {[...periods].sort((a, b) => Number(b.is_active) - Number(a.is_active)).map(p => <PeriodRow key={p.id} p={p} onDone={load} />)}
       </Card>
     </div>
   )
