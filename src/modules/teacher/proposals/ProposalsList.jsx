@@ -8,10 +8,7 @@ import Button from '../../../components/Button'
 
 const STATUS_LABEL = {
   draft:              'Borrador',
-  pending_dept_head:  'Pendiente jefe',
-  pending_director:   'Pendiente director',
-  pending_dean:       'Pendiente decano',
-  approved:           'Aprobado',
+  approved:           'Enviado',
   rejected:           'Rechazado'
 }
 

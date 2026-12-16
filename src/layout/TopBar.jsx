@@ -7,8 +7,7 @@ import { CHRISTMAS } from '../config/season'
 import './TopBar.css'
 
 const ROLE_LABEL = {
-  student: 'Estudiante', teacher: 'Docente', dept_head: 'Jefe de departamento',
-  director: 'Director de escuela', dean: 'Decano', admin: 'Administrador'
+  student: 'Estudiante', teacher: 'Docente', admin: 'Administrador'
 }
 
 export default function TopBar({ onMenuClick }) {

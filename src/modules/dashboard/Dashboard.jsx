@@ -6,7 +6,6 @@ import { CHRISTMAS, NEGRITA_IMG } from '../../config/season'
 import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summer.service'
 import { getActiveRegularPeriod, getMyChangeRequests, getMyDebtStatus } from '../../services/regular.service'
 import { getMySuggestionGroups, getTeacherPeriod, getMyOfferings } from '../../services/teacher.service'
-import { getMyQueue } from '../../services/approvals.service'
 import { listUsers } from '../../services/admin.service'
 import './dashboard.css'
 
@@ -48,9 +47,7 @@ async function loadStats(role, profile) {
       { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: regular?.name ?? '' }
     ]
   }
-  // Jefe, director, decano
-  const queue = await safe(getMyQueue())
-  return [{ label: 'Propuestas esperando tu revisión', value: queue ? queue.length : '—', hint: 'Revisa y aprueba o devuelve' }]
+  return []
 }
 
 const LINKS = {
@@ -68,12 +65,9 @@ const LINKS = {
   admin: [
     { to: '/admin/verano', icon: 'chart', title: 'Demanda de verano', desc: 'Gráficos, mínimos y cursos que se abren.' },
     { to: '/admin/solicitudes', icon: 'swap', title: 'Solicitudes de cambio', desc: 'Mapa de calor y pedidos agrupados.' },
-    { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Asigna docentes y autoridades.' },
+    { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Asigna docentes y administradores.' },
     { to: '/admin/periodos', icon: 'layers', title: 'Periodos', desc: 'Cambia etapas y publica horarios.' }
   ],
-  dept_head: [{ to: '/jefe/propuestas', icon: 'check', title: 'Propuestas pendientes', desc: 'Revisa las propuestas de tu departamento.' }],
-  director:  [{ to: '/director/propuestas', icon: 'check', title: 'Propuestas pendientes', desc: 'Revisa las propuestas de tu escuela.' }],
-  dean:      [{ to: '/decano/propuestas', icon: 'check', title: 'Aprobación final', desc: 'Propuestas que esperan tu firma.' }]
 }
 
 export default function Dashboard() {
@@ -101,7 +95,7 @@ export default function Dashboard() {
       </section>
 
       <section className="dash__stats">
-        {(stats ?? [{}, {}, {}].slice(0, role && ['dept_head', 'director', 'dean'].includes(role) ? 1 : 3)).map((s, i) => (
+        {(stats ?? [{}, {}, {}]).map((s, i) => (
           <div key={i} className={`dash__stat ${s.tone ? `is-${s.tone}` : ''} ${stats ? '' : 'is-loading'}`}>
             <span className="dash__stat-value">{stats ? s.value : '·'}</span>
             <span className="dash__stat-label">{s.label ?? 'Cargando…'}</span>

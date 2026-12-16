@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import {
-  getPublishedSections,
+  getMyRegularSections,
+  getMyDispersion,
   getSavedSchedule,
   saveStudentSchedule
 } from '../../../services/schedules.service'
@@ -10,6 +11,7 @@ import { detectConflicts } from '../../../shared/schedule/conflicts'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import SectionPicker from './SectionPicker'
+import ChangePopover from './ChangePopover'
 import ConflictReport from '../../../components/schedule/ConflictReport'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
@@ -28,6 +30,9 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState(null)
   const [successMsg, setSuccessMsg] = useState(null)
+  const [cycle, setCycle] = useState('')
+  const [disp, setDisp] = useState(null)
+  const [pop, setPop] = useState(null)
 
   // Cargar secciones + horario guardado
   useEffect(() => {
@@ -36,11 +41,13 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     ;(async () => {
       setBusy(true)
       try {
-        const [secs, sv] = await Promise.all([
-          getPublishedSections(periodId),
-          getSavedSchedule(profile.id, periodId)
+        const [secs, sv, dp] = await Promise.all([
+          getMyRegularSections(periodId),
+          getSavedSchedule(profile.id, periodId),
+          getMyDispersion(periodId).catch(() => null)
         ])
         if (!mounted) return
+        setDisp(dp)
         setSections(secs)
         setSaved(sv)
         setPicked(new Set(sv?.sectionIds ?? []))
@@ -60,6 +67,16 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       color: getCourseColor(s.course_id)
     }))
   }, [sections])
+
+  const cycles = useMemo(
+    () => [...new Set(sections.map(s => s.cycle ?? 0))].sort((a, b) => a - b),
+    [sections]
+  )
+  const visibleSections = useMemo(
+    () => cycle === '' ? sectionsWithColor
+      : sectionsWithColor.filter(s => String(s.cycle ?? 0) === cycle),
+    [sectionsWithColor, cycle, disp]
+  )
 
   const pickedSections = useMemo(
     () => sectionsWithColor.filter(s => picked.has(s.section_id)),
@@ -112,12 +129,13 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   }
 
   const state = outlet.period?.current_state
-  if (state && !['horario_publicado', 'cerrado'].includes(state)) {
+  const isReference = state === 'horarios_en_elaboracion'
+  if (state && !['horarios_en_elaboracion', 'horario_publicado', 'cerrado'].includes(state)) {
     return (
       <EmptyState
         icon="🗓️"
-        title="El horario todavía no se publica"
-        description="Los docentes están armando el horario. Mientras tanto puedes pedir cambios en «Pedir cambio de horario»."
+        title="El horario todavía no está listo"
+        description="Cuando el administrador abra la elaboración de horarios, aquí verás el horario de referencia."
       />
     )
   }
@@ -137,25 +155,83 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const canSave = picked.size > 0 && analysis.valid && !saving
 
   return (
+    <>
+    {isReference && (
+      <div className="alert alert--info" style={{ marginBottom: 12 }}>
+        <strong>Horario de referencia.</strong> Es el horario del ciclo anterior y los docentes lo están revisando,
+        así que puede cambiar. Arma tu horario tentativo: si un curso que guardaste cambia, te avisamos.
+        ¿Algo no te cuadra? Haz clic en el curso en la vista semanal para pedir un cambio; tus pedidos quedan en <Link to="/regular/solicitudes">Mis pedidos</Link>.
+      </div>
+    )}
     <div className="sched-page">
-      {/* Columna izquierda: selector */}
-      <div className="sched-page__picker">
-        <h3 className="sched-page__title">Secciones disponibles</h3>
-        <SectionPicker
-          sections={sectionsWithColor}
-          pickedIds={picked}
-          onToggle={toggleSection}
-          disabled={false}
-        />
+      {/* Columna izquierda: validación arriba y selector debajo, del alto de la vista semanal */}
+      <div className="sched-page__side">
+        <div className="sched-page__side-inner">
+          <div className="sched-page__report">
+            <ConflictReport analysis={analysis} saved={saved} />
+          </div>
+          <div className="sched-page__picker">
+            {pickedSections.length > 0 && (
+              <div className="picked-list">
+                <div className="picked-list__title">Mis cursos elegidos ({pickedSections.length})</div>
+                {pickedSections.map(sec => (
+                  <span key={sec.section_id} className="picked-chip" style={{ borderLeftColor: sec.color }}>
+                    {sec.course_code} · {sec.section_code}
+                    <button type="button" aria-label={`Quitar ${sec.course_code}`}
+                      onClick={() => toggleSection(sec.section_id)}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <h3 className="sched-page__title">Secciones disponibles</h3>
+            <select className="form-select" value={cycle} onChange={e => setCycle(e.target.value)}
+              style={{ marginBottom: 6 }} aria-label="Filtrar por ciclo">
+              <option value="">Todos los ciclos{disp ? ` (1.º a ${disp.to}.º)` : ''}</option>
+              {cycles.map(c => (
+                <option key={c} value={String(c)}>
+                  {c ? `Ciclo ${c}` : 'Electivos'}
+                </option>
+              ))}
+            </select>
+            {disp && (
+              <p className="u-muted" style={{ fontSize: 12, margin: '0 0 10px' }}>
+                Por tus créditos estás en {disp.completed}.º ciclo; puedes ver cursos hasta {disp.to}.º.
+              </p>
+            )}
+            <SectionPicker
+              sections={visibleSections}
+              pickedIds={picked}
+              onToggle={toggleSection}
+              disabled={false}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Columna central: rejilla */}
       <div className="sched-page__grid-wrap">
         <h3 className="sched-page__title">Vista semanal</h3>
+        <p className="u-muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
+          Elige tus cursos a la izquierda. Para pedir un cambio, haz clic en el bloque del curso.
+        </p>
         <WeekGrid
           sections={pickedSections}
           conflictKeys={conflictSectionIds}
+          onBlockClick={(b, e) => setPop({
+            block: b,
+            anchor: { x: e?.clientX ?? window.innerWidth / 2, y: e?.clientY ?? 120 }
+          })}
         />
+        {pop && (
+          <ChangePopover
+            key={`${pop.block.key}-${pop.anchor.x}-${pop.anchor.y}`}
+            block={pop.block}
+            anchor={pop.anchor}
+            canRequest={['horarios_en_elaboracion', 'horario_publicado'].includes(state)}
+            onClose={() => setPop(null)}
+            onRemove={id => toggleSection(id)}
+          />
+        )}
         <div className="sched-page__actions">
           <Button
             variant="primary"
@@ -177,10 +253,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
         </div>
       </div>
 
-      {/* Columna derecha: validación */}
-      <div className="sched-page__report">
-        <ConflictReport analysis={analysis} saved={saved} />
-      </div>
     </div>
+    </>
   )
 }

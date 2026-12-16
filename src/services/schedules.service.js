@@ -21,6 +21,22 @@ export async function getPublishedSections(periodId) {
   }))
 }
 
+/* Ciclo regular: solo cursos de la escuela del alumno (electivos desde 6.º ciclo)
+   y, en cursos compartidos, solo las secciones de su escuela */
+export async function getMyRegularSections(periodId) {
+  const { data, error } = await supabase.rpc('my_regular_sections', { p_period_id: periodId })
+  if (error) throw error
+  return (data ?? []).map(s => ({
+    ...s,
+    slots: (s.slots ?? []).map(sl => ({
+      ...sl,
+      day_of_week: dayName(sl.day_of_week),
+      start_time:  hhmm(sl.start_time),
+      end_time:    hhmm(sl.end_time)
+    }))
+  }))
+}
+
 export async function getSavedSchedule(studentId, periodId) {
   const { data, error } = await supabase
     .from('saved_schedules')
@@ -42,4 +58,12 @@ export async function saveStudentSchedule(periodId, sectionIds) {
   })
   if (error) throw error
   return data
+}
+
+/* Regla de dispersión: ciclos completos (k) y ventana k+1..k+3 */
+export async function getMyDispersion(periodId) {
+  const { data, error } = await supabase.rpc('my_dispersion', { p_period_id: periodId })
+  if (error) throw error
+  const d = Array.isArray(data) ? data[0] : data
+  return d ? { completed: d.completed_cycle, from: d.window_from, to: d.window_to } : null
 }

@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import { PROPOSAL_STATUS, LOG_ACTION } from './statusMaps'
 import { dayName, hhmm } from '../shared/schedule/days'
 
-/* Cola de propuestas pendientes para el rol actual */
+/* Horarios que los docentes ya enviaron (solo el admin) */
 export async function getMyQueue() {
   const { data, error } = await supabase.rpc('proposals_waiting_for_me')
   if (error) throw error
@@ -108,8 +108,6 @@ async function transition(proposalId, action, comment) {
   })
   if (error) throw error
 }
-
-export const approveProposal = (id, comment = null) => transition(id, 'aprobar', comment)
 
 export async function rejectProposal(proposalId, comment) {
   if (!comment || !comment.trim()) throw new Error('Debes indicar el motivo del rechazo')
