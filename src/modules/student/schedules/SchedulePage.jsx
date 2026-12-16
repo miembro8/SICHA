@@ -186,7 +186,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
             </select>
             {disp && (
               <p className="u-muted" style={{ fontSize: 12, margin: '0 0 10px' }}>
-                Por tus créditos, asumimos que aprobaste hasta {disp.completed ? `${disp.completed}.º ciclo` : 'ningún ciclo completo'}.
+                Por tus créditos estás en {disp.completed}.º ciclo; siendo optimistas, lo completas.
                 Por dispersión puedes llevar {disp.from}.º, {disp.from + 1}.º y {disp.to}.º. Los ciclos anteriores siguen a la vista por si debes algún curso.
               </p>
             )}
