@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import {
   getPublishedSections,
   getSavedSchedule,
@@ -112,12 +112,13 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   }
 
   const state = outlet.period?.current_state
-  if (state && !['horario_publicado', 'cerrado'].includes(state)) {
+  const isReference = state === 'horarios_en_elaboracion'
+  if (state && !['horarios_en_elaboracion', 'horario_publicado', 'cerrado'].includes(state)) {
     return (
       <EmptyState
         icon="🗓️"
-        title="El horario todavía no se publica"
-        description="Los docentes están armando el horario. Mientras tanto puedes pedir cambios en «Pedir cambio de horario»."
+        title="El horario todavía no está listo"
+        description="Cuando el administrador abra la elaboración de horarios, aquí verás el horario de referencia."
       />
     )
   }
@@ -137,6 +138,14 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const canSave = picked.size > 0 && analysis.valid && !saving
 
   return (
+    <>
+    {isReference && (
+      <div className="alert alert--info" style={{ marginBottom: 12 }}>
+        <strong>Horario de referencia.</strong> Es el horario del ciclo anterior y los docentes lo están revisando,
+        así que puede cambiar. Arma tu horario tentativo: si un curso que guardaste cambia, te avisamos.
+        ¿Algo no te cuadra? <Link to="/regular/solicitudes">Pide un cambio de horario</Link>.
+      </div>
+    )}
     <div className="sched-page">
       {/* Columna izquierda: selector */}
       <div className="sched-page__picker">
@@ -182,5 +191,6 @@ export default function SchedulePage({ periodId: propPeriodId }) {
         <ConflictReport analysis={analysis} saved={saved} />
       </div>
     </div>
+    </>
   )
 }

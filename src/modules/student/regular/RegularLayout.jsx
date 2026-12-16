@@ -6,7 +6,7 @@ import Spinner from '../../../components/Spinner'
 import './regular.css'
 
 const STEPS = [
-  { key: 'elaboracion', label: 'Horarios en elaboración' },
+  { key: 'elaboracion', label: 'Horario de referencia y cambios' },
   { key: 'publicado',   label: 'Arma tu horario' },
   { key: 'oficial',     label: 'Matrícula oficial' }
 ]
@@ -20,7 +20,7 @@ const STATE_TO_STEP = {
 }
 
 const STATE_TO_PATH = {
-  horarios_en_elaboracion: '/regular/solicitudes',
+  horarios_en_elaboracion: '/regular/horarios',
   horario_publicado:       '/regular/horarios',
   cerrado:                 '/regular/horarios'
 }
