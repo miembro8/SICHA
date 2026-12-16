@@ -1,11 +1,23 @@
 .sched-page {
   display: grid;
-  grid-template-columns: 320px 1fr 320px;
+  grid-template-columns: 340px 1fr;
   gap: var(--sp-4);
-  align-items: start;
+  align-items: stretch;
 }
-@media (max-width: 1400px) { .sched-page { grid-template-columns: 280px 1fr; } .sched-page__report { grid-column: 1 / -1; } }
-@media (max-width: 900px)  { .sched-page { grid-template-columns: 1fr; } }
+/* La columna izquierda toma el alto de la vista semanal; el selector se desplaza por dentro */
+.sched-page__side { position: relative; min-height: 420px; }
+.sched-page__side-inner {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; gap: var(--sp-4);
+}
+.sched-page__side-inner .sched-page__report { flex: none; }
+.sched-page__side-inner .sched-page__picker { flex: 1; min-height: 0; overflow-y: auto; }
+@media (max-width: 900px) {
+  .sched-page { grid-template-columns: 1fr; }
+  .sched-page__side { min-height: 0; }
+  .sched-page__side-inner { position: static; }
+  .sched-page__side-inner .sched-page__picker { max-height: 60vh; }
+}
 
 .sched-page__picker,
 .sched-page__grid-wrap,

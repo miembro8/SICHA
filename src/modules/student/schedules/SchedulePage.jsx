@@ -158,20 +158,27 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       </div>
     )}
     <div className="sched-page">
-      {/* Columna izquierda: selector */}
-      <div className="sched-page__picker">
-        <h3 className="sched-page__title">Secciones disponibles</h3>
-        <select className="form-select" value={cycle} onChange={e => setCycle(e.target.value)}
-          style={{ marginBottom: 10 }} aria-label="Filtrar por ciclo">
-          <option value="">Todos los ciclos</option>
-          {cycles.map(c => <option key={c} value={String(c)}>{c ? `Ciclo ${c}` : 'Sin ciclo'}</option>)}
-        </select>
-        <SectionPicker
-          sections={visibleSections}
-          pickedIds={picked}
-          onToggle={toggleSection}
-          disabled={false}
-        />
+      {/* Columna izquierda: validación arriba y selector debajo, del alto de la vista semanal */}
+      <div className="sched-page__side">
+        <div className="sched-page__side-inner">
+          <div className="sched-page__report">
+            <ConflictReport analysis={analysis} saved={saved} />
+          </div>
+          <div className="sched-page__picker">
+            <h3 className="sched-page__title">Secciones disponibles</h3>
+            <select className="form-select" value={cycle} onChange={e => setCycle(e.target.value)}
+              style={{ marginBottom: 10 }} aria-label="Filtrar por ciclo">
+              <option value="">Todos los ciclos</option>
+              {cycles.map(c => <option key={c} value={String(c)}>{c ? `Ciclo ${c}` : 'Sin ciclo'}</option>)}
+            </select>
+            <SectionPicker
+              sections={visibleSections}
+              pickedIds={picked}
+              onToggle={toggleSection}
+              disabled={false}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Columna central: rejilla */}
@@ -202,10 +209,6 @@ export default function SchedulePage({ periodId: propPeriodId }) {
         </div>
       </div>
 
-      {/* Columna derecha: validación */}
-      <div className="sched-page__report">
-        <ConflictReport analysis={analysis} saved={saved} />
-      </div>
     </div>
     </>
   )
