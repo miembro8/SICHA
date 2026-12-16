@@ -98,3 +98,15 @@
 .chg-pop__row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
 .chg-pop__actions { display: flex; justify-content: flex-end; gap: 6px; }
 .week .block { cursor: pointer; }
+
+/* ---------- Mis cursos elegidos ---------- */
+.picked-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-3); border-bottom: 1px solid var(--c-border); }
+.picked-list__title { width: 100%; font-weight: 600; font-size: 12px; color: var(--c-text-muted);
+  text-transform: uppercase; letter-spacing: .03em; }
+.picked-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+  padding: 3px 4px 3px 8px; border: 1px solid var(--c-border); border-left-width: 4px;
+  border-radius: var(--r-md); background: var(--c-surface-2); }
+.picked-chip button { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1;
+  color: var(--c-text-muted); padding: 0 4px; }
+.picked-chip button:hover { color: var(--c-danger); }

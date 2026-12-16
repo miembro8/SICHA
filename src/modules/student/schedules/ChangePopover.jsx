@@ -8,7 +8,7 @@ const hhmm = t => String(t ?? '').slice(0, 5)
 const DAYS = DAY_NAMES.slice(0, 6)
 
 /* Tarjetita tipo Google Calendar para pedir un cambio sobre un bloque */
-export default function ChangePopover({ block, anchor, canRequest, onClose }) {
+export default function ChangePopover({ block, anchor, canRequest, onClose, onRemove }) {
   const ref = useRef(null)
   const [pos, setPos] = useState({ top: anchor.y, left: anchor.x })
   const [groups, setGroups] = useState([])
@@ -73,6 +73,13 @@ export default function ChangePopover({ block, anchor, canRequest, onClose }) {
           <div className="chg-pop__muted">{block.courseName}</div>
         </div>
       </div>
+      {onRemove && (
+        <div>
+          <Button size="sm" variant="ghost" onClick={() => { onRemove(block.sectionId); onClose() }}>
+            Quitar de mi horario
+          </Button>
+        </div>
+      )}
       <div className="chg-pop__now">
         Ahora: <strong>{block.day} {hhmm(block.start)}–{hhmm(block.end)}</strong>
         {' '}({block.category}{block.classroom ? ` · ${block.classroom}` : ''})

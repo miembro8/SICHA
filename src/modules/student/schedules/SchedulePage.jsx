@@ -171,6 +171,18 @@ export default function SchedulePage({ periodId: propPeriodId }) {
             <ConflictReport analysis={analysis} saved={saved} />
           </div>
           <div className="sched-page__picker">
+            {pickedSections.length > 0 && (
+              <div className="picked-list">
+                <div className="picked-list__title">Mis cursos elegidos ({pickedSections.length})</div>
+                {pickedSections.map(sec => (
+                  <span key={sec.section_id} className="picked-chip" style={{ borderLeftColor: sec.color }}>
+                    {sec.course_code} · {sec.section_code}
+                    <button type="button" aria-label={`Quitar ${sec.course_code}`}
+                      onClick={() => toggleSection(sec.section_id)}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
             <h3 className="sched-page__title">Secciones disponibles</h3>
             <select className="form-select" value={cycle} onChange={e => setCycle(e.target.value)}
               style={{ marginBottom: 6 }} aria-label="Filtrar por ciclo">
@@ -217,6 +229,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
             anchor={pop.anchor}
             canRequest={['horarios_en_elaboracion', 'horario_publicado'].includes(state)}
             onClose={() => setPop(null)}
+            onRemove={id => toggleSection(id)}
           />
         )}
         <div className="sched-page__actions">
