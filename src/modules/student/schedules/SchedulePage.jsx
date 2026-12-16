@@ -72,9 +72,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   )
   const visibleSections = useMemo(
     () => cycle === '' ? sectionsWithColor
-      : cycle === 'ventana'
-        ? sectionsWithColor.filter(s => !disp || s.cycle == null || s.cycle >= disp.from)
-        : sectionsWithColor.filter(s => String(s.cycle ?? 0) === cycle),
+      : sectionsWithColor.filter(s => String(s.cycle ?? 0) === cycle),
     [sectionsWithColor, cycle, disp]
   )
 
@@ -174,20 +172,16 @@ export default function SchedulePage({ periodId: propPeriodId }) {
             <h3 className="sched-page__title">Secciones disponibles</h3>
             <select className="form-select" value={cycle} onChange={e => setCycle(e.target.value)}
               style={{ marginBottom: 6 }} aria-label="Filtrar por ciclo">
-              <option value="">Todos mis ciclos{disp ? ` (1.º a ${disp.to}.º)` : ''}</option>
-              <option value="ventana">
-                {disp ? `Solo dispersión: ${disp.from}.º a ${disp.to}.º` : 'Solo dispersión'}
-              </option>
+              <option value="">Todos los ciclos{disp ? ` (1.º a ${disp.to}.º)` : ''}</option>
               {cycles.map(c => (
                 <option key={c} value={String(c)}>
-                  {!c ? 'Electivos' : disp && c < disp.from ? `Ciclo ${c} (anterior, si debes un curso)` : `Ciclo ${c}`}
+                  {c ? `Ciclo ${c}` : 'Electivos'}
                 </option>
               ))}
             </select>
             {disp && (
               <p className="u-muted" style={{ fontSize: 12, margin: '0 0 10px' }}>
-                Por tus créditos estás en {disp.completed}.º ciclo; siendo optimistas, lo completas.
-                Por dispersión puedes llevar {disp.from}.º, {disp.from + 1}.º y {disp.to}.º. Los ciclos anteriores siguen a la vista por si debes algún curso.
+                Por tus créditos estás en {disp.completed}.º ciclo; puedes ver cursos hasta {disp.to}.º.
               </p>
             )}
             <SectionPicker
