@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import {
   getMyRegularSections,
+  getMyDispersion,
   getSavedSchedule,
   saveStudentSchedule
 } from '../../../services/schedules.service'
@@ -29,6 +30,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const [error, setError]       = useState(null)
   const [successMsg, setSuccessMsg] = useState(null)
   const [cycle, setCycle] = useState('')
+  const [disp, setDisp] = useState(null)
 
   // Cargar secciones + horario guardado
   useEffect(() => {
@@ -37,11 +39,13 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     ;(async () => {
       setBusy(true)
       try {
-        const [secs, sv] = await Promise.all([
+        const [secs, sv, dp] = await Promise.all([
           getMyRegularSections(periodId),
-          getSavedSchedule(profile.id, periodId)
+          getSavedSchedule(profile.id, periodId),
+          getMyDispersion(periodId).catch(() => null)
         ])
         if (!mounted) return
+        setDisp(dp)
         setSections(secs)
         setSaved(sv)
         setPicked(new Set(sv?.sectionIds ?? []))
@@ -68,8 +72,10 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   )
   const visibleSections = useMemo(
     () => cycle === '' ? sectionsWithColor
-      : sectionsWithColor.filter(s => String(s.cycle ?? 0) === cycle),
-    [sectionsWithColor, cycle]
+      : cycle === 'ventana'
+        ? sectionsWithColor.filter(s => !disp || s.cycle == null || s.cycle >= disp.from)
+        : sectionsWithColor.filter(s => String(s.cycle ?? 0) === cycle),
+    [sectionsWithColor, cycle, disp]
   )
 
   const pickedSections = useMemo(
@@ -167,10 +173,23 @@ export default function SchedulePage({ periodId: propPeriodId }) {
           <div className="sched-page__picker">
             <h3 className="sched-page__title">Secciones disponibles</h3>
             <select className="form-select" value={cycle} onChange={e => setCycle(e.target.value)}
-              style={{ marginBottom: 10 }} aria-label="Filtrar por ciclo">
-              <option value="">Todos los ciclos</option>
-              {cycles.map(c => <option key={c} value={String(c)}>{c ? `Ciclo ${c}` : 'Sin ciclo'}</option>)}
+              style={{ marginBottom: 6 }} aria-label="Filtrar por ciclo">
+              <option value="">Todos mis ciclos{disp ? ` (1.º a ${disp.to}.º)` : ''}</option>
+              <option value="ventana">
+                {disp ? `Solo dispersión: ${disp.from}.º a ${disp.to}.º` : 'Solo dispersión'}
+              </option>
+              {cycles.map(c => (
+                <option key={c} value={String(c)}>
+                  {!c ? 'Electivos' : disp && c < disp.from ? `Ciclo ${c} (anterior, si debes un curso)` : `Ciclo ${c}`}
+                </option>
+              ))}
             </select>
+            {disp && (
+              <p className="u-muted" style={{ fontSize: 12, margin: '0 0 10px' }}>
+                Por tus créditos, asumimos que aprobaste hasta {disp.completed ? `${disp.completed}.º ciclo` : 'ningún ciclo completo'}.
+                Por dispersión puedes llevar {disp.from}.º, {disp.from + 1}.º y {disp.to}.º. Los ciclos anteriores siguen a la vista por si debes algún curso.
+              </p>
+            )}
             <SectionPicker
               sections={visibleSections}
               pickedIds={picked}

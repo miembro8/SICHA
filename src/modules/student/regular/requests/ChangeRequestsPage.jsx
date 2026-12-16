@@ -123,7 +123,7 @@ export default function ChangeRequestsPage() {
                 onChange={e => set('sectionId', e.target.value)} disabled={sending}>
                 <option value="">Selecciona…</option>
                 {[...new Set(sections.map(s => s.cycle ?? 0))].sort((a, b) => a - b).map(c => (
-                  <optgroup key={c} label={c ? `Ciclo ${c}` : 'Sin ciclo'}>
+                  <optgroup key={c} label={c ? `Ciclo ${c}` : 'Electivos'}>
                     {sections.filter(s => (s.cycle ?? 0) === c).map(s => (
                       <option key={s.section_id} value={s.section_id}>
                         {s.course_code} — {s.course_name} · Sección {s.section_code}

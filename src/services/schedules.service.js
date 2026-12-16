@@ -59,3 +59,11 @@ export async function saveStudentSchedule(periodId, sectionIds) {
   if (error) throw error
   return data
 }
+
+/* Regla de dispersión: ciclos completos (k) y ventana k+1..k+3 */
+export async function getMyDispersion(periodId) {
+  const { data, error } = await supabase.rpc('my_dispersion', { p_period_id: periodId })
+  if (error) throw error
+  const d = Array.isArray(data) ? data[0] : data
+  return d ? { completed: d.completed_cycle, from: d.window_from, to: d.window_to } : null
+}
