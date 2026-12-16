@@ -77,8 +77,7 @@ export async function activatePeriod(period) {
   const { error: e1 } = await supabase
     .from('academic_periods')
     .update({ is_active: false })
-    .eq('type', period.type)
-    .eq('is_active', true)
+    .eq('is_active', true)   // solo un periodo activo en total (verano o regular)
   if (e1) throw e1
   await updatePeriod(period.id, { is_active: true })
 }
