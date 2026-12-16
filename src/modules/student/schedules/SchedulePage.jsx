@@ -11,6 +11,7 @@ import { detectConflicts } from '../../../shared/schedule/conflicts'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import SectionPicker from './SectionPicker'
+import ChangePopover from './ChangePopover'
 import ConflictReport from '../../../components/schedule/ConflictReport'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
@@ -31,6 +32,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const [successMsg, setSuccessMsg] = useState(null)
   const [cycle, setCycle] = useState('')
   const [disp, setDisp] = useState(null)
+  const [pop, setPop] = useState(null)
 
   // Cargar secciones + horario guardado
   useEffect(() => {
@@ -158,7 +160,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <div className="alert alert--info" style={{ marginBottom: 12 }}>
         <strong>Horario de referencia.</strong> Es el horario del ciclo anterior y los docentes lo están revisando,
         así que puede cambiar. Arma tu horario tentativo: si un curso que guardaste cambia, te avisamos.
-        ¿Algo no te cuadra? <Link to="/regular/solicitudes">Pide un cambio de horario</Link>.
+        ¿Algo no te cuadra? Haz clic en el curso en la vista semanal para pedir un cambio; tus pedidos quedan en <Link to="/regular/solicitudes">Mis pedidos</Link>.
       </div>
     )}
     <div className="sched-page">
@@ -197,10 +199,26 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       {/* Columna central: rejilla */}
       <div className="sched-page__grid-wrap">
         <h3 className="sched-page__title">Vista semanal</h3>
+        <p className="u-muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
+          Elige tus cursos a la izquierda. Para pedir un cambio, haz clic en el bloque del curso.
+        </p>
         <WeekGrid
           sections={pickedSections}
           conflictKeys={conflictSectionIds}
+          onBlockClick={(b, e) => setPop({
+            block: b,
+            anchor: { x: e?.clientX ?? window.innerWidth / 2, y: e?.clientY ?? 120 }
+          })}
         />
+        {pop && (
+          <ChangePopover
+            key={`${pop.block.key}-${pop.anchor.x}-${pop.anchor.y}`}
+            block={pop.block}
+            anchor={pop.anchor}
+            canRequest={['horarios_en_elaboracion', 'horario_publicado'].includes(state)}
+            onClose={() => setPop(null)}
+          />
+        )}
         <div className="sched-page__actions">
           <Button
             variant="primary"

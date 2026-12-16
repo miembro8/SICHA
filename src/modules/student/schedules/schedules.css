@@ -72,3 +72,29 @@
 .picker__section-info { color: var(--c-text-muted); font-size: 11px; }
 .picker__section.is-locked { opacity: .5; cursor: not-allowed; }
 
+
+/* ---------- Tarjetita para pedir cambio (tipo Google Calendar) ---------- */
+.chg-pop {
+  position: fixed; z-index: 60; width: 340px; max-width: calc(100vw - 24px);
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  border-radius: var(--r-lg); box-shadow: 0 12px 32px rgba(0,0,0,.18);
+  padding: var(--sp-4); display: grid; gap: var(--sp-2); font-size: var(--fs-sm);
+}
+.chg-pop__x {
+  position: absolute; top: 6px; right: 8px; border: 0; background: none;
+  font-size: 20px; line-height: 1; cursor: pointer; color: var(--c-text-muted);
+}
+.chg-pop__title { display: flex; gap: var(--sp-2); align-items: flex-start; padding-right: 20px; }
+.chg-pop__dot { width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; flex: none; }
+.chg-pop__muted { color: var(--c-text-muted); font-size: 12px; }
+.chg-pop__now { font-size: 13px; }
+.chg-pop__label { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--c-text-muted); margin-top: 4px; }
+.chg-pop__groups { display: grid; gap: 6px; }
+.chg-pop__group {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 6px 8px; border: 1px solid var(--c-border); border-radius: var(--r-md);
+}
+.chg-pop__form { display: grid; gap: 6px; }
+.chg-pop__row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+.chg-pop__actions { display: flex; justify-content: flex-end; gap: 6px; }
+.week .block { cursor: pointer; }

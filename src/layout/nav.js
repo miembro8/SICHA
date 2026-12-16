@@ -9,7 +9,7 @@ export const NAV = {
     { title: 'Ciclos', items: [
       { to: '/verano',              label: 'Ciclo de verano',  icon: 'summer' },
       { to: '/regular/horarios',    label: 'Ciclo regular',    icon: 'calendar' },
-      { to: '/regular/solicitudes', label: 'Pedir cambio de horario', icon: 'swap' },
+      { to: '/regular/solicitudes', label: 'Mis pedidos de cambio', icon: 'swap' },
       { to: '/regular/deudas',      label: 'Mis deudas',       icon: 'wallet' }
     ]},
     { title: 'Recursos', items: [

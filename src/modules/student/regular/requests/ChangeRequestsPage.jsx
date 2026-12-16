@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { getMyRegularSections } from '../../../../services/schedules.service'
 import {
   getMyChangeRequests, submitChangeRequest, withdrawChangeRequest
@@ -103,114 +103,14 @@ export default function ChangeRequestsPage() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Card title="Pedir un cambio de horario">
-        {!isOpen ? (
-          <div className="alert alert--info">
-            En esta etapa no se reciben solicitudes de cambio.
-          </div>
-        ) : sections.length === 0 ? (
-          <EmptyState icon="🗓️" title="Aún no hay secciones en este periodo" />
-        ) : (
-          <form onSubmit={onSubmit} style={{ display: 'grid', gap: 12 }}>
-            <p className="u-muted" style={{ fontSize: 13, margin: 0 }}>
-              Tu pedido llega al docente del curso. Si otros compañeros piden lo mismo,
-              se suman y el docente ve cuántos lo necesitan.
-            </p>
+      <div className="alert alert--info">
+        Para pedir un cambio, ve a <Link to="/regular/horarios">Ciclo regular</Link> y haz clic en el curso
+        en la vista semanal. Aquí ves el estado de tus pedidos.
+      </div>
 
-            <div className="form-row">
-              <label className="form-label">Curso y sección</label>
-              <select className="form-select" value={form.sectionId}
-                onChange={e => set('sectionId', e.target.value)} disabled={sending}>
-                <option value="">Selecciona…</option>
-                {[...new Set(sections.map(s => s.cycle ?? 0))].sort((a, b) => a - b).map(c => (
-                  <optgroup key={c} label={c ? `Ciclo ${c}` : 'Electivos'}>
-                    {sections.filter(s => (s.cycle ?? 0) === c).map(s => (
-                      <option key={s.section_id} value={s.section_id}>
-                        {s.course_code} — {s.course_name} · Sección {s.section_code}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              {selected && (
-                <span className="u-muted" style={{ fontSize: 12 }}>
-                  Horario actual: {selected.slots.map(sl =>
-                    `${sl.day_of_week} ${sl.start_time}–${sl.end_time}${sl.classroom_name ? ` (${sl.classroom_name})` : ''}`
-                  ).join(' · ') || 'sin bloques'}
-                </span>
-              )}
-            </div>
-
-            <div className="form-row">
-              <label className="form-label">¿Qué quieres cambiar?</label>
-              <select className="form-select" value={form.type}
-                onChange={e => set('type', e.target.value)} disabled={sending}>
-                {TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
-            </div>
-
-            {form.type === 'mover_horario' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-                <div className="form-row">
-                  <label className="form-label">Nuevo día</label>
-                  <select className="form-select" value={form.day}
-                    onChange={e => set('day', e.target.value)} disabled={sending}>
-                    {DAY_NAMES.slice(0, 6).map(d => <option key={d}>{d}</option>)}
-                  </select>
-                </div>
-                <div className="form-row">
-                  <label className="form-label">Desde</label>
-                  <input className="form-input" type="time" value={form.start}
-                    onChange={e => set('start', e.target.value)} disabled={sending} />
-                </div>
-                <div className="form-row">
-                  <label className="form-label">Hasta</label>
-                  <input className="form-input" type="time" value={form.end}
-                    onChange={e => set('end', e.target.value)} disabled={sending} />
-                </div>
-              </div>
-            )}
-
-            {form.type !== 'mover_horario' && (
-              <div className="form-row">
-                <label className="form-label">Detalle del cambio</label>
-                <input className="form-input" value={form.details}
-                  placeholder="Ej.: aula más grande, laboratorio…"
-                  onChange={e => set('details', e.target.value)} disabled={sending} />
-              </div>
-            )}
-
-            <div className="form-row">
-              <label className="form-label">¿Por qué lo necesitas?</label>
-              <textarea className="form-input" rows={3} value={form.reason}
-                onChange={e => set('reason', e.target.value)} disabled={sending} />
-            </div>
-
-            {error && <div className="alert alert--error">{error}</div>}
-            {result && (
-              <div className="alert alert--success">
-                Solicitud enviada. {result.supporters > 1
-                  ? `Ya son ${result.supporters} estudiantes pidiendo este mismo cambio.`
-                  : 'Eres el primero en pedir este cambio.'}
-                {(result.conflicts ?? []).length > 0 && (
-                  <div style={{ marginTop: 6 }}>
-                    Ojo: en ese horario ya hay otra clase en la misma aula o con el mismo docente.
-                    El docente lo tendrá en cuenta.
-                  </div>
-                )}
-              </div>
-            )}
-
-            <Button type="submit" variant="primary" disabled={sending}>
-              {sending ? 'Enviando…' : 'Enviar solicitud'}
-            </Button>
-          </form>
-        )}
-      </Card>
-
-      <Card title="Mis solicitudes">
+      <Card title="Mis pedidos de cambio">
         {mine.length === 0 ? (
-          <div className="u-muted" style={{ fontSize: 13 }}>Todavía no has enviado solicitudes.</div>
+          <div className="u-muted" style={{ fontSize: 13 }}>Todavía no has pedido cambios.</div>
         ) : (
           <table className="tbl">
             <thead>

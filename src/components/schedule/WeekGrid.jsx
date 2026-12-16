@@ -73,7 +73,7 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
                     key={b.key}
                     className={`week-mobile__item ${hasConflict ? 'has-conflict' : ''}`}
                     style={{ borderLeftColor: b.color }}
-                    onClick={() => onBlockClick?.(b)}
+                    onClick={e => onBlockClick?.(b, e)}
                   >
                     <div className="week-mobile__time">
                       {b.start.slice(0, 5)} – {b.end.slice(0, 5)}
@@ -132,7 +132,7 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
                     top={top}
                     height={height}
                     hasConflict={hasConflict}
-                    onClick={() => onBlockClick?.(b)}
+                    onClick={e => onBlockClick?.(b, e)}
                   />
                 )
               })}
