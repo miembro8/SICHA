@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import {
-  getPublishedSections,
+  getMyRegularSections,
   getSavedSchedule,
   saveStudentSchedule
 } from '../../../services/schedules.service'
@@ -28,6 +28,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState(null)
   const [successMsg, setSuccessMsg] = useState(null)
+  const [cycle, setCycle] = useState('')
 
   // Cargar secciones + horario guardado
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       setBusy(true)
       try {
         const [secs, sv] = await Promise.all([
-          getPublishedSections(periodId),
+          getMyRegularSections(periodId),
           getSavedSchedule(profile.id, periodId)
         ])
         if (!mounted) return
@@ -60,6 +61,16 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       color: getCourseColor(s.course_id)
     }))
   }, [sections])
+
+  const cycles = useMemo(
+    () => [...new Set(sections.map(s => s.cycle ?? 0))].sort((a, b) => a - b),
+    [sections]
+  )
+  const visibleSections = useMemo(
+    () => cycle === '' ? sectionsWithColor
+      : sectionsWithColor.filter(s => String(s.cycle ?? 0) === cycle),
+    [sectionsWithColor, cycle]
+  )
 
   const pickedSections = useMemo(
     () => sectionsWithColor.filter(s => picked.has(s.section_id)),
@@ -150,8 +161,13 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       {/* Columna izquierda: selector */}
       <div className="sched-page__picker">
         <h3 className="sched-page__title">Secciones disponibles</h3>
+        <select className="form-select" value={cycle} onChange={e => setCycle(e.target.value)}
+          style={{ marginBottom: 10 }} aria-label="Filtrar por ciclo">
+          <option value="">Todos los ciclos</option>
+          {cycles.map(c => <option key={c} value={String(c)}>{c ? `Ciclo ${c}` : 'Sin ciclo'}</option>)}
+        </select>
         <SectionPicker
-          sections={sectionsWithColor}
+          sections={visibleSections}
           pickedIds={picked}
           onToggle={toggleSection}
           disabled={false}

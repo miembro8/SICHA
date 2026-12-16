@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { getPublishedSections } from '../../../../services/schedules.service'
+import { getMyRegularSections } from '../../../../services/schedules.service'
 import {
   getMyChangeRequests, submitChangeRequest, withdrawChangeRequest
 } from '../../../../services/regular.service'
@@ -46,7 +46,7 @@ export default function ChangeRequestsPage() {
 
   async function load() {
     const [secs, reqs] = await Promise.all([
-      getPublishedSections(period.id),
+      getMyRegularSections(period.id),
       getMyChangeRequests(period.id)
     ])
     setSections(secs)
@@ -122,10 +122,14 @@ export default function ChangeRequestsPage() {
               <select className="form-select" value={form.sectionId}
                 onChange={e => set('sectionId', e.target.value)} disabled={sending}>
                 <option value="">Selecciona…</option>
-                {sections.map(s => (
-                  <option key={s.section_id} value={s.section_id}>
-                    {s.course_code} — {s.course_name} · Sección {s.section_code}
-                  </option>
+                {[...new Set(sections.map(s => s.cycle ?? 0))].sort((a, b) => a - b).map(c => (
+                  <optgroup key={c} label={c ? `Ciclo ${c}` : 'Sin ciclo'}>
+                    {sections.filter(s => (s.cycle ?? 0) === c).map(s => (
+                      <option key={s.section_id} value={s.section_id}>
+                        {s.course_code} — {s.course_name} · Sección {s.section_code}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               {selected && (
