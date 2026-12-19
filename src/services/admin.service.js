@@ -77,8 +77,7 @@ export async function activatePeriod(period) {
   const { error: e1 } = await supabase
     .from('academic_periods')
     .update({ is_active: false })
-    .eq('type', period.type)
-    .eq('is_active', true)
+    .eq('is_active', true)   // solo un periodo activo en total (verano o regular)
   if (e1) throw e1
   await updatePeriod(period.id, { is_active: true })
 }
@@ -94,6 +93,27 @@ export async function publishSchedule(periodId, note = null) {
   const { data, error } = await supabase.rpc('publish_schedule', { p_period_id: periodId, p_note: note })
   if (error) throw error
   return data
+}
+
+/* ---------- Verano: abrir (con docente) o descartar un curso ---------- */
+export async function decideSummerCourse({ periodId, courseId, open, sections = 1, teacherId = null, min = null, capacity = null }) {
+  const { error } = await supabase.rpc('decide_summer_course', {
+    p_period_id: periodId, p_course_id: courseId, p_open: open,
+    p_sections: sections, p_teacher_id: teacherId, p_min: min, p_capacity: capacity
+  })
+  if (error) throw error
+}
+
+/* Docentes para asignar cursos */
+export async function listTeachers() {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, role')
+    .eq('role', 'teacher')
+    .eq('is_active', true)
+    .order('full_name')
+  if (error) throw error
+  return data ?? []
 }
 
 /* ---------- Verano: configuración por curso ---------- */

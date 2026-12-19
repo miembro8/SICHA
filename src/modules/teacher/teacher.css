@@ -35,9 +35,6 @@
   letter-spacing: .5px;
 }
 .prop-status.draft              { background: var(--c-muted-bg); color: var(--c-text-muted); }
-.prop-status.pending_dept_head  { background: var(--c-warning-soft); color: var(--c-warning-text); }
-.prop-status.pending_director   { background: var(--c-info-soft); color: var(--c-info-text); }
-.prop-status.pending_dean       { background: var(--c-violet-soft); color: var(--c-violet-text); }
 .prop-status.approved           { background: var(--c-success-soft); color: var(--c-success-text); }
 .prop-status.rejected           { background: var(--c-danger-soft); color: var(--c-danger-text); }
 

@@ -53,3 +53,10 @@ export async function withdrawChangeRequest(id) {
   const { error } = await supabase.from('change_requests').delete().eq('id', id)
   if (error) throw error
 }
+
+/* Pedidos de cambio de una sección, agrupados y sin nombres */
+export async function getSectionChangeGroups(sectionId) {
+  const { data, error } = await supabase.rpc('section_change_groups', { p_section_id: sectionId })
+  if (error) throw error
+  return data ?? []
+}

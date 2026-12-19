@@ -13,8 +13,8 @@ export default function WaitingEvaluation({ period, profile }) {
           </div>
 
           <p className="u-muted" style={{ fontSize: 13, marginTop: 12 }}>
-            No necesitas hacer nada por ahora. Recibirás la lista de cursos
-            confirmados cuando termine la evaluación.
+            No necesitas hacer nada por ahora. Los docentes están armando el horario
+            de los cursos que se abren; te avisaremos cuando puedas verlo y enviar sugerencias.
           </p>
         </Card>
 
@@ -22,13 +22,13 @@ export default function WaitingEvaluation({ period, profile }) {
           <EmptyState
             icon="📋"
             title="Sondeo registrado"
-            description={`Registrado el ${new Date().toLocaleDateString()}. Puedes revisar tu historial en el siguiente ciclo.`}
+            description="Ya no se pueden cambiar los cursos. Cuando empiece la etapa de sugerencias verás aquí el horario propuesto de tus cursos."
           />
         </Card>
       </div>
 
       <aside>
-        <DemandPanel periodId={period.id} />
+        <DemandPanel periodId={period.id} schoolId={profile?.school_id} />
       </aside>
     </div>
   )

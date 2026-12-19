@@ -6,7 +6,7 @@ export default function BuildingSchedules({ period }) {
     <Card title="Horarios en elaboración">
       <div className="alert alert--info">
         Los docentes están armando los horarios de los cursos confirmados.
-        Esta etapa pasa por revisión del jefe de departamento, director de escuela y decano.
+        Cuando terminen, el administrador publica el horario guía.
       </div>
 
       <EmptyState

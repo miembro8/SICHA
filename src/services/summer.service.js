@@ -49,10 +49,10 @@ export async function getSurvey(studentId, periodId) {
       id, declared_recent_credits, submitted_at,
       summer_selections (
         id, course_id, priority, has_failed, failed_count,
-        courses (id, code, name, credits),
+        courses!summer_selections_course_id_fkey (id, code, name, credits),
         summer_selection_prereqs (
           prerequisite_id, declared_approved,
-          prerequisite:courses (id, code, name)
+          prerequisite:courses!summer_selection_prereqs_prerequisite_id_fkey (id, code, name)
         )
       )
     `)
@@ -84,7 +84,7 @@ export async function saveSurveyCredits(periodId, credits) {
   const { error } = await supabase.rpc('submit_summer_survey', {
     p_period_id: periodId,
     p_declared_recent_credits: credits,
-    p_courses: []
+    p_courses: null   // null = solo créditos; no toca los cursos ya elegidos
   })
   if (error) throw error
 }
@@ -111,6 +111,16 @@ export async function removeSurveyCourse(periodId, courseId) {
     p_course_id: courseId
   })
   if (error) throw error
+}
+
+/* Cursos del plan de estudios vigente de una escuela (para filtrar la demanda) */
+export async function getPlanCourseIds(schoolId) {
+  const { data, error } = await supabase
+    .from('v_plan_courses')
+    .select('course_id')
+    .eq('school_id', schoolId)
+  if (error) throw error
+  return new Set((data ?? []).map(r => r.course_id))
 }
 
 /* Demanda en vivo (cuenta pública, sin datos personales) */
@@ -169,4 +179,137 @@ export async function getSurveyTimeline(periodId) {
     const [, m, d] = day.split('-')
     return { label: `${d}/${m}`, value: acc, daily: n }
   })
+}
+
+/* ---------- Reporte del sondeo (admin): CSV que abre Excel ----------
+   Una fila por curso con interesados por escuela, mínimo, decisión,
+   secciones y docente. No incluye datos personales de los alumnos. */
+export async function downloadSummerReport(period) {
+  const [demand, sel, secs] = await Promise.all([
+    getDemand(period.id),
+    supabase.from('summer_selections')
+      .select('course_id, priority, summer_surveys!inner (id, period_id, profiles (schools (code)))')
+      .eq('summer_surveys.period_id', period.id),
+    supabase.from('sections')
+      .select('course_id, code, teacher_name, is_open')
+      .eq('period_id', period.id)
+  ])
+  if (sel.error) throw sel.error
+  if (secs.error) throw secs.error
+
+  const bySchool = {}
+  for (const r of sel.data ?? []) {
+    const school = r.summer_surveys?.profiles?.schools?.code ?? 'SIN ESCUELA'
+    const k = r.course_id
+    bySchool[k] ??= { EPIES: 0, EPIEC: 0, otros: 0, p1: 0 }
+    if (school === 'EPIES' || school === 'EPIEC') bySchool[k][school]++
+    else bySchool[k].otros++
+    if (r.priority === 1) bySchool[k].p1++
+  }
+  const sectionsOf = id => (secs.data ?? []).filter(s => s.course_id === id && s.is_open)
+
+  const DEC = { confirmado: 'Se abre', descartado: 'No se abre' }
+  const header = ['Código', 'Curso', 'Créditos', 'Interesados', 'EPIES', 'EPIEC', 'Como 1.ª opción',
+                  'Mínimo', 'Tope por sección', 'Situación', 'Decisión', 'Secciones', 'Docente']
+  const rows = demand.map(r => {
+    const b = bySchool[r.course_id] ?? { EPIES: 0, EPIEC: 0, p1: 0 }
+    const ss = sectionsOf(r.course_id)
+    return [r.course_code, r.course_name, r.credits, r.interested, b.EPIES, b.EPIEC, b.p1,
+            r.min_interested, r.section_capacity,
+            r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Falta demanda',
+            DEC[r.course_status] ?? 'Sin decidir',
+            ss.map(s => s.code).join(' '),
+            [...new Set(ss.map(s => s.teacher_name).filter(Boolean))].join(', ')]
+  })
+  const students = new Set((sel.data ?? []).map(r => r.summer_surveys?.id)).size
+  const meta = [
+    [`Reporte del sondeo de verano · ${period.name} (${period.code})`],
+    [`Generado: ${new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' })}`],
+    [`Alumnos con al menos un curso: ${students} · Cursos elegidos en total: ${(sel.data ?? []).length}`],
+    []
+  ]
+  const esc = v => {
+    const t = String(v ?? '')
+    return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+  }
+  const csv = [...meta, header, ...rows].map(line => line.map(esc).join(';')).join('\r\n')
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `reporte-verano-${period.code.replace(/\s+/g, '-')}.csv`
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+/* ---------- Horario propuesto, sugerencias y confirmación final ---------- */
+
+/* Mis cursos de verano con el horario propuesto (o aprobado) de cada uno */
+export async function getMySummerPlan(periodId) {
+  const { data, error } = await supabase.rpc('my_summer_plan', { p_period_id: periodId })
+  if (error) throw error
+  const byCourse = new Map()
+  for (const r of data ?? []) {
+    if (!byCourse.has(r.course_id)) {
+      byCourse.set(r.course_id, {
+        course_id: r.course_id, course_code: r.course_code, course_name: r.course_name,
+        credits: r.credits, withdrawn: r.withdrawn, course_status: r.course_status,
+        interested: r.interested, min_interested: r.min_interested,
+        teacher_name: null, source: null, slots: []
+      })
+    }
+    const c = byCourse.get(r.course_id)
+    if (r.day_of_week) {
+      c.teacher_name = c.teacher_name ?? r.teacher_name
+      c.source = c.source ?? r.source
+      c.slots.push({
+        section_code: r.section_code, day_of_week: r.day_of_week,
+        start_time: String(r.start_time).slice(0, 5), end_time: String(r.end_time).slice(0, 5),
+        category: r.category, classroom_name: r.classroom_name
+      })
+    }
+  }
+  return [...byCourse.values()]
+}
+
+export async function getMySummerSuggestions(periodId, studentId) {
+  const { data, error } = await supabase
+    .from('summer_suggestions')
+    .select('id, course_id, proposed_day, proposed_start, proposed_end, comment, status, teacher_reply, updated_at')
+    .eq('period_id', periodId)
+    .eq('student_id', studentId)
+  if (error) throw error
+  return data ?? []
+}
+
+export async function submitSummerSuggestion({ periodId, courseId, day, start, end, comment }) {
+  const { error } = await supabase.rpc('submit_summer_suggestion', {
+    p_period_id: periodId, p_course_id: courseId,
+    p_day: day || null, p_start: start || null, p_end: end || null,
+    p_comment: comment || null
+  })
+  if (error) throw error
+}
+
+export async function deleteSummerSuggestion(periodId, courseId) {
+  const { error } = await supabase.rpc('delete_summer_suggestion', { p_period_id: periodId, p_course_id: courseId })
+  if (error) throw error
+}
+
+export async function confirmSummerCourses(periodId, keepCourseIds) {
+  const { data, error } = await supabase.rpc('confirm_summer_courses', {
+    p_period_id: periodId, p_keep: keepCourseIds
+  })
+  if (error) throw error
+  return data
+}
+
+export async function getMyFinalConfirmation(periodId, studentId) {
+  const { data, error } = await supabase
+    .from('summer_surveys')
+    .select('final_confirmed_at')
+    .eq('period_id', periodId)
+    .eq('student_id', studentId)
+    .maybeSingle()
+  if (error) throw error
+  return data?.final_confirmed_at ?? null
 }

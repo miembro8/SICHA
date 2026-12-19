@@ -1,11 +1,23 @@
 .sched-page {
   display: grid;
-  grid-template-columns: 320px 1fr 320px;
+  grid-template-columns: 340px 1fr;
   gap: var(--sp-4);
-  align-items: start;
+  align-items: stretch;
 }
-@media (max-width: 1400px) { .sched-page { grid-template-columns: 280px 1fr; } .sched-page__report { grid-column: 1 / -1; } }
-@media (max-width: 900px)  { .sched-page { grid-template-columns: 1fr; } }
+/* La columna izquierda toma el alto de la vista semanal; el selector se desplaza por dentro */
+.sched-page__side { position: relative; min-height: 420px; }
+.sched-page__side-inner {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; gap: var(--sp-4);
+}
+.sched-page__side-inner .sched-page__report { flex: none; }
+.sched-page__side-inner .sched-page__picker { flex: 1; min-height: 0; overflow-y: auto; }
+@media (max-width: 900px) {
+  .sched-page { grid-template-columns: 1fr; }
+  .sched-page__side { min-height: 0; }
+  .sched-page__side-inner { position: static; }
+  .sched-page__side-inner .sched-page__picker { max-height: 60vh; }
+}
 
 .sched-page__picker,
 .sched-page__grid-wrap,
@@ -60,3 +72,41 @@
 .picker__section-info { color: var(--c-text-muted); font-size: 11px; }
 .picker__section.is-locked { opacity: .5; cursor: not-allowed; }
 
+
+/* ---------- Tarjetita para pedir cambio (tipo Google Calendar) ---------- */
+.chg-pop {
+  position: fixed; z-index: 60; width: 340px; max-width: calc(100vw - 24px);
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  border-radius: var(--r-lg); box-shadow: 0 12px 32px rgba(0,0,0,.18);
+  padding: var(--sp-4); display: grid; gap: var(--sp-2); font-size: var(--fs-sm);
+}
+.chg-pop__x {
+  position: absolute; top: 6px; right: 8px; border: 0; background: none;
+  font-size: 20px; line-height: 1; cursor: pointer; color: var(--c-text-muted);
+}
+.chg-pop__title { display: flex; gap: var(--sp-2); align-items: flex-start; padding-right: 20px; }
+.chg-pop__dot { width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; flex: none; }
+.chg-pop__muted { color: var(--c-text-muted); font-size: 12px; }
+.chg-pop__now { font-size: 13px; }
+.chg-pop__label { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--c-text-muted); margin-top: 4px; }
+.chg-pop__groups { display: grid; gap: 6px; }
+.chg-pop__group {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 6px 8px; border: 1px solid var(--c-border); border-radius: var(--r-md);
+}
+.chg-pop__form { display: grid; gap: 6px; }
+.chg-pop__row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+.chg-pop__actions { display: flex; justify-content: flex-end; gap: 6px; }
+.week .block { cursor: pointer; }
+
+/* ---------- Mis cursos elegidos ---------- */
+.picked-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-3); border-bottom: 1px solid var(--c-border); }
+.picked-list__title { width: 100%; font-weight: 600; font-size: 12px; color: var(--c-text-muted);
+  text-transform: uppercase; letter-spacing: .03em; }
+.picked-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+  padding: 3px 4px 3px 8px; border: 1px solid var(--c-border); border-left-width: 4px;
+  border-radius: var(--r-md); background: var(--c-surface-2); }
+.picked-chip button { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1;
+  color: var(--c-text-muted); padding: 0 4px; }
+.picked-chip button:hover { color: var(--c-danger); }
