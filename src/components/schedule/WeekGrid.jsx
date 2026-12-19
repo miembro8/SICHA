@@ -23,6 +23,7 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
         list.push({
           key: `${sec.section_id}-${slot.id}`,
           sectionId: sec.section_id,
+          slotId: slot.id,
           sectionCode: sec.section_code,
           courseCode: sec.course_code,
           courseName: sec.course_name,

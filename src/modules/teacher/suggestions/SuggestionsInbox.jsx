@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, Link } from 'react-router-dom'
 import { getMySuggestionGroups } from '../../../services/teacher.service'
 import Card from '../../../components/Card'
 import Spinner from '../../../components/Spinner'
@@ -13,6 +13,7 @@ export default function SuggestionsInbox() {
   const [groups, setGroups] = useState([])
   const [busy, setBusy]     = useState(true)
   const [error, setError]   = useState(null)
+  const [moved, setMoved]   = useState(null)
 
   async function load() {
     setBusy(true); setError(null)
@@ -23,7 +24,8 @@ export default function SuggestionsInbox() {
 
   useEffect(() => { if (period?.id && period.type !== 'verano') load(); else setBusy(false) }, [period?.id])
 
-  function handleResolved(hash) {
+  function handleResolved(g, r) {
+    setMoved(r?.moved ? g : null)
     load()
   }
 
@@ -33,12 +35,22 @@ export default function SuggestionsInbox() {
   if (busy) return <Spinner label="Cargando solicitudes…" />
   if (error) return <div className="alert alert--error">{error}</div>
 
+  const movedAlert = moved && (
+    <div className="alert alert--success" style={{ marginBottom: 12 }}>
+      Listo: se movió {moved.course_code} · Sección {moved.section_code} al {moved.proposed_day} de {moved.proposed_start} a {moved.proposed_end} en tu propuesta.
+      {' '}<Link to="/docente/horario">Revisa «Mi propuesta» y envía tu horario</Link>.
+    </div>
+  )
+
   if (groups.length === 0) {
     return (
+      <>
+      {movedAlert}
       <Card title="Solicitudes de estudiantes">
         <EmptyState icon="📬" title="Sin solicitudes pendientes"
           description="Cuando los estudiantes pidan cambios en tus secciones, aparecerán aquí." />
       </Card>
+      </>
     )
   }
 
@@ -46,6 +58,7 @@ export default function SuggestionsInbox() {
 
   return (
     <>
+    {movedAlert}
     <div className="teacher__overview">
       <Card title="El cambio más pedido">
         {top ? (
@@ -72,7 +85,7 @@ export default function SuggestionsInbox() {
         <SuggestionGroupCard
           key={g.dedupe_hash}
           group={g}
-          onResolved={() => handleResolved(g.dedupe_hash)}
+          onResolved={r => handleResolved(g, r)}
         />
       ))}
     </Card>

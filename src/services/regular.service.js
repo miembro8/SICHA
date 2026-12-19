@@ -34,9 +34,10 @@ export async function getMyChangeRequests(periodId) {
   return data ?? []
 }
 
-export async function submitChangeRequest({ sectionId, type, reason, day, start, end, classroomId, details }) {
+export async function submitChangeRequest({ sectionId, slotId, type, reason, day, start, end, classroomId, details }) {
   const { data, error } = await supabase.rpc('submit_change_request', {
     p_section_id:   sectionId,
+    p_slot_id:      slotId || null,
     p_request_type: type,
     p_reason:       reason,
     p_day:          day ? dayNumber(day) : null,
@@ -57,6 +58,16 @@ export async function withdrawChangeRequest(id) {
 /* Pedidos de cambio de una sección, agrupados y sin nombres */
 export async function getSectionChangeGroups(sectionId) {
   const { data, error } = await supabase.rpc('section_change_groups', { p_section_id: sectionId })
+  if (error) throw error
+  return data ?? []
+}
+
+/* Cursos del mismo ciclo y sección que chocarían con ese nuevo horario */
+export async function getSameCycleClashes({ sectionId, slotId, day, start, end }) {
+  const { data, error } = await supabase.rpc('same_cycle_clashes', {
+    p_section_id: sectionId, p_day: dayNumber(day), p_start: start, p_end: end,
+    p_proposal_id: null, p_ignore_slot: slotId || null
+  })
   if (error) throw error
   return data ?? []
 }

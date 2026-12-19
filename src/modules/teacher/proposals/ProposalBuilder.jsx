@@ -163,6 +163,9 @@ export default function ProposalBuilder() {
       if (found.some(c => c.conflict_type === 'aula_ocupada')) {
         throw new Error('Hay un aula ocupada por otro curso en el mismo horario. Revisa la lista de cruces.')
       }
+      if (found.some(c => c.conflict_type === 'mismo_ciclo')) {
+        throw new Error('Tu horario choca con un curso del mismo ciclo y sección. Revisa la lista de cruces.')
+      }
       if (isSummer) {
         const rules = await checkSummerProposal(proposal.id)
         setSummerChecks(rules)
@@ -317,14 +320,16 @@ export default function ProposalBuilder() {
           <ul style={{ margin: '6px 0 0 18px' }}>
             {serverConflicts.map((c, i) => (
               <li key={i}>
-                {c.conflict_type === 'aula_ocupada' ? 'Aula ocupada' : 'Docente ocupado'}: {c.course_code} Sec. {c.section_code},
+                {c.conflict_type === 'aula_ocupada' ? 'Aula ocupada'
+                  : c.conflict_type === 'mismo_ciclo' ? 'Choca con un curso del mismo ciclo'
+                  : 'Docente ocupado'}: {c.course_code} Sec. {c.section_code},
                 {' '}{c.day_of_week} {String(c.start_time).slice(0, 5)}–{String(c.end_time).slice(0, 5)}
                 {c.classroom_name && ` en ${c.classroom_name}`}
               </li>
             ))}
           </ul>
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            Si el aula está ocupada no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
+            Si el aula está ocupada o choca con un curso del mismo ciclo y sección, no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
           </div>
         </div>
       )}

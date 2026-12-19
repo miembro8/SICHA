@@ -25,8 +25,8 @@ export default function SuggestionGroupCard({ group, onResolved }) {
   async function resolve(status) {
     setBusy(true); setError(null)
     try {
-      await resolveSuggestionGroup(group.dedupe_hash, status, comment || null)
-      onResolved?.()
+      const r = await resolveSuggestionGroup(group.dedupe_hash, status, comment || null)
+      onResolved?.(r)
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -103,7 +103,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
       </div>
       {group.type === 'mover_horario' && (
         <div className="u-muted" style={{ fontSize: 12, marginTop: 6 }}>
-          Al aceptar, recuerda aplicar el cambio en «Mi propuesta» y enviarla.
+          Al aceptar, SICHA mueve el bloque en «Mi propuesta» (si no choca con otro curso del mismo ciclo). Luego revisa y envía tu horario.
         </div>
       )}
     </div>
