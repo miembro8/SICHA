@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getSectionChangeGroups, submitChangeRequest } from '../../../services/regular.service'
 import { DAY_NAMES } from '../../../shared/schedule/days'
 import Button from '../../../components/Button'
+import { prettyCourseName } from '../../../shared/courseName'
 
 const hhmm = t => String(t ?? '').slice(0, 5)
 const DAYS = DAY_NAMES.slice(0, 6)
@@ -69,8 +70,8 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
       <div className="chg-pop__title">
         <span className="chg-pop__dot" style={{ background: block.color }} />
         <div>
-          <strong>{block.courseCode}</strong> · Sección {block.sectionCode}
-          <div className="chg-pop__muted">{block.courseName}</div>
+          <div className="chg-pop__name">{prettyCourseName(block.courseName) || block.courseCode}</div>
+          <div className="chg-pop__muted">{block.courseCode} · Sección {block.sectionCode}</div>
         </div>
       </div>
       {onRemove && (

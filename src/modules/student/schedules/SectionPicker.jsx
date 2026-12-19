@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { prettyCourseName } from '../../../shared/courseName'
 
 export default function SectionPicker({ sections, pickedIds, onToggle, disabled }) {
   const [openCourses, setOpenCourses] = useState(() => new Set())
@@ -35,10 +36,10 @@ export default function SectionPicker({ sections, pickedIds, onToggle, disabled 
             <div className="picker__course" onClick={() => toggleCourse(course.course_id)}>
               <div>
                 <div className="picker__course-title">
-                  {course.course_code} — {course.course_name}
+                  {prettyCourseName(course.course_name)}
                 </div>
                 <div className="picker__course-code">
-                  Ciclo {course.cycle} · {course.sections.length} sección(es)
+                  {course.course_code} · {course.cycle ? `Ciclo ${course.cycle}` : 'Electivo'} · {course.sections.length} sección(es)
                 </div>
               </div>
               <span className="picker__chevron">{isOpen ? '▾' : '▸'}</span>

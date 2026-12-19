@@ -12,6 +12,7 @@ import { getCourseColor } from '../../../shared/schedule/colors'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import SectionPicker from './SectionPicker'
 import ChangePopover from './ChangePopover'
+import { prettyCourseName } from '../../../shared/courseName'
 import ConflictReport from '../../../components/schedule/ConflictReport'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
@@ -175,8 +176,10 @@ export default function SchedulePage({ periodId: propPeriodId }) {
               <div className="picked-list">
                 <div className="picked-list__title">Mis cursos elegidos ({pickedSections.length})</div>
                 {pickedSections.map(sec => (
-                  <span key={sec.section_id} className="picked-chip" style={{ borderLeftColor: sec.color }}>
-                    {sec.course_code} · {sec.section_code}
+                  <span key={sec.section_id} className="picked-chip" style={{ borderLeftColor: sec.color }}
+                    title={`${sec.course_name} (${sec.course_code} · ${sec.section_code})`}>
+                    <span className="picked-chip__name">{prettyCourseName(sec.course_name)}</span>
+                    <span className="picked-chip__code">{sec.course_code} · {sec.section_code}</span>
                     <button type="button" aria-label={`Quitar ${sec.course_code}`}
                       onClick={() => toggleSection(sec.section_id)}>×</button>
                   </span>

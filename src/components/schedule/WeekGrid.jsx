@@ -3,6 +3,7 @@ import { DAYS, HOURS } from '../../shared/schedule/constants'
 import { topFromTime, heightFromRange, getTodayName } from '../../shared/schedule/time'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import CourseBlock from './CourseBlock'
+import { prettyCourseName } from '../../shared/courseName'
 import './schedule-kit.css'
 
 export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
@@ -79,9 +80,9 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
                       {b.start.slice(0, 5)} – {b.end.slice(0, 5)}
                     </div>
                     <div className="week-mobile__info">
-                      <div className="week-mobile__code">{b.courseCode}</div>
+                      <div className="week-mobile__code">{prettyCourseName(b.courseName) || b.courseCode}</div>
                       <div className="week-mobile__meta">
-                        Sec. {b.sectionCode} · {b.category}
+                        {b.courseCode} · Sec. {b.sectionCode} · {b.category}
                         {b.classroom && ` · ${b.classroom}`}
                       </div>
                     </div>
