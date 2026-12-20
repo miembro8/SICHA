@@ -14,6 +14,7 @@ import WeekGrid from '../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import SlotEditor from './SlotEditor'
 import ReferencePanel from './ReferencePanel'
+import CourseTitle from '../../../components/CourseTitle'
 
 
 const STATUS_LABEL = {
@@ -421,7 +422,7 @@ export default function ProposalBuilder() {
                     <div key={i} className="slot-item">
                       <div className="slot-item__text">
                         <div className="slot-item__main">
-                          {sec?.course_code ?? '?'} · Sec. {sec?.section_code ?? '?'}
+                          <CourseTitle inline name={sec?.course_name} code={sec?.course_code ?? '?'} section={sec?.section_code ?? '?'} />
                         </div>
                         <div className="slot-item__meta">
                           {s.day_of_week} {s.start_time}–{s.end_time}
@@ -455,11 +456,8 @@ export default function ProposalBuilder() {
                 backgroundColor: sec.color
               }} />
               <div>
-                <div style={{ fontSize: 13, fontWeight: 500 }}>
-                  {sec.course_code} · Sec. {sec.section_code}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--c-text-muted)' }}>
-                  {sec.course_name}
+                <div style={{ fontSize: 13 }}>
+                  <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code} />
                 </div>
               </div>
             </div>

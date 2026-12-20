@@ -8,6 +8,7 @@ import { getActiveRegularPeriod, getMyChangeRequests, getMyDebtStatus } from '..
 import { getMySuggestionGroups, getTeacherPeriod, getMyOfferings } from '../../services/teacher.service'
 import { listUsers } from '../../services/admin.service'
 import './dashboard.css'
+import { prettyCourseName } from '../../shared/courseName'
 
 const safe = p => p.then(v => v, () => null)
 
@@ -34,7 +35,7 @@ async function loadStats(role, profile) {
     const top = groups?.length ? [...groups].sort((a, b) => b.demand_count - a.demand_count)[0] : null
     return [
       { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: groups ? `${groups.length} cambio(s) distintos` : '' },
-      { label: 'Cambio más pedido', value: top ? top.demand_count : '—', hint: top ? `${top.course_code} ${top.section_code}: ${top.proposed_day ?? 'otro'} ${top.proposed_start ?? ''}` : 'Sin pedidos' },
+      { label: 'Cambio más pedido', value: top ? top.demand_count : '—', hint: top ? `${prettyCourseName(top.course_name) || top.course_code} (${top.section_code}): ${top.from_day ? `${top.from_day} ${top.from_start} → ` : ''}${top.proposed_day ?? 'otro'} ${top.proposed_start ?? ''}` : 'Sin pedidos' },
       { label: 'Secciones a tu cargo', value: offerings ? offerings.reduce((a, o) => a + o.sections.length, 0) : '—', hint: period?.name ?? '' }
     ]
   }

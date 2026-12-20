@@ -13,6 +13,7 @@ import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
 import { getCourseColor } from '../../shared/schedule/colors'
 import './approvals.css'
+import CourseTitle from '../../components/CourseTitle'
 
 const STATUS_LABEL = {
   draft: 'Borrador (devuelto al docente)', approved: 'Enviado (final)', rejected: 'Rechazado'
@@ -123,12 +124,8 @@ export default function ProposalReview() {
               <div key={sec.section_id} className="review__section-row">
                 <span className="review__color-dot" style={{ backgroundColor: sec.color }} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 500 }}>
-                    {sec.course_code} · Sección {sec.section_code}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--c-text-muted)' }}>
-                    {sec.course_name} · {sec.slots.length} bloque(s)
-                  </div>
+                  <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code}
+                    extra={`${sec.slots.length} bloque(s)`} />
                 </div>
               </div>
             ))}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Button from '../../../components/Button'
+import { prettyCourseName } from '../../../shared/courseName'
 
 const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']
 const CATEGORIES = [
@@ -43,7 +44,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, disabled }) {
         <select value={sectionId} onChange={e => setSectionId(e.target.value)} disabled={disabled}>
           {sections.map(s => (
             <option key={s.section_id} value={s.section_id}>
-              {s.course_code} · Sec. {s.section_code}
+              {prettyCourseName(s.course_name) || s.course_code} ({s.course_code} · Sec. {s.section_code})
             </option>
           ))}
         </select>

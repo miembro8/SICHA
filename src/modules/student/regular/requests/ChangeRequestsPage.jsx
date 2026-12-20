@@ -129,7 +129,10 @@ export default function ChangeRequestsPage() {
                   </td>
                   <td>
                     {TYPE_LABEL[r.request_type] ?? r.request_type}
-                    {r.proposed_day && ` → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`}
+                    {r.proposed_day && (r.from_slot
+                      ? `: de ${DAY_NAMES[r.from_slot.day - 1]} ${String(r.from_slot.start).slice(0, 5)}–${String(r.from_slot.end).slice(0, 5)}`
+                        + ` a ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`
+                      : ` → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`)}
                     {r.details && ` → ${r.details}`}
                     {r.reviewer_comment && (
                       <div className="u-muted" style={{ fontSize: 12 }}>Docente: {r.reviewer_comment}</div>

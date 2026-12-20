@@ -7,6 +7,7 @@ import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import './teacher.css'
+import CourseTitle from '../../components/CourseTitle'
 
 export default function TeacherHome() {
   const { profile } = useAuth()
@@ -89,7 +90,7 @@ export default function TeacherHome() {
             <div key={o.offering_id} className="prop-card">
               <div className="prop-card__info">
                 <div className="prop-card__title">
-                  {o.course_code} — {o.course_name}
+                  <CourseTitle name={o.course_name} code={o.course_code} />
                 </div>
                 <div className="prop-card__meta">
                   {o.cycle ? `Ciclo ${o.cycle} · ` : ''}

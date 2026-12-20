@@ -4,6 +4,7 @@ import Card from '../../../components/Card'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
+import CourseTitle from '../../../components/CourseTitle'
 
 const STATUS = { pendiente: 'Pendiente', aceptada: 'Aceptada', rechazada: 'No aceptada' }
 
@@ -84,7 +85,7 @@ export default function SummerSuggestions({ period }) {
         <EmptyState icon="📬" title="Sin sugerencias por ahora" description="Cuando los alumnos envíen sugerencias, aparecerán aquí." />
       ) : Object.entries(byCourse).map(([code, c]) => (
         <div key={code} style={{ marginBottom: 16 }}>
-          <h4 style={{ margin: '0 0 8px' }}>{code} — {c.name}</h4>
+          <h4 style={{ margin: '0 0 8px' }}><CourseTitle name={c.name} code={code} /></h4>
           {c.items.map((g, i) => <Group key={i} g={g} period={period} onDone={load} />)}
         </div>
       ))}

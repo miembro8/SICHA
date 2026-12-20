@@ -12,6 +12,7 @@ import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import SurveyCourseCard from './SurveyCourseCard'
 import DemandPanel from '../shared/DemandPanel'
+import CourseTitle from '../../../../components/CourseTitle'
 
 
 /**
@@ -535,7 +536,7 @@ export default function Survey({ period, profile }) {
                   />
                   <div style={{ flex: 1 }}>
                     <div className="course-pick__title">
-                      {course.course_code} — {course.course_name}
+                      <CourseTitle inline name={course.course_name} code={course.course_code} />
                       {course.course_type === 'electivo' && (
                         <span className="course-tag is-elective" style={{ marginLeft: 8 }}>Electivo</span>
                       )}

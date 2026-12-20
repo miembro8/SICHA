@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { resolveSuggestionGroup } from '../../../services/teacher.service'
 import Button from '../../../components/Button'
+import CourseTitle from '../../../components/CourseTitle'
 
 const TYPE_LABEL = {
   mover_horario:   'Cambiar el día u hora',
@@ -11,7 +12,8 @@ const TYPE_LABEL = {
 
 function describe(g) {
   if (g.type === 'mover_horario' && g.proposed_day) {
-    return `Pasar la clase al ${g.proposed_day} de ${g.proposed_start} a ${g.proposed_end}`
+    const to = `${g.proposed_day} ${g.proposed_start}–${g.proposed_end}`
+    return g.from_day ? `Pasar de ${g.from_day} ${g.from_start}–${g.from_end} a ${to}` : `Pasar a ${to}`
   }
   return g.details || TYPE_LABEL[g.type] || g.type
 }
@@ -38,7 +40,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
       <div className="sug-group__head">
         <div>
           <div className="sug-group__course">
-            {group.course_code} — {group.course_name} · Sección {group.section_code}
+            <CourseTitle name={group.course_name} code={group.course_code} section={group.section_code} />
           </div>
           <div style={{ fontSize: 16, fontWeight: 600, margin: '6px 0' }}>
             {describe(group)}

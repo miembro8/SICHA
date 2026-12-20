@@ -1,3 +1,4 @@
+import { prettyCourseName } from '../../../../shared/courseName'
 export default function SurveyCourseCard({
   data,
   isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
@@ -18,9 +19,9 @@ export default function SurveyCourseCard({
       {/* Encabezado */}
       <div className="course-pick__head">
         <div>
-          <div className="course-pick__title">{course.course_code}</div>
+          <div className="course-pick__title">{prettyCourseName(course.course_name) || course.course_code}</div>
           <div className="course-pick__code">
-            {course.course_name} · Ciclo {course.cycle_in_plan}
+            {course.course_code} · Ciclo {course.cycle_in_plan}
           </div>
         </div>
         {canRemove && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../../../services/supabase'
 import { getDemand, getPlanCourseIds } from '../../../../services/summer.service'
+import { prettyCourseName } from '../../../../shared/courseName'
 
 /* schoolId: si se indica, solo se muestran los cursos del plan de esa escuela
    (EPIES o EPIEC). El conteo de un curso común a ambas es el total. */
@@ -96,8 +97,8 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
             return (
               <div key={r.course_id} className="demand-panel__row">
                 <div className="demand-panel__course">
-                  <strong>{r.code}</strong>
-                  <span title={r.name}>{r.name}</span>
+                  <strong title={r.name}>{prettyCourseName(r.name) || r.code}</strong>
+                  <span>{r.code}</span>
                 </div>
                 <div className="demand-panel__track">
                   <div className={`demand-panel__fill ${isLow ? 'is-low' : 'is-ok'}`} style={{ width: `${width}%` }} />

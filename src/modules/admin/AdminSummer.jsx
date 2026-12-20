@@ -9,6 +9,7 @@ import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import './admin.css'
+import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
 
@@ -37,7 +38,7 @@ function Row({ r, periodId, teachers, onDone }) {
 
   return (
     <tr>
-      <td><strong>{r.code}</strong><div className="admin__muted">{r.name}</div></td>
+      <td><strong>{prettyCourseName(r.name) || r.code}</strong><div className="admin__muted">{r.code}</div></td>
       <td style={{ textAlign: 'right', fontSize: 18, fontWeight: 700 }}>{r.interested_count}</td>
       <td>
         <input className="form-input" type="number" min="1" style={{ width: 70 }} value={min}

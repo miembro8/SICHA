@@ -98,3 +98,9 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Texto con degradado tipo Gemini */
 .ai-text { background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Nombre del curso destacado, código pequeño */
+.course-title { display: inline-flex; flex-direction: column; gap: 1px; min-width: 0; }
+.course-title__name { font-weight: 700; }
+.course-title__meta, .course-title.is-inline small { font-size: 12px; font-weight: 400; color: var(--c-text-muted); }
+.course-title.is-inline { display: inline; }

@@ -11,6 +11,7 @@ import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
 import { DAY_NAMES, dayName } from '../../../../shared/schedule/days'
 import { EnrollmentNotice } from '../official/OfficialEnrollment'
+import { prettyCourseName } from '../../../../shared/courseName'
 
 /* Etapas del verano después del sondeo:
    mode = 'suggest' (sugerencias) | 'confirm' (confirmación final)
@@ -182,7 +183,7 @@ export default function SummerPlan({ period, profile, mode }) {
             const s = sugs.find(x => x.course_id === c.course_id)
             const fallen = c.course_status === 'descartado'
             return (
-              <Card key={c.course_id} title={`${c.course_code} — ${c.course_name}`}>
+              <Card key={c.course_id} title={`${prettyCourseName(c.course_name) || c.course_code} · ${c.course_code}`}>
                 <div className="plan-course__meta">
                   {c.teacher_name ? `Docente: ${c.teacher_name}` : 'Docente por confirmar'}
                   {' · '}{c.interested} alumnos (mínimo {c.min_interested})
