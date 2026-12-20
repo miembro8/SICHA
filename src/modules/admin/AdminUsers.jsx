@@ -94,7 +94,7 @@ export default function AdminUsers() {
                 <tr key={u.id}>
                   <td>{u.full_name}<div className="admin__muted">{u.schools?.code ?? ''}</div></td>
                   <td>{u.email}</td>
-                  <td>{u.code ?? '—'}</td>
+                  <td data-label="Código">{u.code ?? '—'}</td>
                   <td>
                     {editing?.id === u.id ? (
                       <div style={{ display: 'grid', gap: 4 }}>
@@ -119,7 +119,7 @@ export default function AdminUsers() {
                       </div>
                     ) : (ROLE_LABEL[u.role] ?? u.role)}
                   </td>
-                  <td>{u.is_active ? 'Activo' : 'Desactivado'}</td>
+                  <td data-label="Estado">{u.is_active ? 'Activo' : 'Desactivado'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {editing?.id === u.id ? (
                       <>

@@ -78,7 +78,7 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
                     onClick={e => onBlockClick?.(b, e)}
                   >
                     <div className="week-mobile__time">
-                      {b.start.slice(0, 5)} – {b.end.slice(0, 5)}
+                      {b.start.slice(0, 5)}<br />{b.end.slice(0, 5)}
                     </div>
                     <div className="week-mobile__info">
                       <div className="week-mobile__code">{prettyCourseName(b.courseName) || b.courseCode}</div>

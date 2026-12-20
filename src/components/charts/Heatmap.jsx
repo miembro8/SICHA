@@ -24,9 +24,9 @@ export default function Heatmap({ groups }) {
 
   return (
     <div className="heatmap">
-      <div className="heatmap__grid" style={{ gridTemplateColumns: `64px repeat(${DAYS.length}, 1fr)` }}>
+      <div className="heatmap__grid" style={{ gridTemplateColumns: `var(--hm-hour, 64px) repeat(${DAYS.length}, minmax(0, 1fr))` }}>
         <div />
-        {DAYS.map(d => <div key={d} className="heatmap__day">{d}</div>)}
+        {DAYS.map(d => <div key={d} className="heatmap__day"><span className="heatmap__long">{d}</span><span className="heatmap__short">{d.slice(0, 3)}</span></div>)}
         {HOURS.map((h, i) => (
           <div key={h} className="heatmap__row" style={{ display: 'contents' }}>
             <div className="heatmap__hour">{String(h).padStart(2, '0')}:00</div>

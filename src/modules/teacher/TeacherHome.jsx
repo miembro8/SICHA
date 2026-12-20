@@ -54,7 +54,7 @@ export default function TeacherHome() {
           'teacher__tab' + (isActive ? ' is-active' : '')}>Historial</NavLink>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+      <div className="teacher__stats">
         <Card title="Mis cursos">
           <div style={{ fontSize: 32, fontWeight: 700, color: 'var(--c-primary)' }}>
             {offerings.length}

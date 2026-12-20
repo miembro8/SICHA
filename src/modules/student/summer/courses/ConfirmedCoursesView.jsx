@@ -48,10 +48,10 @@ export default function ConfirmedCoursesView({ period }) {
         <tbody>
           {rows.map(r => (
             <tr key={r.id}>
-              <td>{r.courses?.credits}</td>
+              <td data-label="Créditos">{r.courses?.credits}</td>
               <td className="u-muted">{r.courses?.code}</td>
               <td><strong>{prettyCourseName(r.courses?.name)}</strong></td>
-              <td style={{ textAlign: 'right' }}>{r.sections_count}</td>
+              <td data-label="Secciones" style={{ textAlign: 'right' }}>{r.sections_count}</td>
             </tr>
           ))}
         </tbody>

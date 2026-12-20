@@ -215,7 +215,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <div className="sched-page__grid-wrap">
         <h3 className="sched-page__title">Vista semanal</h3>
         <p className="u-muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          Elige tus cursos a la izquierda. Para pedir un cambio, haz clic en el bloque del curso.
+          Elige tus cursos en «Secciones disponibles». Para pedir un cambio, haz clic en el bloque del curso.
         </p>
         <WeekGrid
           sections={pickedSections}

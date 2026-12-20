@@ -138,7 +138,7 @@ export default function ChangeRequestsPage() {
                       <div className="u-muted" style={{ fontSize: 12 }}>Docente: {r.reviewer_comment}</div>
                     )}
                   </td>
-                  <td>{STATUS_LABEL[r.status] ?? r.status}</td>
+                  <td data-label="Estado">{STATUS_LABEL[r.status] ?? r.status}</td>
                   <td>
                     {r.status === 'pendiente' && (
                       <Button variant="ghost" size="sm" onClick={() => onWithdraw(r.id)}>Retirar</Button>

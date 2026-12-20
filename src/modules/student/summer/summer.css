@@ -34,7 +34,7 @@
 /* La demanda ocupa todo el ancho como gráfico principal */
 .summer__grid > .summer__demand-wide { grid-column: 1 / -1; order: -1; }
 .summer__grid--single { grid-template-columns: 1fr; }
-@media (max-width: 900px) { .summer__grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .summer__grid { grid-template-columns: minmax(0, 1fr); } }
 
 .summer__section-title { margin: 0 0 var(--sp-3); color: var(--c-primary); font-size: var(--fs-lg); }
 .summer__hint { color: var(--c-text-muted); font-size: var(--fs-sm); margin: 0 0 var(--sp-3); }
@@ -130,10 +130,6 @@
 .demand__tooltip strong { display: block; margin-bottom: 4px; }
 
 /* ---------- Tabla genérica ---------- */
-.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.tbl th, .tbl td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--c-border); }
-.tbl th { color: var(--c-primary); font-weight: 600; background: var(--c-surface-2); }
-.tbl tbody tr:hover { background: var(--c-primary-soft); }
 
 
 
@@ -391,13 +387,6 @@
   /* Tooltip: se sale de pantalla → lo ocultamos en móvil */
   .demand__tooltip { display: none; }
 
-  /* Tabla con scroll horizontal */
-  .tbl {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-  }
 
   /* Alerts */
   .alert { padding: var(--sp-2) var(--sp-3); font-size: 12px; }
@@ -422,7 +411,7 @@
 .plan { display: flex; flex-direction: column; gap: 16px; }
 .plan__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
 .plan__side { display: flex; flex-direction: column; gap: 12px; }
-@media (max-width: 900px) { .plan__grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .plan__grid { grid-template-columns: minmax(0, 1fr); } }
 .plan-course__meta { font-size: 13px; color: var(--c-text-muted); margin-bottom: 6px; }
 .plan-course__slots { margin: 0 0 8px 18px; font-size: 14px; }
 .plan-sug { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }

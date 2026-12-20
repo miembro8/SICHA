@@ -104,3 +104,17 @@ button { font-family: inherit; cursor: pointer; }
 .course-title__name { font-weight: 700; }
 .course-title__meta, .course-title.is-inline small { font-size: 12px; font-weight: 400; color: var(--c-text-muted); }
 .course-title.is-inline { display: inline; }
+
+/* Tablas: en celular cada fila se vuelve una tarjeta (sin scroll horizontal) */
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.tbl th, .tbl td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--c-border); }
+.tbl th { color: var(--c-primary); font-weight: 600; background: var(--c-surface-2); }
+.tbl tbody tr:hover { background: var(--c-primary-soft); }
+@media (max-width: 640px) {
+  .tbl, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
+  .tbl thead { display: none; }
+  .tbl tr { padding: 10px 12px; border-bottom: 1px solid var(--c-border); }
+  .tbl td { padding: 2px 0; border: 0; text-align: left !important; }
+  .tbl td:empty { display: none; }
+  .tbl td[data-label]::before { content: attr(data-label) ": "; color: var(--c-text-muted); font-size: 12px; }
+}

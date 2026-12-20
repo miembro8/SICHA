@@ -83,7 +83,7 @@ function PeriodRow({ p, onDone }) {
       <div className="admin__period-grid" style={{ marginTop: 10 }}>
         <div className="form-row">
           <label className="form-label">Cambiar etapa</label>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="admin__row">
             <select className="form-select" value={state} onChange={e => setState(e.target.value)} disabled={busy}>
               {(STATES[p.type] ?? STATES.regular).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
@@ -111,7 +111,7 @@ function PeriodRow({ p, onDone }) {
         {p.type === 'verano' && (
           <div className="form-row">
             <label className="form-label">Cierre del sondeo</label>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="admin__row">
               <input className="form-input" type="datetime-local" value={closes}
                 onChange={e => setCloses(e.target.value)} disabled={busy} />
               <Button size="sm" variant="ghost" disabled={busy}
@@ -122,7 +122,7 @@ function PeriodRow({ p, onDone }) {
         {p.type === 'verano' && (
           <div className="form-row">
             <label className="form-label">Cierre de sugerencias</label>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="admin__row">
               <input className="form-input" type="datetime-local" value={sugCloses}
                 onChange={e => setSugCloses(e.target.value)} disabled={busy} />
               <Button size="sm" variant="ghost" disabled={busy}
@@ -133,7 +133,7 @@ function PeriodRow({ p, onDone }) {
         {p.type === 'verano' && (
           <div className="form-row">
             <label className="form-label">Cierre de la confirmación final</label>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="admin__row">
               <input className="form-input" type="datetime-local" value={confCloses}
                 onChange={e => setConfCloses(e.target.value)} disabled={busy} />
               <Button size="sm" variant="ghost" disabled={busy}
@@ -145,11 +145,11 @@ function PeriodRow({ p, onDone }) {
         {p.type === 'verano' && (
           <div className="form-row">
             <label className="form-label">Matrícula oficial UNI: fecha y enlace</label>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="admin__row">
               <input className="form-input" type="datetime-local" value={enrollAt}
                 onChange={e => setEnrollAt(e.target.value)} disabled={busy} />
             </div>
-            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+            <div className="admin__row" style={{ marginTop: 6 }}>
               <input className="form-input" placeholder="https://matricula-alumno.uni.edu.pe/login" value={enrollUrl}
                 onChange={e => setEnrollUrl(e.target.value)} disabled={busy} />
               <Button size="sm" variant="ghost" disabled={busy}
@@ -162,7 +162,7 @@ function PeriodRow({ p, onDone }) {
         )}
         <div className="form-row">
           <label className="form-label">{p.type === 'verano' ? 'Publicar horario guía' : 'Publicar horario definitivo'}</label>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="admin__row">
             <input className="form-input" placeholder="Nota (opcional)" value={note}
               onChange={e => setNote(e.target.value)} disabled={busy} />
             {!confirmPublish ? (

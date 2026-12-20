@@ -1,6 +1,6 @@
 .sched-page {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: var(--sp-4);
   align-items: stretch;
 }
@@ -13,7 +13,8 @@
 .sched-page__side-inner .sched-page__report { flex: none; }
 .sched-page__side-inner .sched-page__picker { flex: 1; min-height: 0; overflow-y: auto; }
 @media (max-width: 900px) {
-  .sched-page { grid-template-columns: 1fr; }
+  .sched-page { grid-template-columns: minmax(0, 1fr); }
+  .sched-page > * { min-width: 0; }
   .sched-page__side { min-height: 0; }
   .sched-page__side-inner { position: static; }
   .sched-page__side-inner .sched-page__picker { max-height: 60vh; }
@@ -75,7 +76,7 @@
 
 /* ---------- Tarjetita para pedir cambio (tipo Google Calendar) ---------- */
 .chg-pop {
-  position: fixed; z-index: 60; width: 380px; max-width: calc(100vw - 24px);
+  position: fixed; z-index: 80; width: 380px; max-width: calc(100vw - 24px);
   box-sizing: border-box;
   background: var(--c-surface); border: 1px solid var(--c-border);
   border-radius: var(--r-lg); box-shadow: 0 12px 32px rgba(0,0,0,.18);
@@ -120,3 +121,13 @@
 .picked-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
 .picked-chip__code { font-weight: 400; color: var(--c-text-muted); font-size: 11px; }
 .chg-pop__warn { font-size: 12.5px; margin: 6px 0; padding: 8px 10px; }
+/* En celular la tarjeta sale como hoja inferior a todo el ancho */
+@media (max-width: 640px) {
+  .chg-pop {
+    left: 8px !important; right: 8px; top: auto !important; bottom: 8px;
+    width: auto; max-width: none; max-height: 85vh; overflow-y: auto;
+  }
+  .chg-pop__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .chg-pop__row > select { grid-column: 1 / -1; }
+  .chg-pop input, .chg-pop select, .chg-pop textarea { font-size: 16px; }
+}
