@@ -75,11 +75,15 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
   }, [anchor.x, anchor.y, loading, done])
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const unchanged = form.day === block.day && form.start === hhmm(block.start) && form.end === hhmm(block.end)
 
   async function send({ day, start, end, reason }) {
     setError(null)
     if (!reason.trim()) return setError('Cuéntanos por qué necesitas el cambio')
     if (start >= end) return setError('La hora de fin debe ser mayor que la de inicio')
+    if (day === block.day && start === hhmm(block.start) && end === hhmm(block.end)) {
+      return setError('Ese es el horario actual. Elige otro día u hora.')
+    }
     if (day === form.day && start === form.start && end === form.end && clashes.length > 0) {
       return setError('Ese horario choca con otro curso de tu ciclo; el docente no podría aceptarlo.')
     }
@@ -163,6 +167,9 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
             <input className="form-input" type="time" value={form.start} onChange={e => set('start', e.target.value)} aria-label="Desde" />
             <input className="form-input" type="time" value={form.end} onChange={e => set('end', e.target.value)} aria-label="Hasta" />
           </div>
+          {unchanged && (
+            <div className="chg-pop__muted">Cambia el día o las horas para pedir otro horario.</div>
+          )}
           {clashes.length > 0 && (
             <div className="alert alert--warning chg-pop__warn">
               Ese horario choca con {clashes.map(c => `${prettyCourseName(c.course_name) || c.course_code} · ${c.section_code} (${DAY_NAMES[c.day_of_week - 1]} ${hhmm(c.start_time)}–${hhmm(c.end_time)})`).join(', ')},
@@ -173,7 +180,7 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
             value={form.reason} onChange={e => set('reason', e.target.value)} />
           <div className="chg-pop__actions">
             <Button size="sm" variant="ghost" onClick={onClose}>Cancelar</Button>
-            <Button size="sm" variant="primary" disabled={sending || clashes.length > 0} onClick={() => send(form)}>
+            <Button size="sm" variant="primary" disabled={sending || unchanged || clashes.length > 0} onClick={() => send(form)}>
               {sending ? 'Enviando…' : 'Enviar pedido'}
             </Button>
           </div>
