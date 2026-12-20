@@ -26,7 +26,7 @@ export async function getMyChangeRequests(periodId) {
     .select(`
       id, request_type, proposed_day, proposed_start, proposed_end, details, reason,
       status, reviewer_comment, created_at,
-      sections (code, courses (code, name))
+      sections (code, teacher_name, courses (code, name))
     `)
     .eq('period_id', periodId)
     .order('created_at', { ascending: false })

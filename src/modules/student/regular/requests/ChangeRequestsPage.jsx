@@ -10,6 +10,7 @@ import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
 import '../regular.css'
+import { prettyCourseName } from '../../../../shared/courseName'
 
 const TYPES = [
   { value: 'mover_horario',   label: 'Cambiar el día u hora' },
@@ -120,7 +121,11 @@ export default function ChangeRequestsPage() {
               {mine.map(r => (
                 <tr key={r.id}>
                   <td>
-                    <strong>{r.sections?.courses?.code}</strong> · Sec. {r.sections?.code}
+                    <strong>{prettyCourseName(r.sections?.courses?.name) || r.sections?.courses?.code}</strong>
+                    <div className="u-muted" style={{ fontSize: 12 }}>
+                      {r.sections?.courses?.code} · Sec. {r.sections?.code}
+                      {r.sections?.teacher_name && ` · Docente: ${prettyCourseName(r.sections.teacher_name)}`}
+                    </div>
                   </td>
                   <td>
                     {TYPE_LABEL[r.request_type] ?? r.request_type}
