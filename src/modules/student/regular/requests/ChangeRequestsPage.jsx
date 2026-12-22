@@ -138,7 +138,13 @@ export default function ChangeRequestsPage() {
                       <div className="u-muted" style={{ fontSize: 12 }}>Docente: {r.reviewer_comment}</div>
                     )}
                   </td>
-                  <td data-label="Estado">{STATUS_LABEL[r.status] ?? r.status}</td>
+                  <td data-label="Estado">
+                    {r.status === 'aprobada' && r.request_type === 'mover_horario'
+                      ? (r.is_applied
+                          ? 'Aplicado'
+                          : <>Aceptado<div className="u-muted" style={{ fontSize: 12 }}>Se verá cuando el docente envíe su horario final</div></>)
+                      : (STATUS_LABEL[r.status] ?? r.status)}
+                  </td>
                   <td>
                     {r.status === 'pendiente' && (
                       <Button variant="ghost" size="sm" onClick={() => onWithdraw(r.id)}>Retirar</Button>

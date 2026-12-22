@@ -75,6 +75,11 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
   }, [anchor.x, anchor.y, loading, done])
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  // La clase mantiene su duración: al cambiar la hora de inicio, el fin se mueve solo
+  const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m }
+  const toHHMM = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`
+  const duration = toMin(hhmm(block.end)) - toMin(hhmm(block.start))
+  const setStart = v => setForm(f => ({ ...f, start: v, end: v ? toHHMM(Math.min(toMin(v) + duration, 23 * 60 + 59)) : f.end }))
   const unchanged = form.day === block.day && form.start === hhmm(block.start) && form.end === hhmm(block.end)
 
   async function send({ day, start, end, reason }) {
@@ -131,6 +136,9 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
                 <div>
                   <strong>{d} {hhmm(g.proposed_start)}–{hhmm(g.proposed_end)}</strong>
                   <div className="chg-pop__muted">{groupLine(g)}</div>
+                  {g.mine && g.my_status === 'aprobada' && (
+                    <div className="chg-pop__muted">Se verá aquí cuando el docente envíe su horario final.</div>
+                  )}
                 </div>
                 {!g.mine && canRequest && (
                   <Button size="sm" variant="ghost" disabled={sending}
@@ -164,9 +172,11 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
             <select className="form-select" value={form.day} onChange={e => set('day', e.target.value)} aria-label="Nuevo día">
               {DAYS.map(d => <option key={d}>{d}</option>)}
             </select>
-            <input className="form-input" type="time" value={form.start} onChange={e => set('start', e.target.value)} aria-label="Desde" />
-            <input className="form-input" type="time" value={form.end} onChange={e => set('end', e.target.value)} aria-label="Hasta" />
+            <input className="form-input" type="time" value={form.start} onChange={e => setStart(e.target.value)} aria-label="Desde" />
+            <input className="form-input" type="time" value={form.end} readOnly aria-label="Hasta"
+              title="La clase mantiene su duración" />
           </div>
+          <div className="chg-pop__muted">La clase dura {duration % 60 ? `${(duration / 60).toFixed(1)} h` : `${duration / 60} h`}; el fin se ajusta solo.</div>
           {unchanged && (
             <div className="chg-pop__muted">Cambia el día o las horas para pedir otro horario.</div>
           )}

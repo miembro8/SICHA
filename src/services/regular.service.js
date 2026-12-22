@@ -25,7 +25,7 @@ export async function getMyChangeRequests(periodId) {
     .from('change_requests')
     .select(`
       id, request_type, proposed_day, proposed_start, proposed_end, details, reason,
-      status, reviewer_comment, created_at, from_slot,
+      status, reviewer_comment, created_at, from_slot, is_applied,
       sections (code, teacher_name, courses (code, name))
     `)
     .eq('period_id', periodId)

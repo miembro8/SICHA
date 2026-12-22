@@ -12,6 +12,8 @@ import { getCourseColor } from '../../../shared/schedule/colors'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import SectionPicker from './SectionPicker'
 import ChangePopover from './ChangePopover'
+import { getMyChangeRequests } from '../../../services/regular.service'
+import { DAY_NAMES } from '../../../shared/schedule/days'
 import { prettyCourseName } from '../../../shared/courseName'
 import ConflictReport from '../../../components/schedule/ConflictReport'
 import Button from '../../../components/Button'
@@ -34,6 +36,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const [cycle, setCycle] = useState('')
   const [disp, setDisp] = useState(null)
   const [pop, setPop] = useState(null)
+  const [accepted, setAccepted] = useState([])   // pedidos aceptados que aún no se ven en el horario
 
   // Cargar secciones + horario guardado
   useEffect(() => {
@@ -47,6 +50,9 @@ export default function SchedulePage({ periodId: propPeriodId }) {
           getSavedSchedule(profile.id, periodId),
           getMyDispersion(periodId).catch(() => null)
         ])
+        getMyChangeRequests(periodId)
+          .then(rs => mounted && setAccepted(rs.filter(r => r.status === 'aprobada' && !r.is_applied)))
+          .catch(() => {})
         if (!mounted) return
         setDisp(dp)
         setSections(secs)
@@ -162,6 +168,13 @@ export default function SchedulePage({ periodId: propPeriodId }) {
         <strong>Horario de referencia.</strong> Es el horario del ciclo anterior y los docentes lo están revisando,
         así que puede cambiar. Arma tu horario tentativo: si un curso que guardaste cambia, te avisamos.
         ¿Algo no te cuadra? Haz clic en el curso en la vista semanal para pedir un cambio; tus pedidos quedan en <Link to="/regular/solicitudes">Mis pedidos</Link>.
+      </div>
+    )}
+    {accepted.length > 0 && (
+      <div className="alert alert--success" style={{ marginBottom: 12 }}>
+        <strong>{accepted.length === 1 ? 'Tienes 1 cambio aceptado' : `Tienes ${accepted.length} cambios aceptados`} que aún no se ve{accepted.length === 1 ? '' : 'n'} aquí:</strong>{' '}
+        {accepted.map(r => `${prettyCourseName(r.sections?.courses?.name) || r.sections?.courses?.code} · ${r.sections?.code} → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`).join('; ')}.
+        {' '}Se aplica{accepted.length === 1 ? '' : 'n'} cuando el docente envíe su horario final.
       </div>
     )}
     <div className="sched-page">
