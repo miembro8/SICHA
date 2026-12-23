@@ -181,12 +181,6 @@ export default function SchedulePage({ periodId: propPeriodId }) {
           : 'Ya no se reciben pedidos de cambio. Revisa tu horario: si algún curso cambió o se cruza, ajústalo y guárdalo. Después matricúlate en la página oficial de la UNI.'}
       </div>
     )}
-    {isFinal && (
-      <div style={{ marginBottom: 12 }}>
-        <EnrollmentNotice period={outlet.period}
-          note="Matricúlate en las secciones de tu horario guardado." />
-      </div>
-    )}
     {accepted.length > 0 && (
       <div className="alert alert--success" style={{ marginBottom: 12 }}>
         <strong>{accepted.length === 1 ? 'Tienes 1 cambio aceptado' : `Tienes ${accepted.length} cambios aceptados`} que aún no se ve{accepted.length === 1 ? '' : 'n'} aquí:</strong>{' '}
@@ -198,6 +192,12 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       {/* Columna izquierda: validación arriba y selector debajo, del alto de la vista semanal */}
       <div className="sched-page__side">
         <div className="sched-page__side-inner">
+          {isFinal && (
+            <div className="sched-page__enroll">
+              <EnrollmentNotice period={outlet.period}
+                note="Matricúlate en las secciones de tu horario guardado." />
+            </div>
+          )}
           <div className="sched-page__report">
             <ConflictReport analysis={analysis} saved={saved} />
           </div>
