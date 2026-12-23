@@ -144,6 +144,26 @@ function PeriodRow({ p, onDone }) {
           </div>
         )}
 
+        {p.type === 'verano' && (
+          <div className="form-row">
+            <label className="form-label">Adelantar cursos</label>
+            <div className="admin__row">
+              <span className={`admin__state ${p.allow_advance ? 'is-active' : ''}`}>
+                {p.allow_advance ? 'Habilitado' : 'Deshabilitado'}
+              </span>
+              <Button size="sm" variant="ghost" disabled={busy}
+                onClick={() => run(() => updatePeriod(p.id, { allow_advance: !p.allow_advance }))}>
+                {p.allow_advance ? 'Deshabilitar' : 'Habilitar'}
+              </Button>
+            </div>
+            <span className="admin__muted">
+              {p.allow_advance
+                ? 'En el sondeo, cada alumno ve cursos hasta un ciclo más que su ciclo relativo actual. Si lo deshabilitas, los cursos ya elegidos se conservan.'
+                : 'En el sondeo, cada alumno ve cursos solo hasta su ciclo relativo actual.'}
+            </span>
+          </div>
+        )}
+
         {(
           <div className="form-row">
             <label className="form-label">Matrícula oficial UNI: fecha y enlace</label>
