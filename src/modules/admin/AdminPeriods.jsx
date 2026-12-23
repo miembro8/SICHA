@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { listPeriods } from '../../services/periods.service'
 import {
-  createPeriod, activatePeriod, setPeriodState, publishSchedule, updatePeriod
+  createPeriod, activatePeriod, setPeriodState, publishSchedule, updatePeriod, getPublishReadiness
 } from '../../services/admin.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
@@ -46,6 +46,7 @@ function PeriodRow({ p, onDone }) {
   const [sugCloses, setSugCloses] = useState(toLocal(p.suggestions_close_at))
   const [confCloses, setConfCloses] = useState(toLocal(p.confirmation_closes_at))
   const [confirmPublish, setConfirmPublish] = useState(false)
+  const [readiness, setReadiness] = useState(null)
   const [enrollAt, setEnrollAt] = useState(toLocal(p.enrollment_opens_at))
   const [enrollUrl, setEnrollUrl] = useState(p.enrollment_url ?? '')
   const [note, setNote] = useState('')
@@ -166,16 +167,44 @@ function PeriodRow({ p, onDone }) {
             <input className="form-input" placeholder="Nota (opcional)" value={note}
               onChange={e => setNote(e.target.value)} disabled={busy} />
             {!confirmPublish ? (
-              <Button size="sm" variant="accent" disabled={busy} onClick={() => setConfirmPublish(true)}>Publicar</Button>
+              <Button size="sm" variant="accent" disabled={busy} onClick={() => {
+                setConfirmPublish(true); setReadiness(null)
+                getPublishReadiness(p.id).then(setReadiness).catch(() => setReadiness({ pending: [], unlinked: 0 }))
+              }}>Publicar</Button>
             ) : (
               <>
                 <Button size="sm" variant="accent" disabled={busy}
-                  onClick={() => { setConfirmPublish(false); run(() => publishSchedule(p.id, note || null)) }}>Sí, publicar</Button>
+                  onClick={() => { setConfirmPublish(false); run(() => publishSchedule(p.id, note || null)) }}>
+                  {readiness?.pending?.length ? 'Publicar igual' : 'Sí, publicar'}
+                </Button>
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmPublish(false)}>Cancelar</Button>
               </>
             )}
           </div>
-          {confirmPublish && <span className="admin__muted">¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>}
+          {confirmPublish && !readiness && <span className="admin__muted">Revisando qué docentes ya enviaron…</span>}
+          {confirmPublish && readiness && (
+            readiness.pending.length > 0 ? (
+              <div className="alert alert--warning" style={{ marginTop: 6 }}>
+                Faltan {readiness.pending.length} {readiness.pending.length === 1 ? 'docente' : 'docentes'} por enviar su horario final:
+                <ul style={{ margin: '4px 0 4px 18px' }}>
+                  {readiness.pending.map(t => (
+                    <li key={t.teacher_id}>
+                      {t.teacher_name} · {t.sections} {t.sections === 1 ? 'sección' : 'secciones'}
+                      {t.has_draft ? ' (tiene un borrador sin enviar)' : ' (no ha empezado)'}
+                    </li>
+                  ))}
+                </ul>
+                Si publicas ahora, sus cursos salen con el horario que tienen hoy. Se avisará a los alumnos.
+              </div>
+            ) : (
+              <span className="admin__muted">Todos los docentes vinculados ya enviaron su horario. ¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>
+            )
+          )}
+          {confirmPublish && readiness?.unlinked > 0 && (
+            <span className="admin__muted">
+              Además hay {readiness.unlinked} {readiness.unlinked === 1 ? 'sección' : 'secciones'} sin cuenta de docente vinculada; salen con el horario que tienen hoy.
+            </span>
+          )}
           <span className="admin__muted">Guarda una copia del horario y pasa el periodo a «Horario publicado».</span>
         </div>
       </div>
