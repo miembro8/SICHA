@@ -25,7 +25,9 @@ const STATUS_LABEL = {
   en_revision:  'En revisión',
   aprobada:     'Aprobada',
   rechazada:    'Rechazada',
-  en_conflicto: 'En conflicto con otra solicitud'
+  en_conflicto: 'En conflicto con otra solicitud',
+  reemplazada:  'Reemplazada: el docente eligió otro horario',
+  sin_respuesta: 'No se aplicó: el docente cerró su horario'
 }
 
 const OPEN_STATES = ['horarios_en_elaboracion', 'horario_publicado']

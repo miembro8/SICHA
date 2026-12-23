@@ -9,7 +9,8 @@ const hhmm = t => String(t ?? '').slice(0, 5)
 const DAYS = DAY_NAMES.slice(0, 6)
 
 const STATUS = { pendiente: 'pendiente', en_revision: 'en revisión', en_conflicto: 'en revisión',
-                 aprobada: 'aceptado', rechazada: 'no aceptado' }
+                 aprobada: 'aceptado', rechazada: 'no aceptado',
+                 reemplazada: 'reemplazado por otro horario', sin_respuesta: 'no se aplicó' }
 
 // «3 compañeros lo piden», «Lo pediste tú · aceptado», «Tú y 2 compañeros más · pendiente»
 function groupLine(g) {

@@ -3,7 +3,7 @@ import { useOutletContext, useSearchParams, useNavigate } from 'react-router-dom
 import {
   getProposalDetail, createDraft, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
-  shareSummerProposal, checkSummerProposal
+  shareSummerProposal, checkSummerProposal, getMySuggestionGroups
 } from '../../../services/teacher.service'
 import { useAuth } from '../../../hooks/useAuth'
 import Card from '../../../components/Card'
@@ -38,6 +38,7 @@ export default function ProposalBuilder() {
   const [serverConflicts, setServerConflicts] = useState([])
   const [summerChecks, setSummerChecks] = useState([])   // verano: reglas y avisos
   const [dirty, setDirty] = useState(false)              // hay cambios sin guardar
+  const [pendingReqs, setPendingReqs] = useState(0)      // regular: pedidos de alumnos sin responder
 
   const isSummer = period?.type === 'verano'
   const canShare = isSummer && ['cursos_en_evaluacion', 'sugerencias'].includes(period?.state)
@@ -63,6 +64,11 @@ export default function ProposalBuilder() {
         ])
         setClassrooms(rooms)
         setReferences(refs)
+        if (period.type !== 'verano') {
+          getMySuggestionGroups(period.id, profile.id)
+            .then(gs => setPendingReqs(gs.reduce((n, g) => n + (g.demand_count ?? 0), 0)))
+            .catch(() => {})
+        }
 
         if (proposalId) {
           const detail = await getProposalDetail(proposalId)
@@ -281,6 +287,12 @@ export default function ProposalBuilder() {
             ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
             : <>Aún no lo compartes con los alumnos.</>}
           {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar horario final.
+        </div>
+      )}
+      {!isSummer && isDraft && pendingReqs > 0 && (
+        <div className="alert alert--info">
+          Tienes {pendingReqs} {pendingReqs === 1 ? 'pedido de alumno sin responder' : 'pedidos de alumnos sin responder'} en «Solicitudes».
+          {' '}Si envías tu horario final ahora, esos pedidos se cierran y SICHA avisa a cada alumno cuál quedó como horario final.
         </div>
       )}
       {error && <div className="alert alert--error">{error}</div>}

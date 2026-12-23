@@ -41,6 +41,7 @@ export default function SuggestionsInbox() {
     <div className="alert alert--success" style={{ marginBottom: 12 }}>
       Listo: se movió {prettyCourseName(moved.course_name) || moved.course_code} · Sección {moved.section_code}
       {moved.from_day ? ` de ${moved.from_day} ${moved.from_start}–${moved.from_end}` : ''} a {moved.proposed_day} {moved.proposed_start}–{moved.proposed_end} en tu propuesta.
+      {moved.accepted_text ? ` Reemplazó al horario que habías aceptado (${moved.accepted_text}); se avisó a esos alumnos.` : ''}
       {' '}<Link to="/docente/horario">Revisa «Mi propuesta» y envía tu horario</Link>.
     </div>
   )

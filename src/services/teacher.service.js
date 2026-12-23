@@ -149,7 +149,10 @@ export async function getMySuggestionGroups(periodId, teacherId) {
     proposed_end:   hhmm(g.proposed_end),
     from_day:   g.from_slot?.day ? dayName(g.from_slot.day) : null,
     from_start: hhmm(g.from_slot?.start),
-    from_end:   hhmm(g.from_slot?.end)
+    from_end:   hhmm(g.from_slot?.end),
+    accepted_text: g.accepted_slot?.day
+      ? `${dayName(g.accepted_slot.day)} ${hhmm(g.accepted_slot.start)}–${hhmm(g.accepted_slot.end)}`
+      : null
   }))
 }
 

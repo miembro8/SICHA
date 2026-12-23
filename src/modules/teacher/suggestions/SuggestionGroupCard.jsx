@@ -23,6 +23,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
   const [showReasons, setShowReasons] = useState(false)
+  const [confirmReplace, setConfirmReplace] = useState(false)
 
   async function resolve(status) {
     setBusy(true); setError(null)
@@ -93,12 +94,30 @@ export default function SuggestionGroupCard({ group, onResolved }) {
         }}
       />
 
+      {group.accepted_text && (
+        <div className="alert alert--warning" style={{ fontSize: 13 }}>
+          Ya aceptaste {group.accepted_text} para esta clase. Si aceptas este, el bloque pasa a
+          {' '}{group.proposed_day} {group.proposed_start}–{group.proposed_end} y a los alumnos del pedido anterior
+          se les avisa que lo reemplazaste.
+        </div>
+      )}
+
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="sug-group__actions">
-        <Button variant="primary" disabled={busy} onClick={() => resolve('accepted')}>
-          {busy ? '…' : 'Aceptar este cambio'}
-        </Button>
+        {group.accepted_text && !confirmReplace ? (
+          <Button variant="primary" disabled={busy} onClick={() => setConfirmReplace(true)}>
+            Aceptar este cambio
+          </Button>
+        ) : group.accepted_text ? (
+          <Button variant="primary" disabled={busy} onClick={() => resolve('accepted')}>
+            {busy ? '…' : `Sí, cambiar ${group.accepted_text} por este`}
+          </Button>
+        ) : (
+          <Button variant="primary" disabled={busy} onClick={() => resolve('accepted')}>
+            {busy ? '…' : 'Aceptar este cambio'}
+          </Button>
+        )}
         <Button variant="ghost" disabled={busy} onClick={() => resolve('rejected')}>
           No aceptar
         </Button>
