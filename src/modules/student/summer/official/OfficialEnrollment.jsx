@@ -13,8 +13,8 @@ export function EnrollmentNotice({ period, note }) {
       <p style={{ marginTop: 0 }}>
         {opens
           ? (isOpen
-              ? <>La matrícula oficial ya está abierta desde el <strong>{opens.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.</>
-              : <>La matrícula oficial abre el <strong>{opens.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.</>)
+              ? <>La matrícula oficial ya está abierta desde el <strong>{opens.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong></>
+              : <>La matrícula oficial abre el <strong>{opens.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong></>)
           : <>La fecha de la matrícula oficial aún no se anuncia.</>}
         {' '}{note ?? 'Allí la UNI asigna tu sección real. Usa tu horario guía como referencia.'}
       </p>

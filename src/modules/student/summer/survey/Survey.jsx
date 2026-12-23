@@ -24,6 +24,9 @@ import { prettyCourseName } from '../../../../shared/courseName'
  */
 const EXPECTED_LAST_PERIOD_CODE = '2026-2'
 
+/** Máximo de créditos que se pueden aprobar en un ciclo (la base aplica el mismo límite). */
+const MAX_PERIOD_CREDITS = 28
+
 export default function Survey({ period, profile }) {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
@@ -91,13 +94,14 @@ export default function Survey({ period, profile }) {
           setAllCourses(courses)
 
           if (existing?.survey_courses?.length) {
+            const cycleOf = new Map(courses.map(c => [c.course_id, c.cycle_in_plan]))
             const mapped = existing.survey_courses.map(sc => ({
               course: {
                 course_id:     sc.courses.id,
                 course_code:   sc.courses.code,
                 course_name:   sc.courses.name,
                 credits:       sc.courses.credits,
-                cycle_in_plan: sc.courses.cycle
+                cycle_in_plan: cycleOf.get(sc.courses.id) ?? null
               },
               has_failed:   sc.has_failed,
               failed_count: sc.failed_count,
@@ -129,8 +133,8 @@ export default function Survey({ period, profile }) {
    * ----------------------------------------------------------- */
   function parseCredits() {
     const value = Number(credits)
-    if (credits === '' || !Number.isInteger(value) || value < 0 || value > 40) {
-      setError('Ingresa un número entero entre 0 y 40')
+    if (credits === '' || !Number.isInteger(value) || value < 0 || value > MAX_PERIOD_CREDITS) {
+      setError(`En un ciclo se pueden aprobar como máximo ${MAX_PERIOD_CREDITS} créditos. Ingresa un número entero entre 0 y ${MAX_PERIOD_CREDITS}.`)
       return null
     }
     return value
@@ -425,7 +429,7 @@ export default function Survey({ period, profile }) {
           {isOpen && period.survey_closes_at && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
-              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.
+              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
             </div>
           )}
             {!isOpen && (
@@ -448,7 +452,7 @@ export default function Survey({ period, profile }) {
                 id="expected-credits"
                 type="number"
                 min="0"
-                max="40"
+                max={MAX_PERIOD_CREDITS}
                 className="form-input"
                 value={credits}
                 onChange={e => setCredits(e.target.value)}
@@ -468,7 +472,7 @@ export default function Survey({ period, profile }) {
                 </span>
               )}
               <span className="u-muted" style={{ fontSize: 11 }}>
-                Cuenta solo los cursos del {EXPECTED_LAST_PERIOD_CODE} que crees que vas a aprobar.
+                Cuenta solo los cursos del {EXPECTED_LAST_PERIOD_CODE} que crees que vas a aprobar (máximo {MAX_PERIOD_CREDITS} créditos).
                 Con la suma calculamos tu ciclo relativo. Podrás corregirlo hasta que cierre el sondeo.
               </span>
             </div>
@@ -501,7 +505,7 @@ export default function Survey({ period, profile }) {
           {isOpen && period.survey_closes_at && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
-              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.
+              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
             </div>
           )}
           {!isOpen && (
@@ -520,7 +524,7 @@ export default function Survey({ period, profile }) {
                 id="expected-credits"
                 type="number"
                 min="0"
-                max="40"
+                max={MAX_PERIOD_CREDITS}
                 className="form-input"
                 value={credits}
                 onChange={e => { setCredits(e.target.value); setCreditsNotice(null) }}
@@ -536,7 +540,7 @@ export default function Survey({ period, profile }) {
               {historyIncludesCurrent
                 ? `Tu historial ya incluye ${EXPECTED_LAST_PERIOD_CODE}. No se requiere declarar más.`
                 : isOpen
-                  ? 'Puedes corregirlo hasta que cierre el sondeo.'
+                  ? `Máximo ${MAX_PERIOD_CREDITS}. Puedes corregirlo hasta que cierre el sondeo.`
                   : 'El sondeo no está abierto: ya no se puede cambiar.'}
             </span>
             {creditsNotice && <div className="alert alert--info" role="status">{creditsNotice}</div>}

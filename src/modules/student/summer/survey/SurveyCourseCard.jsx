@@ -21,7 +21,7 @@ export default function SurveyCourseCard({
         <div>
           <div className="course-pick__title">{prettyCourseName(course.course_name) || course.course_code}</div>
           <div className="course-pick__code">
-            {course.course_code} · Ciclo {course.cycle_in_plan}
+            {course.course_code}{course.cycle_in_plan != null && ` · Ciclo ${course.cycle_in_plan}`}
           </div>
         </div>
         {canRemove && (
@@ -53,7 +53,8 @@ export default function SurveyCourseCard({
                   onChange={e => onChangePrereq(pr.prerequisite_id, e.target.checked)}
                 />
                 <span>
-                  {pr.prerequisite_code} — {pr.prerequisite_name}
+                  {prettyCourseName(pr.prerequisite_name) || pr.prerequisite_code}{' '}
+                  <span className="u-muted" style={{ fontSize: 11 }}>{pr.prerequisite_code}</span>
                 </span>
                 {isAlsoSelected && (
                   <span className="prereq-status is-conflict">
