@@ -16,8 +16,9 @@ import CourseTitle from '../../../../components/CourseTitle'
 
 
 /**
- * Ciclo regular que debe estar en student_credit_totals.last_period_code
- * para que no se haga la pregunta de créditos.
+ * Ciclo regular en curso. Si student_records.last_period_code aún no lo incluye
+ * (faltan exámenes), se pregunta cuántos créditos espera aprobar el alumno en él
+ * y se suman a su historial.
  * Ajustar cuando cambie el ciclo en curso.
  */
 const EXPECTED_LAST_PERIOD_CODE = '2026-2'
@@ -385,15 +386,17 @@ export default function Survey({ period, profile }) {
             )}
 
             <div className="alert alert--info">
-              Para mostrarte los cursos que puedes llevar, primero necesitamos
-              saber cuántos créditos aprobaste en tu último ciclo.
+              El {EXPECTED_LAST_PERIOD_CODE} todavía no termina, así que tus créditos de este
+              ciclo aún no están registrados. Dinos cuántos esperas aprobar para mostrarte
+              los cursos que puedes llevar.
             </div>
 
             <div className="form-row">
-              <label className="form-label">
-                ¿Cuántos créditos aprobaste en tu último ciclo?
+              <label className="form-label" htmlFor="expected-credits">
+                ¿Cuántos créditos esperas aprobar en el {EXPECTED_LAST_PERIOD_CODE}?
               </label>
               <input
+                id="expected-credits"
                 type="number"
                 min="0"
                 max="40"
@@ -405,13 +408,19 @@ export default function Survey({ period, profile }) {
               />
               {creditsRecord?.total_credits_approved != null && (
                 <span className="u-muted" style={{ fontSize: 12 }}>
-                  Créditos acumulados hasta {creditsRecord.last_period_code ?? '—'}: {' '}
+                  Créditos aprobados hasta {creditsRecord.last_period_code ?? '—'}: {' '}
                   <strong>{creditsRecord.total_credits_approved}</strong>
+                  {credits !== '' && Number(credits) >= 0 && (
+                    <>
+                      {' '}+ {Number(credits)} del {EXPECTED_LAST_PERIOD_CODE} ={' '}
+                      <strong>{creditsRecord.total_credits_approved + Number(credits)}</strong>
+                    </>
+                  )}
                 </span>
               )}
               <span className="u-muted" style={{ fontSize: 11 }}>
-                Se sumará a tu historial para calcular tu ciclo relativo y
-                mostrarte solo los cursos que puedes llevar.
+                Cuenta solo los cursos del {EXPECTED_LAST_PERIOD_CODE} que crees que vas a aprobar.
+                Con la suma calculamos tu ciclo relativo.
               </span>
             </div>
 
@@ -455,7 +464,7 @@ export default function Survey({ period, profile }) {
           {/* Créditos confirmados (solo lectura) */}
           <div className="form-row">
             <label className="form-label">
-              ¿Cuántos créditos aprobaste en tu último ciclo?
+              Créditos que esperas aprobar en el {EXPECTED_LAST_PERIOD_CODE}
             </label>
             <input
               type="number"
