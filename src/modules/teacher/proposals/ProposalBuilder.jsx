@@ -55,6 +55,7 @@ export default function ProposalBuilder() {
   // Carga inicial
   useEffect(() => {
     if (!period?.id) return
+    setBusy(true)
     ;(async () => {
       try {
         const [rooms, refs] = await Promise.all([
@@ -70,6 +71,13 @@ export default function ProposalBuilder() {
             .catch(() => {})
         }
 
+        // «Mi propuesta» abre directo el horario: el borrador en curso, el horario ya enviado
+        // o uno nuevo copiado del último horario (la base decide cuál).
+        if (!proposalId) {
+          const id = await createDraft({ periodId: period.id })
+          nav(`/docente/horario?id=${id}`, { replace: true })
+          return
+        }
         if (proposalId) {
           const detail = await getProposalDetail(proposalId)
           setProposal(detail)
@@ -287,6 +295,12 @@ export default function ProposalBuilder() {
             ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
             : <>Aún no lo compartes con los alumnos.</>}
           {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar horario final.
+        </div>
+      )}
+      {proposal.status === 'approved' && (
+        <div className="alert alert--success">
+          Ya enviaste este horario como final{proposal.submitted_at ? ` el ${new Date(proposal.submitted_at).toLocaleString()}` : ''}.
+          {' '}Si necesitas cambiarlo, pide al administrador que te lo devuelva.
         </div>
       )}
       {!isSummer && isDraft && pendingReqs > 0 && (
