@@ -143,7 +143,7 @@ function PeriodRow({ p, onDone }) {
           </div>
         )}
 
-        {p.type === 'verano' && (
+        {(
           <div className="form-row">
             <label className="form-label">Matrícula oficial UNI: fecha y enlace</label>
             <div className="admin__row">
@@ -158,7 +158,9 @@ function PeriodRow({ p, onDone }) {
                   enrollment_opens_at: fromLocal(enrollAt), enrollment_url: enrollUrl.trim() || null
                 }))}>Guardar</Button>
             </div>
-            <span className="admin__muted">Los alumnos lo ven junto a su horario guía, con un botón a la página oficial.</span>
+            <span className="admin__muted">{p.type === 'verano'
+              ? 'Los alumnos lo ven junto a su horario guía, con un botón a la página oficial.'
+              : 'Los alumnos lo ven en «Tu horario final y matrícula» cuando publiques el horario, con un botón a la página oficial.'}</span>
           </div>
         )}
         <div className="form-row">

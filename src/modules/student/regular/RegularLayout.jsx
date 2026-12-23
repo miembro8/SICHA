@@ -5,10 +5,10 @@ import { getActiveRegularPeriod } from '../../../services/regular.service'
 import Spinner from '../../../components/Spinner'
 import './regular.css'
 
+// Helfer, 23 dic: dos pasos. La matrícula oficial es solo un enlace a la UNI, va en el paso 2.
 const STEPS = [
-  { key: 'elaboracion', label: 'Horario de referencia y cambios' },
-  { key: 'publicado',   label: 'Arma tu horario' },
-  { key: 'oficial',     label: 'Matrícula oficial' }
+  { key: 'elaboracion', label: 'Pide cambios' },
+  { key: 'publicado',   label: 'Tu horario final y matrícula' }
 ]
 
 // Estados del periodo en la base (academic_periods.state)
@@ -16,7 +16,7 @@ const STATE_TO_STEP = {
   configuracion:           -1,
   horarios_en_elaboracion:  0,
   horario_publicado:        1,
-  cerrado:                  2
+  cerrado:                  1
 }
 
 const STATE_TO_PATH = {

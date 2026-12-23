@@ -15,6 +15,7 @@ import ChangePopover from './ChangePopover'
 import { getMyChangeRequests } from '../../../services/regular.service'
 import { DAY_NAMES } from '../../../shared/schedule/days'
 import { prettyCourseName } from '../../../shared/courseName'
+import { EnrollmentNotice } from '../summer/official/OfficialEnrollment'
 import ConflictReport from '../../../components/schedule/ConflictReport'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
@@ -159,7 +160,9 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     )
   }
 
-  const canSave = picked.size > 0 && analysis.valid && !saving
+  const isClosed = state === 'cerrado'
+  const isFinal = state === 'horario_publicado' || isClosed
+  const canSave = picked.size > 0 && analysis.valid && !saving && !isClosed
 
   return (
     <>
@@ -168,6 +171,20 @@ export default function SchedulePage({ periodId: propPeriodId }) {
         <strong>Horario de referencia.</strong> Es el horario del ciclo anterior y los docentes lo están revisando,
         así que puede cambiar. Arma tu horario tentativo: si un curso que guardaste cambia, te avisamos.
         ¿Algo no te cuadra? Haz clic en el curso en la vista semanal para pedir un cambio; tus pedidos quedan en <Link to="/regular/solicitudes">Mis pedidos</Link>.
+      </div>
+    )}
+    {isFinal && (
+      <div className="alert alert--info" style={{ marginBottom: 12 }}>
+        <strong>Horario final publicado.</strong>{' '}
+        {isClosed
+          ? 'El ciclo ya está cerrado: tu horario guardado queda como referencia para la matrícula.'
+          : 'Ya no se reciben pedidos de cambio. Revisa tu horario: si algún curso cambió o se cruza, ajústalo y guárdalo. Después matricúlate en la página oficial de la UNI.'}
+      </div>
+    )}
+    {isFinal && (
+      <div style={{ marginBottom: 12 }}>
+        <EnrollmentNotice period={outlet.period}
+          note="Matricúlate en las secciones de tu horario guardado." />
       </div>
     )}
     {accepted.length > 0 && (
@@ -218,7 +235,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
               sections={visibleSections}
               pickedIds={picked}
               onToggle={toggleSection}
-              disabled={false}
+              disabled={isClosed}
             />
           </div>
         </div>
@@ -228,7 +245,9 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <div className="sched-page__grid-wrap">
         <h3 className="sched-page__title">Vista semanal</h3>
         <p className="u-muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          Elige tus cursos en «Secciones disponibles». Para pedir un cambio, haz clic en el bloque del curso.
+          {isReference
+            ? 'Elige tus cursos en «Secciones disponibles». Para pedir un cambio, haz clic en el bloque del curso.'
+            : isClosed ? 'Este es tu horario guardado.' : 'Elige tus cursos en «Secciones disponibles» y guarda tu horario.'}
         </p>
         <WeekGrid
           sections={pickedSections}
