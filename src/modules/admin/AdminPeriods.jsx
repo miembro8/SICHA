@@ -184,7 +184,7 @@ function PeriodRow({ p, onDone }) {
           {confirmPublish && !readiness && <span className="admin__muted">Revisando qué docentes ya enviaron…</span>}
           {confirmPublish && readiness && (
             readiness.pending.length > 0 ? (
-              <div className="alert alert--warning" style={{ marginTop: 6 }}>
+              <div className="alert alert--warning" style={{ marginTop: 6, display: 'block' }}>
                 Faltan {readiness.pending.length} {readiness.pending.length === 1 ? 'docente' : 'docentes'} por enviar su horario final:
                 <ul style={{ margin: '4px 0 4px 18px' }}>
                   {readiness.pending.map(t => (
@@ -194,7 +194,7 @@ function PeriodRow({ p, onDone }) {
                     </li>
                   ))}
                 </ul>
-                Si publicas ahora, sus cursos salen con el horario que tienen hoy. Se avisará a los alumnos.
+                <div>Si publicas ahora, sus cursos salen con el horario que tienen hoy. Se avisará a los alumnos.</div>
               </div>
             ) : (
               <span className="admin__muted">Todos los docentes vinculados ya enviaron su horario. ¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>
