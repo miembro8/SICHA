@@ -160,9 +160,9 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     )
   }
 
-  const isClosed = state === 'cerrado'
-  const isFinal = state === 'horario_publicado' || isClosed
-  const canSave = picked.size > 0 && analysis.valid && !saving && !isClosed
+  // Helfer, 23 dic: el horario es del alumno; puede editarlo y guardarlo siempre.
+  const isFinal = state === 'horario_publicado' || state === 'cerrado'
+  const canSave = picked.size > 0 && analysis.valid && !saving
 
   return (
     <>
@@ -176,9 +176,8 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     {isFinal && (
       <div className="alert alert--info" style={{ marginBottom: 12 }}>
         <strong>Horario final publicado.</strong>{' '}
-        {isClosed
-          ? 'El ciclo ya está cerrado: tu horario guardado queda como referencia para la matrícula.'
-          : 'Ya no se reciben pedidos de cambio. Revisa tu horario: si algún curso cambió o se cruza, ajústalo y guárdalo. Después matricúlate en la página oficial de la UNI.'}
+        Ya no se reciben pedidos de cambio. Revisa tu horario: si algún curso cambió o se cruza, ajústalo y guárdalo
+        (puedes cambiarlo cuando quieras). Después matricúlate en la página oficial de la UNI.
       </div>
     )}
     {accepted.length > 0 && (
@@ -235,7 +234,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
               sections={visibleSections}
               pickedIds={picked}
               onToggle={toggleSection}
-              disabled={isClosed}
+              disabled={false}
             />
           </div>
         </div>
@@ -247,7 +246,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
         <p className="u-muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
           {isReference
             ? 'Elige tus cursos en «Secciones disponibles». Para pedir un cambio, haz clic en el bloque del curso.'
-            : isClosed ? 'Este es tu horario guardado.' : 'Elige tus cursos en «Secciones disponibles» y guarda tu horario.'}
+            : 'Elige tus cursos en «Secciones disponibles» y guarda tu horario.'}
         </p>
         <WeekGrid
           sections={pickedSections}

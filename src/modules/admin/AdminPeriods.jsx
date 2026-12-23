@@ -23,11 +23,12 @@ const STATES = {
   regular: [
     ['configuracion',           'En configuración'],
     ['horarios_en_elaboracion', 'Horarios en elaboración'],
-    ['horario_publicado',       'Horario publicado'],
-    ['cerrado',                 'Cerrado']
+    ['horario_publicado',       'Horario publicado']
   ]
 }
-const STATE_LABEL = Object.fromEntries([...STATES.regular, ...STATES.verano, ['horarios_en_elaboracion', 'Horarios en elaboración']])
+// Helfer, 23 dic: en el regular no hay «Cerrado»; el alumno siempre puede editar su horario.
+// Solo se muestra si un periodo antiguo ya está en ese estado (p. ej. 2026-1).
+const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
 
 const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
@@ -86,7 +87,7 @@ function PeriodRow({ p, onDone }) {
           <label className="form-label">Cambiar etapa</label>
           <div className="admin__row">
             <select className="form-select" value={state} onChange={e => setState(e.target.value)} disabled={busy}>
-              {(STATES[p.type] ?? STATES.regular).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {[...(STATES[p.type] ?? STATES.regular), ...(p.type !== 'verano' && p.state === 'cerrado' ? [['cerrado', 'Cerrado']] : [])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <Button size="sm" variant="primary" disabled={busy || state === p.state}
               onClick={() => run(() => setPeriodState(p.id, state))}>Aplicar</Button>
