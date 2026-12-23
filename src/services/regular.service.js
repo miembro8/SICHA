@@ -71,3 +71,10 @@ export async function getSameCycleClashes({ sectionId, slotId, day, start, end }
   if (error) throw error
   return data ?? []
 }
+
+/* ¿El docente ya envió el horario final de esta sección? (entonces no recibe pedidos) */
+export async function isSectionFinal(sectionId) {
+  const { data, error } = await supabase.rpc('section_is_final', { p_section_id: sectionId })
+  if (error) return false
+  return !!data
+}

@@ -30,7 +30,7 @@ const STATUS_LABEL = {
   sin_respuesta: 'No se aplicó: el docente cerró su horario'
 }
 
-const OPEN_STATES = ['horarios_en_elaboracion', 'horario_publicado']
+const OPEN_STATES = ['horarios_en_elaboracion']
 
 export default function ChangeRequestsPage() {
   const { period } = useOutletContext()

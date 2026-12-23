@@ -243,7 +243,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
             key={`${pop.block.key}-${pop.anchor.x}-${pop.anchor.y}`}
             block={pop.block}
             anchor={pop.anchor}
-            canRequest={['horarios_en_elaboracion', 'horario_publicado'].includes(state)}
+            canRequest={state === 'horarios_en_elaboracion'}
             onClose={() => setPop(null)}
             onRemove={id => toggleSection(id)}
           />

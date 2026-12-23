@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getSectionChangeGroups, submitChangeRequest, getSameCycleClashes } from '../../../services/regular.service'
+import { getSectionChangeGroups, submitChangeRequest, getSameCycleClashes, isSectionFinal } from '../../../services/regular.service'
 import { DAY_NAMES } from '../../../shared/schedule/days'
 import Button from '../../../components/Button'
 import { prettyCourseName } from '../../../shared/courseName'
@@ -23,7 +23,7 @@ function groupLine(g) {
 }
 
 /* Tarjetita tipo Google Calendar para pedir un cambio sobre un bloque */
-export default function ChangePopover({ block, anchor, canRequest, onClose, onRemove }) {
+export default function ChangePopover({ block, anchor, canRequest: stageOpen, onClose, onRemove }) {
   const ref = useRef(null)
   const [pos, setPos] = useState({ top: anchor.y, left: anchor.x })
   const [groups, setGroups] = useState([])
@@ -33,6 +33,8 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
   const [error, setError] = useState(null)
   const [done, setDone] = useState(null)
   const [clashes, setClashes] = useState([])
+  const [final, setFinal] = useState(false)
+  const canRequest = stageOpen && !final
 
   async function load() {
     try { setGroups(await getSectionChangeGroups(block.sectionId)) }
@@ -40,6 +42,11 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
     finally { setLoading(false) }
   }
   useEffect(() => { load() }, [block.sectionId])
+  useEffect(() => {
+    let alive = true
+    if (stageOpen) isSectionFinal(block.sectionId).then(f => alive && setFinal(f))
+    return () => { alive = false }
+  }, [block.sectionId, stageOpen])
 
   // ¿El nuevo horario chocaría con otro curso del mismo ciclo y sección?
   useEffect(() => {
@@ -138,7 +145,11 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
                   <strong>{d} {hhmm(g.proposed_start)}–{hhmm(g.proposed_end)}</strong>
                   <div className="chg-pop__muted">{groupLine(g)}</div>
                   {g.mine && g.my_status === 'aprobada' && (
-                    <div className="chg-pop__muted">Se verá aquí cuando el docente envíe su horario final.</div>
+                    <div className="chg-pop__muted">
+                      {d === block.day && hhmm(g.proposed_start) === hhmm(block.start) && hhmm(g.proposed_end) === hhmm(block.end)
+                        ? 'Ya está en tu horario.'
+                        : 'Se verá aquí cuando el docente envíe su horario final.'}
+                    </div>
                   )}
                 </div>
                 {!g.mine && canRequest && (
@@ -155,7 +166,11 @@ export default function ChangePopover({ block, anchor, canRequest, onClose, onRe
       )}
 
       {!canRequest ? (
-        <div className="chg-pop__muted" style={{ marginTop: 8 }}>En esta etapa no se reciben pedidos de cambio.</div>
+        <div className="chg-pop__muted" style={{ marginTop: 8 }}>
+          {final
+            ? 'El docente ya envió el horario final de este curso, así que ya no se reciben pedidos.'
+            : 'En esta etapa no se reciben pedidos de cambio.'}
+        </div>
       ) : done ? (
         <div className="alert alert--success" style={{ marginTop: 8 }}>
           Pedido enviado. {done.supporters > 1
