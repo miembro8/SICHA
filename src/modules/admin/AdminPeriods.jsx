@@ -103,7 +103,7 @@ function PeriodRow({ p, onDone }) {
             if (!until || state === p.state || new Date(until) <= new Date()) return null
             return (
               <div className="alert alert--warning" style={{ marginTop: 6 }}>
-                Esta etapa cierra el {new Date(until).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}.
+                Esta etapa cierra el {new Date(until).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
                 Si aplicas el cambio ahora, termina antes de esa hora.
               </div>
             )

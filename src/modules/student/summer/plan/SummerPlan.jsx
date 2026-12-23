@@ -143,14 +143,14 @@ export default function SummerPlan({ period, profile, mode }) {
         <div className="alert alert--info">
           Este es el <strong>horario propuesto</strong> por los docentes para los cursos que elegiste.
           Si algo no te funciona (por ejemplo, choca con otro curso), envía una sugerencia: el docente decide.
-          {period.suggestions_close_at && <> Las sugerencias cierran el <strong>{fmt(period.suggestions_close_at)}</strong>.</>}
+          {period.suggestions_close_at && <> Las sugerencias cierran el <strong>{fmt(period.suggestions_close_at)}</strong></>}
         </div>
       )}
       {mode === 'confirm' && (
         <div className="alert alert--info">
           <strong>Confirmación final.</strong> Mira cómo quedó el horario después de las sugerencias y marca con qué cursos te quedas.
           No puedes agregar cursos nuevos. Si un curso queda por debajo del mínimo de alumnos, no se abrirá.
-          {period.confirmation_closes_at && <> Cierra el <strong>{fmt(period.confirmation_closes_at)}</strong>.</>}
+          {period.confirmation_closes_at && <> Cierra el <strong>{fmt(period.confirmation_closes_at)}</strong></>}
         </div>
       )}
       {(mode === 'result' || mode === 'guide') && (
@@ -239,7 +239,7 @@ export default function SummerPlan({ period, profile, mode }) {
 
           {mode === 'confirm' && (
             <Card title="Tu decisión">
-              {confirmedAt && <p className="u-muted" style={{ fontSize: 13 }}>Confirmaste el {fmt(confirmedAt)}. Puedes cambiarla hasta el cierre.</p>}
+              {confirmedAt && <p className="u-muted" style={{ fontSize: 13 }}>Confirmaste el {fmt(confirmedAt)} Puedes cambiarla hasta el cierre.</p>}
               <Button variant="primary" disabled={!confOpen || saving}
                 onClick={() => run(() => confirmSummerCourses(period.id, Object.keys(keep).filter(k => keep[k])),
                   'Decisión guardada')}>
