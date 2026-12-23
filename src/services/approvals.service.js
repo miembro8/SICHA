@@ -109,10 +109,6 @@ async function transition(proposalId, action, comment) {
   if (error) throw error
 }
 
-export async function rejectProposal(proposalId, comment) {
-  if (!comment || !comment.trim()) throw new Error('Debes indicar el motivo del rechazo')
-  return transition(proposalId, 'rechazar', comment)
-}
 
 export async function returnProposal(proposalId, comment) {
   if (!comment || !comment.trim()) throw new Error('Indica qué debe corregir el docente')
