@@ -54,8 +54,7 @@ export default function ApprovalsQueue() {
           <div className="queue__info">
             <div className="queue__title">{row.teacher_name}</div>
             <div className="queue__meta">
-              {row.department_name ?? '—'}
-              {row.school_name && ` · ${row.school_name}`}
+              {row.school_name ?? '—'}
             </div>
             <div className="queue__stats">
               <span><strong>{row.sections_count}</strong> secciones</span>

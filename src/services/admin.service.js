@@ -4,18 +4,17 @@ import { supabase } from './supabase'
 export async function listUsers() {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, code, role, is_active, school_id, department_id, created_at, schools (code)')
+    .select('id, email, full_name, code, role, is_active, school_id, created_at, schools (code)')
     .order('created_at', { ascending: false })
   if (error) throw error
   return data ?? []
 }
 
-export async function setUserRole(userId, role, schoolId = null, departmentId = null) {
+export async function setUserRole(userId, role, schoolId = null) {
   const { error } = await supabase.rpc('set_user_role', {
     p_user_id: userId,
     p_role: role,
-    p_school_id: schoolId,
-    p_department_id: departmentId
+    p_school_id: schoolId
   })
   if (error) throw error
 }
@@ -23,12 +22,6 @@ export async function setUserRole(userId, role, schoolId = null, departmentId = 
 export async function setUserActive(userId, active) {
   const { error } = await supabase.rpc('set_user_active', { p_user_id: userId, p_active: active })
   if (error) throw error
-}
-
-export async function listDepartments() {
-  const { data, error } = await supabase.from('departments').select('id, code, name').order('name')
-  if (error) throw error
-  return data ?? []
 }
 
 /* Nombres de docentes tal como aparecen en los horarios, para vincularlos a una cuenta */

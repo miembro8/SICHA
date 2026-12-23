@@ -15,7 +15,7 @@ export async function getMyQueue() {
     .select(`
       id,
       teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
-      departments (name), schools (name),
+      schools (name),
       proposal_slots (id, section_id)
     `)
     .in('id', ids)
@@ -29,7 +29,6 @@ export async function getMyQueue() {
       status: PROPOSAL_STATUS[r.status] ?? r.status,
       submitted_at: r.submitted_at,
       teacher_name: x.teacher?.full_name ?? '—',
-      department_name: x.departments?.name,
       school_name: x.schools?.name,
       sections_count: new Set((x.proposal_slots ?? []).map(s => s.section_id)).size,
       slots_count: (x.proposal_slots ?? []).length
@@ -45,7 +44,7 @@ export async function getProposalForReview(proposalId) {
       .select(`
         id, status, version, submitted_at, resolved_at,
         teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
-        departments (name), schools (name),
+        schools (name),
         proposal_slots (
           id, section_id, day_of_week, start_time, end_time, category, classroom_id,
           classrooms (id, name),
@@ -81,7 +80,6 @@ export async function getProposalForReview(proposalId) {
       version: p.version,
       submitted_at: p.submitted_at,
       teacher_name: p.teacher?.full_name ?? '—',
-      department_name: p.departments?.name,
       school_name: p.schools?.name
     },
     log: (logRes.data ?? []).map(l => ({

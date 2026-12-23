@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  listUsers, setUserRole, setUserActive, listDepartments, listTeacherNames, linkTeacherName
+  listUsers, setUserRole, setUserActive, listTeacherNames, linkTeacherName
 } from '../../services/admin.service'
 import { getSchools } from '../../services/schools.service'
 import { useAuth } from '../../hooks/useAuth'
@@ -20,18 +20,17 @@ export default function AdminUsers() {
   const { profile } = useAuth()
   const [users, setUsers] = useState([])
   const [schools, setSchools] = useState([])
-  const [depts, setDepts] = useState([])
   const [names, setNames] = useState([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
   const [msg, setMsg] = useState(null)
   const [q, setQ] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
-  const [editing, setEditing] = useState(null) // { id, role, schoolId, departmentId }
+  const [editing, setEditing] = useState(null) // { id, role, schoolId }
 
   async function load() {
-    const [u, s, d, n] = await Promise.all([listUsers(), getSchools(), listDepartments(), listTeacherNames()])
-    setUsers(u); setSchools(s); setDepts(d); setNames(n)
+    const [u, s, n] = await Promise.all([listUsers(), getSchools(), listTeacherNames()])
+    setUsers(u); setSchools(s); setNames(n)
   }
 
   useEffect(() => {
@@ -53,12 +52,12 @@ export default function AdminUsers() {
   }
 
   function startEdit(u) {
-    setEditing({ id: u.id, role: u.role, schoolId: u.school_id ?? '', departmentId: u.department_id ?? '' })
+    setEditing({ id: u.id, role: u.role, schoolId: u.school_id ?? '' })
   }
 
   async function saveEdit() {
     const e = editing
-    await run(() => setUserRole(e.id, e.role, e.schoolId || null, e.departmentId || null), 'Rol actualizado')
+    await run(() => setUserRole(e.id, e.role, e.schoolId || null), 'Rol actualizado')
     setEditing(null)
   }
 
@@ -71,7 +70,7 @@ export default function AdminUsers() {
       <Card title={`Usuarios (${users.length})`}>
         <p className="admin__muted">
           Todos se registran como estudiantes. Aquí les das su rol: estudiante, docente o
-          administrador. Al docente puedes ponerle su escuela y su departamento.
+          administrador. Al estudiante y al docente puedes ponerles su escuela.
         </p>
         <div className="admin__toolbar">
           <input className="form-input" placeholder="Buscar por nombre, correo o código"
@@ -107,13 +106,6 @@ export default function AdminUsers() {
                             onChange={e => setEditing({ ...editing, schoolId: e.target.value })}>
                             <option value="">Escuela…</option>
                             {schools.map(s => <option key={s.id} value={s.id}>{s.code}</option>)}
-                          </select>
-                        )}
-                        {editing.role === 'teacher' && (
-                          <select className="form-select" value={editing.departmentId}
-                            onChange={e => setEditing({ ...editing, departmentId: e.target.value })}>
-                            <option value="">Departamento…</option>
-                            {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                           </select>
                         )}
                       </div>
