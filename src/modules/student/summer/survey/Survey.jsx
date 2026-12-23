@@ -13,6 +13,7 @@ import Spinner from '../../../../components/Spinner'
 import SurveyCourseCard from './SurveyCourseCard'
 import DemandPanel from '../shared/DemandPanel'
 import CourseTitle from '../../../../components/CourseTitle'
+import { prettyCourseName } from '../../../../shared/courseName'
 
 
 /**
@@ -31,7 +32,10 @@ export default function Survey({ period, profile }) {
   // Estado del cuestionario de créditos
   const [creditsRecord, setCreditsRecord]       = useState(null)
   const [credits, setCredits]                   = useState('')
+  const [savedCredits, setSavedCredits]         = useState('')   // último valor guardado en la base
   const [creditsConfirmed, setCreditsConfirmed] = useState(false)
+  const [savingCredits, setSavingCredits]       = useState(false)
+  const [creditsNotice, setCreditsNotice]       = useState(null)
 
   // Estado del formulario de cursos
   const [allCourses, setAllCourses]                 = useState([])
@@ -43,6 +47,8 @@ export default function Survey({ period, profile }) {
 
   const isOpen = period.current_state === 'sondeo_abierto'
   const MAX = period.max_courses_per_student ?? 2
+  const historyIncludesCurrent = creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
+  const canEditCredits = isOpen && !historyIncludesCurrent
 
   /* -----------------------------------------------------------
    * Carga inicial
@@ -73,8 +79,10 @@ export default function Survey({ period, profile }) {
 
         if (hasSavedCredits) {
           setCredits(String(existing.credits_approved))
+          setSavedCredits(String(existing.credits_approved))
         } else if (lastMatchesCurrent) {
           setCredits('0')
+          setSavedCredits('0')
         }
 
         if (alreadyConfirmed) {
@@ -119,22 +127,63 @@ export default function Survey({ period, profile }) {
   /* -----------------------------------------------------------
    * Confirmar créditos
    * ----------------------------------------------------------- */
+  function parseCredits() {
+    const value = Number(credits)
+    if (credits === '' || !Number.isInteger(value) || value < 0 || value > 40) {
+      setError('Ingresa un número entero entre 0 y 40')
+      return null
+    }
+    return value
+  }
+
   async function handleConfirmCredits() {
     setError(null)
-    const value = Number(credits)
-    if (!credits || isNaN(value) || value < 0 || value > 40) {
-      setError('Ingresa un número entre 0 y 40')
-      return
-    }
+    const value = parseCredits()
+    if (value === null) return
 
     try {
       await saveSurveyCredits(period.id, value)
+      setSavedCredits(String(value))
       setCreditsConfirmed(true)
 
       const courses = await getCoursesForStudent({ periodId: period.id })
       setAllCourses(courses)
     } catch (e) {
       setError(e.message)
+    }
+  }
+
+  /* Corregir los créditos mientras el sondeo está abierto. Si un curso ya guardado
+   * deja de corresponder al alumno, la base rechaza el cambio y dice cuál quitar. */
+  async function handleUpdateCredits() {
+    setError(null)
+    setCreditsNotice(null)
+    const value = parseCredits()
+    if (value === null) return
+
+    setSavingCredits(true)
+    try {
+      await saveSurveyCredits(period.id, value)
+      setSavedCredits(String(value))
+
+      const courses = await getCoursesForStudent({ periodId: period.id })
+      const available = new Set(courses.map(c => c.course_id))
+      const dropped = selected.filter(s => !available.has(s.course.course_id))
+      setAllCourses(courses)
+      setCycleFilter('')
+      if (dropped.length > 0) {
+        setSelected(sel => sel.filter(s => available.has(s.course.course_id)))
+      }
+      setCreditsNotice(
+        'Créditos actualizados. La lista de cursos ya corresponde a tu nuevo total.' +
+        (dropped.length > 0
+          ? ` Se quitó de tu selección: ${dropped.map(s => prettyCourseName(s.course.course_name)).join(', ')}.`
+          : '')
+      )
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setSavingCredits(false)
     }
   }
 
@@ -350,7 +399,7 @@ export default function Survey({ period, profile }) {
 
       await submitSurvey({
         periodId: period.id,
-        credits: Number(credits),
+        credits: Number(savedCredits),
         courses: payload
       })
 
@@ -420,7 +469,7 @@ export default function Survey({ period, profile }) {
               )}
               <span className="u-muted" style={{ fontSize: 11 }}>
                 Cuenta solo los cursos del {EXPECTED_LAST_PERIOD_CODE} que crees que vas a aprobar.
-                Con la suma calculamos tu ciclo relativo.
+                Con la suma calculamos tu ciclo relativo. Podrás corregirlo hasta que cierre el sondeo.
               </span>
             </div>
 
@@ -461,23 +510,36 @@ export default function Survey({ period, profile }) {
             </div>
           )}
 
-          {/* Créditos confirmados (solo lectura) */}
+          {/* Créditos esperados: se pueden corregir mientras el sondeo esté abierto */}
           <div className="form-row">
-            <label className="form-label">
+            <label className="form-label" htmlFor="expected-credits">
               Créditos que esperas aprobar en el {EXPECTED_LAST_PERIOD_CODE}
             </label>
-            <input
-              type="number"
-              className="form-input"
-              value={credits}
-              disabled
-              readOnly
-            />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                id="expected-credits"
+                type="number"
+                min="0"
+                max="40"
+                className="form-input"
+                value={credits}
+                onChange={e => { setCredits(e.target.value); setCreditsNotice(null) }}
+                disabled={!canEditCredits || savingCredits}
+              />
+              {canEditCredits && credits !== savedCredits && (
+                <Button size="sm" variant="primary" disabled={savingCredits} onClick={handleUpdateCredits}>
+                  {savingCredits ? 'Guardando…' : 'Guardar créditos'}
+                </Button>
+              )}
+            </div>
             <span className="u-muted" style={{ fontSize: 12 }}>
-              {creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
+              {historyIncludesCurrent
                 ? `Tu historial ya incluye ${EXPECTED_LAST_PERIOD_CODE}. No se requiere declarar más.`
-                : 'Dato confirmado. Ya no es editable.'}
+                : isOpen
+                  ? 'Puedes corregirlo hasta que cierre el sondeo.'
+                  : 'El sondeo no está abierto: ya no se puede cambiar.'}
             </span>
+            {creditsNotice && <div className="alert alert--info" role="status">{creditsNotice}</div>}
           </div>
 
           {/* Filtro por ciclo */}
