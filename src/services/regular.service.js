@@ -25,8 +25,8 @@ export async function getMyChangeRequests(periodId) {
     .from('change_requests')
     .select(`
       id, request_type, proposed_day, proposed_start, proposed_end, details, reason,
-      status, reviewer_comment, created_at,
-      sections (code, courses (code, name))
+      status, reviewer_comment, created_at, from_slot, is_applied,
+      sections (code, teacher_name, courses (code, name))
     `)
     .eq('period_id', periodId)
     .order('created_at', { ascending: false })
@@ -34,9 +34,10 @@ export async function getMyChangeRequests(periodId) {
   return data ?? []
 }
 
-export async function submitChangeRequest({ sectionId, type, reason, day, start, end, classroomId, details }) {
+export async function submitChangeRequest({ sectionId, slotId, type, reason, day, start, end, classroomId, details }) {
   const { data, error } = await supabase.rpc('submit_change_request', {
     p_section_id:   sectionId,
+    p_slot_id:      slotId || null,
     p_request_type: type,
     p_reason:       reason,
     p_day:          day ? dayNumber(day) : null,
@@ -59,4 +60,21 @@ export async function getSectionChangeGroups(sectionId) {
   const { data, error } = await supabase.rpc('section_change_groups', { p_section_id: sectionId })
   if (error) throw error
   return data ?? []
+}
+
+/* Cursos del mismo ciclo y sección que chocarían con ese nuevo horario */
+export async function getSameCycleClashes({ sectionId, slotId, day, start, end }) {
+  const { data, error } = await supabase.rpc('same_cycle_clashes', {
+    p_section_id: sectionId, p_day: dayNumber(day), p_start: start, p_end: end,
+    p_proposal_id: null, p_ignore_slot: slotId || null
+  })
+  if (error) throw error
+  return data ?? []
+}
+
+/* ¿El docente ya envió el horario final de esta sección? (entonces no recibe pedidos) */
+export async function isSectionFinal(sectionId) {
+  const { data, error } = await supabase.rpc('section_is_final', { p_section_id: sectionId })
+  if (error) return false
+  return !!data
 }

@@ -22,3 +22,14 @@
 }
 .heatmap__scale { display: flex; align-items: center; gap: 10px; margin-top: var(--sp-3); font-size: var(--fs-sm); color: var(--c-text-muted); }
 .heatmap__bar { width: 140px; height: 10px; border-radius: 6px; background: linear-gradient(90deg, rgba(155,114,203,.15), rgba(155,114,203,.9)); }
+
+.heatmap__short { display: none; }
+@media (max-width: 640px) {
+  .heatmap__grid { min-width: 0; gap: 3px; --hm-hour: 40px; }
+  .heatmap__long { display: none; }
+  .heatmap__short { display: inline; }
+  .heatmap__day { font-size: 12px; }
+  .heatmap__hour { font-size: 10px; }
+  .heatmap__cell { height: 24px; font-size: 11px; }
+  .heatmap__bar { width: 80px; }
+}

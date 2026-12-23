@@ -9,6 +9,7 @@ import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import './admin.css'
+import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
 
@@ -37,21 +38,21 @@ function Row({ r, periodId, teachers, onDone }) {
 
   return (
     <tr>
-      <td><strong>{r.code}</strong><div className="admin__muted">{r.name}</div></td>
-      <td style={{ textAlign: 'right', fontSize: 18, fontWeight: 700 }}>{r.interested_count}</td>
-      <td>
-        <input className="form-input" type="number" min="1" style={{ width: 70 }} value={min}
+      <td><strong>{prettyCourseName(r.name) || r.code}</strong><div className="admin__muted">{r.code}</div></td>
+      <td data-label="Interesados" style={{ textAlign: 'right', fontSize: 18, fontWeight: 700 }}>{r.interested_count}</td>
+      <td data-label="Mínimo">
+        <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={min}
           onChange={e => setMin(Number(e.target.value))} disabled={busy} />
       </td>
-      <td>
-        <input className="form-input" type="number" min="1" style={{ width: 70 }} value={cap}
+      <td data-label="Tope/sección">
+        <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={cap}
           onChange={e => setCap(Number(e.target.value))} disabled={busy} />
       </td>
       <td>
         {r.demand_status === 'insuficiente' ? 'Falta demanda' : 'Mínimo alcanzado'}
         <div className="admin__muted">{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</div>
       </td>
-      <td style={{ whiteSpace: 'nowrap' }}>
+      <td className="admin__decision">
         <Button size="sm" variant="ghost" disabled={busy}
           onClick={() => save({ min_interested: min, section_capacity: cap })}>Guardar</Button>{' '}
         <input className="form-input" type="number" min="1" title="Secciones a abrir" style={{ width: 56 }}

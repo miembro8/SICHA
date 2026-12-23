@@ -8,6 +8,8 @@ import { getActiveRegularPeriod, getMyChangeRequests, getMyDebtStatus } from '..
 import { getMySuggestionGroups, getTeacherPeriod, getMyOfferings } from '../../services/teacher.service'
 import { listUsers } from '../../services/admin.service'
 import './dashboard.css'
+import { prettyCourseName } from '../../shared/courseName'
+import CourseTitle from '../../components/CourseTitle'
 
 const safe = p => p.then(v => v, () => null)
 
@@ -34,7 +36,7 @@ async function loadStats(role, profile) {
     const top = groups?.length ? [...groups].sort((a, b) => b.demand_count - a.demand_count)[0] : null
     return [
       { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: groups ? `${groups.length} cambio(s) distintos` : '' },
-      { label: 'Cambio más pedido', value: top ? top.demand_count : '—', hint: top ? `${top.course_code} ${top.section_code}: ${top.proposed_day ?? 'otro'} ${top.proposed_start ?? ''}` : 'Sin pedidos' },
+      { label: 'Cambio más pedido', value: top ? top.demand_count : '—', hint: top ? `${prettyCourseName(top.course_name) || top.course_code} (${top.section_code}): ${top.from_day ? `${top.from_day} ${top.from_start} → ` : ''}${top.proposed_day ?? 'otro'} ${top.proposed_start ?? ''}` : 'Sin pedidos' },
       { label: 'Secciones a tu cargo', value: offerings ? offerings.reduce((a, o) => a + o.sections.length, 0) : '—', hint: period?.name ?? '' }
     ]
   }
@@ -68,6 +70,42 @@ const LINKS = {
     { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Asigna docentes y administradores.' },
     { to: '/admin/periodos', icon: 'layers', title: 'Periodos', desc: 'Cambia etapas y publica horarios.' }
   ],
+}
+
+/* Docente: sus cursos del periodo activo */
+function TeacherCourses({ profile }) {
+  const [state, setState] = useState(null)
+  useEffect(() => {
+    if (!profile?.id) return
+    ;(async () => {
+      const period = await safe(getTeacherPeriod())
+      const offerings = period ? await safe(getMyOfferings(period.id, profile.id)) : null
+      setState({ period, offerings: offerings ?? [] })
+    })()
+  }, [profile?.id])
+  if (!state) return null
+  return (
+    <>
+      <h3 className="dash__section">Mis cursos{state.period ? ` · ${state.period.name}` : ''}</h3>
+      {state.offerings.length === 0 ? (
+        <p className="u-muted">
+          Aún no tienes cursos en este periodo. Entra a «Mi propuesta»: SICHA copia tus cursos y tu horario del ciclo
+          anterior. Si no aparecen, pide al administrador que vincule tu nombre.
+        </p>
+      ) : (
+        <div className="dash__courses">
+          {state.offerings.map(o => (
+            <div key={o.offering_id} className="dash__course">
+              <CourseTitle name={o.course_name} code={o.course_code} />
+              <span className="u-muted" style={{ fontSize: 13 }}>
+                {o.cycle ? `Ciclo ${o.cycle} · ` : ''}{o.sections.length} {o.sections.length === 1 ? 'sección' : 'secciones'}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )
 }
 
 export default function Dashboard() {
@@ -115,6 +153,8 @@ export default function Dashboard() {
           </Link>
         ))}
       </section>
+
+      {role === 'teacher' && <TeacherCourses profile={profile} />}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import Button from '../../../../components/Button'
 export const DEFAULT_ENROLLMENT_URL = 'https://matricula-alumno.uni.edu.pe/login'
 
 /* La matrícula oficial la hace la UNI. SICHA solo avisa cuándo abre y enlaza al portal. */
-export function EnrollmentNotice({ period }) {
+export function EnrollmentNotice({ period, note }) {
   const url = period?.enrollment_url || DEFAULT_ENROLLMENT_URL
   const opens = period?.enrollment_opens_at ? new Date(period.enrollment_opens_at) : null
   const isOpen = !opens || opens <= new Date()
@@ -16,7 +16,7 @@ export function EnrollmentNotice({ period }) {
               ? <>La matrícula oficial ya está abierta desde el <strong>{opens.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.</>
               : <>La matrícula oficial abre el <strong>{opens.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>.</>)
           : <>La fecha de la matrícula oficial aún no se anuncia.</>}
-        {' '}Allí la UNI asigna tu sección real. Usa tu horario guía como referencia.
+        {' '}{note ?? 'Allí la UNI asigna tu sección real. Usa tu horario guía como referencia.'}
       </p>
       <a href={url} target="_blank" rel="noreferrer">
         <Button variant="accent" style={{ width: '100%' }}>Ir a la página oficial de matrícula ↗</Button>

@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   getProposalForReview,
-  returnProposal,
-  rejectProposal
+  returnProposal
 } from '../../services/approvals.service'
 import ApprovalTimeline from './ApprovalTimeline'
 import ActionDialog from './ActionDialog'
@@ -13,6 +12,7 @@ import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
 import { getCourseColor } from '../../shared/schedule/colors'
 import './approvals.css'
+import CourseTitle from '../../components/CourseTitle'
 
 const STATUS_LABEL = {
   draft: 'Borrador (devuelto al docente)', approved: 'Enviado (final)', rejected: 'Rechazado'
@@ -63,17 +63,12 @@ export default function ProposalReview() {
     })
   }, [data])
 
-  // Solo el admin entra aquí. Puede devolver o rechazar un horario enviado.
+  // Solo el admin entra aquí. Puede devolver un horario enviado al docente.
   const canAct = data?.proposal?.status === 'approved'
 
   async function handleConfirm(comment) {
-    if (dialogMode === 'return') {
-      await returnProposal(id, comment)
-      setMsg('Horario devuelto al docente')
-    } else {
-      await rejectProposal(id, comment)
-      setMsg('Horario rechazado')
-    }
+    await returnProposal(id, comment)
+    setMsg('Horario devuelto al docente')
     await load()
   }
 
@@ -123,12 +118,8 @@ export default function ProposalReview() {
               <div key={sec.section_id} className="review__section-row">
                 <span className="review__color-dot" style={{ backgroundColor: sec.color }} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 500 }}>
-                    {sec.course_code} · Sección {sec.section_code}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--c-text-muted)' }}>
-                    {sec.course_name} · {sec.slots.length} bloque(s)
-                  </div>
+                  <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code}
+                    extra={`${sec.slots.length} bloque(s)`} />
                 </div>
               </div>
             ))}
@@ -153,9 +144,6 @@ export default function ProposalReview() {
                 <div className="review__action-buttons">
                   <Button variant="primary" onClick={() => setDialogMode('return')}>
                     Devolver al docente
-                  </Button>
-                  <Button variant="ghost" onClick={() => setDialogMode('reject')}>
-                    Rechazar
                   </Button>
                 </div>
               </div>

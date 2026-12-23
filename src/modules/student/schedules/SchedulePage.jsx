@@ -12,6 +12,10 @@ import { getCourseColor } from '../../../shared/schedule/colors'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import SectionPicker from './SectionPicker'
 import ChangePopover from './ChangePopover'
+import { getMyChangeRequests } from '../../../services/regular.service'
+import { DAY_NAMES } from '../../../shared/schedule/days'
+import { prettyCourseName } from '../../../shared/courseName'
+import { EnrollmentNotice } from '../summer/official/OfficialEnrollment'
 import ConflictReport from '../../../components/schedule/ConflictReport'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
@@ -33,6 +37,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
   const [cycle, setCycle] = useState('')
   const [disp, setDisp] = useState(null)
   const [pop, setPop] = useState(null)
+  const [accepted, setAccepted] = useState([])   // pedidos aceptados que aún no se ven en el horario
 
   // Cargar secciones + horario guardado
   useEffect(() => {
@@ -46,6 +51,9 @@ export default function SchedulePage({ periodId: propPeriodId }) {
           getSavedSchedule(profile.id, periodId),
           getMyDispersion(periodId).catch(() => null)
         ])
+        getMyChangeRequests(periodId)
+          .then(rs => mounted && setAccepted(rs.filter(r => r.status === 'aprobada' && !r.is_applied)))
+          .catch(() => {})
         if (!mounted) return
         setDisp(dp)
         setSections(secs)
@@ -152,6 +160,8 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     )
   }
 
+  // Helfer, 23 dic: el horario es del alumno; puede editarlo y guardarlo siempre.
+  const isFinal = state === 'horario_publicado' || state === 'cerrado'
   const canSave = picked.size > 0 && analysis.valid && !saving
 
   return (
@@ -163,10 +173,30 @@ export default function SchedulePage({ periodId: propPeriodId }) {
         ¿Algo no te cuadra? Haz clic en el curso en la vista semanal para pedir un cambio; tus pedidos quedan en <Link to="/regular/solicitudes">Mis pedidos</Link>.
       </div>
     )}
+    {isFinal && (
+      <div className="alert alert--info" style={{ marginBottom: 12 }}>
+        <strong>Horario final publicado.</strong>{' '}
+        Ya no se reciben pedidos de cambio. Revisa tu horario: si algún curso cambió o se cruza, ajústalo y guárdalo
+        (puedes cambiarlo cuando quieras). Después matricúlate en la página oficial de la UNI.
+      </div>
+    )}
+    {accepted.length > 0 && (
+      <div className="alert alert--success" style={{ marginBottom: 12 }}>
+        <strong>{accepted.length === 1 ? 'Tienes 1 cambio aceptado' : `Tienes ${accepted.length} cambios aceptados`} que aún no se ve{accepted.length === 1 ? '' : 'n'} aquí:</strong>{' '}
+        {accepted.map(r => `${prettyCourseName(r.sections?.courses?.name) || r.sections?.courses?.code} · ${r.sections?.code} → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`).join('; ')}.
+        {' '}Se aplica{accepted.length === 1 ? '' : 'n'} cuando el docente envíe su horario final.
+      </div>
+    )}
     <div className="sched-page">
       {/* Columna izquierda: validación arriba y selector debajo, del alto de la vista semanal */}
       <div className="sched-page__side">
         <div className="sched-page__side-inner">
+          {isFinal && (
+            <div className="sched-page__enroll">
+              <EnrollmentNotice period={outlet.period}
+                note="Matricúlate en las secciones de tu horario guardado." />
+            </div>
+          )}
           <div className="sched-page__report">
             <ConflictReport analysis={analysis} saved={saved} />
           </div>
@@ -175,8 +205,10 @@ export default function SchedulePage({ periodId: propPeriodId }) {
               <div className="picked-list">
                 <div className="picked-list__title">Mis cursos elegidos ({pickedSections.length})</div>
                 {pickedSections.map(sec => (
-                  <span key={sec.section_id} className="picked-chip" style={{ borderLeftColor: sec.color }}>
-                    {sec.course_code} · {sec.section_code}
+                  <span key={sec.section_id} className="picked-chip" style={{ borderLeftColor: sec.color }}
+                    title={`${sec.course_name} (${sec.course_code} · ${sec.section_code})`}>
+                    <span className="picked-chip__name">{prettyCourseName(sec.course_name)}</span>
+                    <span className="picked-chip__code">{sec.course_code} · {sec.section_code}</span>
                     <button type="button" aria-label={`Quitar ${sec.course_code}`}
                       onClick={() => toggleSection(sec.section_id)}>×</button>
                   </span>
@@ -212,7 +244,9 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <div className="sched-page__grid-wrap">
         <h3 className="sched-page__title">Vista semanal</h3>
         <p className="u-muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          Elige tus cursos a la izquierda. Para pedir un cambio, haz clic en el bloque del curso.
+          {isReference
+            ? 'Elige tus cursos en «Secciones disponibles». Para pedir un cambio, haz clic en el bloque del curso.'
+            : 'Elige tus cursos en «Secciones disponibles» y guarda tu horario.'}
         </p>
         <WeekGrid
           sections={pickedSections}
@@ -227,7 +261,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
             key={`${pop.block.key}-${pop.anchor.x}-${pop.anchor.y}`}
             block={pop.block}
             anchor={pop.anchor}
-            canRequest={['horarios_en_elaboracion', 'horario_publicado'].includes(state)}
+            canRequest={state === 'horarios_en_elaboracion'}
             onClose={() => setPop(null)}
             onRemove={id => toggleSection(id)}
           />

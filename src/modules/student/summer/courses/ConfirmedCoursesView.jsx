@@ -3,6 +3,7 @@ import { getConfirmedCourses } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
+import { prettyCourseName } from '../../../../shared/courseName'
 
 export default function ConfirmedCoursesView({ period }) {
   const [rows, setRows] = useState([])
@@ -47,10 +48,10 @@ export default function ConfirmedCoursesView({ period }) {
         <tbody>
           {rows.map(r => (
             <tr key={r.id}>
-              <td>{r.courses?.credits}</td>
-              <td><strong>{r.courses?.code}</strong></td>
-              <td>{r.courses?.name}</td>
-              <td style={{ textAlign: 'right' }}>{r.sections_count}</td>
+              <td data-label="Créditos">{r.courses?.credits}</td>
+              <td className="u-muted">{r.courses?.code}</td>
+              <td><strong>{prettyCourseName(r.courses?.name)}</strong></td>
+              <td data-label="Secciones" style={{ textAlign: 'right' }}>{r.sections_count}</td>
             </tr>
           ))}
         </tbody>

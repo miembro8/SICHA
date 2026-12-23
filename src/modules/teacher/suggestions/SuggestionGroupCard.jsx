@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { resolveSuggestionGroup } from '../../../services/teacher.service'
 import Button from '../../../components/Button'
+import CourseTitle from '../../../components/CourseTitle'
 
 const TYPE_LABEL = {
   mover_horario:   'Cambiar el día u hora',
@@ -11,7 +12,8 @@ const TYPE_LABEL = {
 
 function describe(g) {
   if (g.type === 'mover_horario' && g.proposed_day) {
-    return `Pasar la clase al ${g.proposed_day} de ${g.proposed_start} a ${g.proposed_end}`
+    const to = `${g.proposed_day} ${g.proposed_start}–${g.proposed_end}`
+    return g.from_day ? `Pasar de ${g.from_day} ${g.from_start}–${g.from_end} a ${to}` : `Pasar a ${to}`
   }
   return g.details || TYPE_LABEL[g.type] || g.type
 }
@@ -21,12 +23,13 @@ export default function SuggestionGroupCard({ group, onResolved }) {
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
   const [showReasons, setShowReasons] = useState(false)
+  const [confirmReplace, setConfirmReplace] = useState(false)
 
   async function resolve(status) {
     setBusy(true); setError(null)
     try {
-      await resolveSuggestionGroup(group.dedupe_hash, status, comment || null)
-      onResolved?.()
+      const r = await resolveSuggestionGroup(group.dedupe_hash, status, comment || null)
+      onResolved?.(r)
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -38,7 +41,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
       <div className="sug-group__head">
         <div>
           <div className="sug-group__course">
-            {group.course_code} — {group.course_name} · Sección {group.section_code}
+            <CourseTitle name={group.course_name} code={group.course_code} section={group.section_code} />
           </div>
           <div style={{ fontSize: 16, fontWeight: 600, margin: '6px 0' }}>
             {describe(group)}
@@ -91,19 +94,37 @@ export default function SuggestionGroupCard({ group, onResolved }) {
         }}
       />
 
+      {group.accepted_text && (
+        <div className="alert alert--warning" style={{ fontSize: 13 }}>
+          Ya aceptaste {group.accepted_text} para esta clase. Si aceptas este, el bloque pasa a
+          {' '}{group.proposed_day} {group.proposed_start}–{group.proposed_end} y a los alumnos del pedido anterior
+          se les avisa que lo reemplazaste.
+        </div>
+      )}
+
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="sug-group__actions">
-        <Button variant="primary" disabled={busy} onClick={() => resolve('accepted')}>
-          {busy ? '…' : 'Aceptar este cambio'}
-        </Button>
+        {group.accepted_text && !confirmReplace ? (
+          <Button variant="primary" disabled={busy} onClick={() => setConfirmReplace(true)}>
+            Aceptar este cambio
+          </Button>
+        ) : group.accepted_text ? (
+          <Button variant="primary" disabled={busy} onClick={() => resolve('accepted')}>
+            {busy ? '…' : `Sí, cambiar ${group.accepted_text} por este`}
+          </Button>
+        ) : (
+          <Button variant="primary" disabled={busy} onClick={() => resolve('accepted')}>
+            {busy ? '…' : 'Aceptar este cambio'}
+          </Button>
+        )}
         <Button variant="ghost" disabled={busy} onClick={() => resolve('rejected')}>
           No aceptar
         </Button>
       </div>
       {group.type === 'mover_horario' && (
         <div className="u-muted" style={{ fontSize: 12, marginTop: 6 }}>
-          Al aceptar, recuerda aplicar el cambio en «Mi propuesta» y enviarla.
+          Al aceptar, SICHA mueve el bloque en «Mi propuesta» (si no choca con otro curso del mismo ciclo). Luego revisa y envía tu horario.
         </div>
       )}
     </div>

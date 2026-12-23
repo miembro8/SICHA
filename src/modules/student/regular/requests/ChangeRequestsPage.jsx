@@ -10,6 +10,7 @@ import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
 import '../regular.css'
+import { prettyCourseName } from '../../../../shared/courseName'
 
 const TYPES = [
   { value: 'mover_horario',   label: 'Cambiar el día u hora' },
@@ -24,10 +25,12 @@ const STATUS_LABEL = {
   en_revision:  'En revisión',
   aprobada:     'Aprobada',
   rechazada:    'Rechazada',
-  en_conflicto: 'En conflicto con otra solicitud'
+  en_conflicto: 'En conflicto con otra solicitud',
+  reemplazada:  'Reemplazada: el docente eligió otro horario',
+  sin_respuesta: 'No se aplicó: el docente cerró su horario'
 }
 
-const OPEN_STATES = ['horarios_en_elaboracion', 'horario_publicado']
+const OPEN_STATES = ['horarios_en_elaboracion']
 
 export default function ChangeRequestsPage() {
   const { period } = useOutletContext()
@@ -120,17 +123,30 @@ export default function ChangeRequestsPage() {
               {mine.map(r => (
                 <tr key={r.id}>
                   <td>
-                    <strong>{r.sections?.courses?.code}</strong> · Sec. {r.sections?.code}
+                    <strong>{prettyCourseName(r.sections?.courses?.name) || r.sections?.courses?.code}</strong>
+                    <div className="u-muted" style={{ fontSize: 12 }}>
+                      {r.sections?.courses?.code} · Sec. {r.sections?.code}
+                      {r.sections?.teacher_name && ` · Docente: ${prettyCourseName(r.sections.teacher_name)}`}
+                    </div>
                   </td>
                   <td>
                     {TYPE_LABEL[r.request_type] ?? r.request_type}
-                    {r.proposed_day && ` → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`}
+                    {r.proposed_day && (r.from_slot
+                      ? `: de ${DAY_NAMES[r.from_slot.day - 1]} ${String(r.from_slot.start).slice(0, 5)}–${String(r.from_slot.end).slice(0, 5)}`
+                        + ` a ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`
+                      : ` → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`)}
                     {r.details && ` → ${r.details}`}
                     {r.reviewer_comment && (
                       <div className="u-muted" style={{ fontSize: 12 }}>Docente: {r.reviewer_comment}</div>
                     )}
                   </td>
-                  <td>{STATUS_LABEL[r.status] ?? r.status}</td>
+                  <td data-label="Estado">
+                    {r.status === 'aprobada' && r.request_type === 'mover_horario'
+                      ? (r.is_applied
+                          ? 'Aplicado'
+                          : <>Aceptado<div className="u-muted" style={{ fontSize: 12 }}>Se verá cuando el docente envíe su horario final</div></>)
+                      : (STATUS_LABEL[r.status] ?? r.status)}
+                  </td>
                   <td>
                     {r.status === 'pendiente' && (
                       <Button variant="ghost" size="sm" onClick={() => onWithdraw(r.id)}>Retirar</Button>

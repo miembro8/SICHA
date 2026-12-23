@@ -8,6 +8,7 @@ import EmptyState from '../../../components/EmptyState'
 import ExamFilters from './ExamFilters'
 import ExamViewer from './ExamViewer'
 import './exams.css'
+import CourseTitle from '../../../components/CourseTitle'
 
 export default function ExamsPage() {
   const [periods, setPeriods] = useState([])
@@ -121,7 +122,7 @@ export default function ExamsPage() {
                   <tr>
                     <td><strong>{r.period_code}</strong></td>
                     <td>
-                      {r.course_code} — {r.course_name}
+                      <CourseTitle name={r.course_name} code={r.course_code} />
                     </td>
                     <td>{r.exam_type_label}</td>
                     <td style={{ textAlign: 'right' }}>

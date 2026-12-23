@@ -169,8 +169,17 @@
 }
 
 .teacher__overview { display: grid; grid-template-columns: minmax(280px, 1fr) 2fr; gap: var(--sp-5); margin-bottom: var(--sp-5); }
-@media (max-width: 1000px) { .teacher__overview { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .teacher__overview { grid-template-columns: minmax(0, 1fr); } }
 .teacher__top { display: flex; gap: var(--sp-5); align-items: center; }
 .teacher__top-count { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -2px;
   background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; display: flex; flex-direction: column; }
 .teacher__top-count span { font-size: var(--fs-sm); letter-spacing: 0; font-weight: 600; -webkit-text-fill-color: var(--c-text-muted); }
+
+.teacher__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 640px) {
+  .teacher__stats { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .teacher__tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .teacher__tab { text-align: center; }
+  .teacher__top { gap: var(--sp-3); }
+  .teacher__top-count { font-size: 44px; }
+}

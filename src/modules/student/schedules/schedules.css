@@ -1,6 +1,6 @@
 .sched-page {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: var(--sp-4);
   align-items: stretch;
 }
@@ -11,9 +11,11 @@
   display: flex; flex-direction: column; gap: var(--sp-4);
 }
 .sched-page__side-inner .sched-page__report { flex: none; }
+.sched-page__side-inner .sched-page__enroll { flex: none; }
 .sched-page__side-inner .sched-page__picker { flex: 1; min-height: 0; overflow-y: auto; }
 @media (max-width: 900px) {
-  .sched-page { grid-template-columns: 1fr; }
+  .sched-page { grid-template-columns: minmax(0, 1fr); }
+  .sched-page > * { min-width: 0; }
   .sched-page__side { min-height: 0; }
   .sched-page__side-inner { position: static; }
   .sched-page__side-inner .sched-page__picker { max-height: 60vh; }
@@ -75,7 +77,8 @@
 
 /* ---------- Tarjetita para pedir cambio (tipo Google Calendar) ---------- */
 .chg-pop {
-  position: fixed; z-index: 60; width: 340px; max-width: calc(100vw - 24px);
+  position: fixed; z-index: 80; width: 380px; max-width: calc(100vw - 24px);
+  box-sizing: border-box;
   background: var(--c-surface); border: 1px solid var(--c-border);
   border-radius: var(--r-lg); box-shadow: 0 12px 32px rgba(0,0,0,.18);
   padding: var(--sp-4); display: grid; gap: var(--sp-2); font-size: var(--fs-sm);
@@ -84,7 +87,8 @@
   position: absolute; top: 6px; right: 8px; border: 0; background: none;
   font-size: 20px; line-height: 1; cursor: pointer; color: var(--c-text-muted);
 }
-.chg-pop__title { display: flex; gap: var(--sp-2); align-items: flex-start; padding-right: 20px; }
+.chg-pop__title { display: flex; gap: var(--sp-2); align-items: flex-start; padding-right: 24px; min-width: 0; }
+.chg-pop__title > div { min-width: 0; }
 .chg-pop__dot { width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; flex: none; }
 .chg-pop__muted { color: var(--c-text-muted); font-size: 12px; }
 .chg-pop__now { font-size: 13px; }
@@ -95,7 +99,11 @@
   padding: 6px 8px; border: 1px solid var(--c-border); border-radius: var(--r-md);
 }
 .chg-pop__form { display: grid; gap: 6px; }
-.chg-pop__row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+.chg-pop *, .chg-pop *::before, .chg-pop *::after { box-sizing: border-box; }
+.chg-pop__row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.chg-pop .form-select, .chg-pop .form-input { width: 100%; min-width: 0; max-width: 100%; }
+.chg-pop textarea.form-input { resize: vertical; }
+.chg-pop__name { font-size: 15px; font-weight: 700; line-height: 1.25; }
 .chg-pop__actions { display: flex; justify-content: flex-end; gap: 6px; }
 .week .block { cursor: pointer; }
 
@@ -104,9 +112,28 @@
   padding-bottom: var(--sp-3); border-bottom: 1px solid var(--c-border); }
 .picked-list__title { width: 100%; font-weight: 600; font-size: 12px; color: var(--c-text-muted);
   text-transform: uppercase; letter-spacing: .03em; }
-.picked-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+.picked-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; max-width: 100%;
   padding: 3px 4px 3px 8px; border: 1px solid var(--c-border); border-left-width: 4px;
   border-radius: var(--r-md); background: var(--c-surface-2); }
 .picked-chip button { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1;
   color: var(--c-text-muted); padding: 0 4px; }
 .picked-chip button:hover { color: var(--c-danger); }
+
+.picked-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+.picked-chip__code { font-weight: 400; color: var(--c-text-muted); font-size: 11px; }
+.chg-pop__warn { font-size: 12.5px; margin: 6px 0; padding: 8px 10px; }
+/* En celular la tarjeta sale como hoja inferior a todo el ancho */
+@media (max-width: 640px) {
+  .chg-pop {
+    left: 8px !important; right: 8px; top: auto !important; bottom: 8px;
+    width: auto; max-width: none; max-height: 85vh; overflow-y: auto;
+  }
+  .chg-pop__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .chg-pop__row > select { grid-column: 1 / -1; }
+  .chg-pop input, .chg-pop select, .chg-pop textarea { font-size: 16px; }
+}
+
+/* Matrícula oficial compacta en la columna izquierda (paso 2 del regular) */
+.sched-page__enroll .card__head { padding: var(--sp-3) var(--sp-4); }
+.sched-page__enroll .card__title { font-size: var(--fs-md, 1rem); }
+.sched-page__enroll .card__body { padding: var(--sp-3) var(--sp-4) var(--sp-4); font-size: var(--fs-sm); }

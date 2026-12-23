@@ -3,7 +3,7 @@ import { useOutletContext, useSearchParams, useNavigate } from 'react-router-dom
 import {
   getProposalDetail, createDraft, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
-  shareSummerProposal, checkSummerProposal
+  shareSummerProposal, checkSummerProposal, getMySuggestionGroups
 } from '../../../services/teacher.service'
 import { useAuth } from '../../../hooks/useAuth'
 import Card from '../../../components/Card'
@@ -14,6 +14,7 @@ import WeekGrid from '../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import SlotEditor from './SlotEditor'
 import ReferencePanel from './ReferencePanel'
+import CourseTitle from '../../../components/CourseTitle'
 
 
 const STATUS_LABEL = {
@@ -37,6 +38,7 @@ export default function ProposalBuilder() {
   const [serverConflicts, setServerConflicts] = useState([])
   const [summerChecks, setSummerChecks] = useState([])   // verano: reglas y avisos
   const [dirty, setDirty] = useState(false)              // hay cambios sin guardar
+  const [pendingReqs, setPendingReqs] = useState(0)      // regular: pedidos de alumnos sin responder
 
   const isSummer = period?.type === 'verano'
   const canShare = isSummer && ['cursos_en_evaluacion', 'sugerencias'].includes(period?.state)
@@ -53,6 +55,7 @@ export default function ProposalBuilder() {
   // Carga inicial
   useEffect(() => {
     if (!period?.id) return
+    setBusy(true)
     ;(async () => {
       try {
         const [rooms, refs] = await Promise.all([
@@ -62,7 +65,19 @@ export default function ProposalBuilder() {
         ])
         setClassrooms(rooms)
         setReferences(refs)
+        if (period.type !== 'verano') {
+          getMySuggestionGroups(period.id, profile.id)
+            .then(gs => setPendingReqs(gs.reduce((n, g) => n + (g.demand_count ?? 0), 0)))
+            .catch(() => {})
+        }
 
+        // «Mi propuesta» abre directo el horario: el borrador en curso, el horario ya enviado
+        // o uno nuevo copiado del último horario (la base decide cuál).
+        if (!proposalId) {
+          const id = await createDraft({ periodId: period.id })
+          nav(`/docente/horario?id=${id}`, { replace: true })
+          return
+        }
         if (proposalId) {
           const detail = await getProposalDetail(proposalId)
           setProposal(detail)
@@ -162,6 +177,9 @@ export default function ProposalBuilder() {
       setServerConflicts(found)
       if (found.some(c => c.conflict_type === 'aula_ocupada')) {
         throw new Error('Hay un aula ocupada por otro curso en el mismo horario. Revisa la lista de cruces.')
+      }
+      if (found.some(c => c.conflict_type === 'mismo_ciclo')) {
+        throw new Error('Tu horario choca con un curso del mismo ciclo y sección. Revisa la lista de cruces.')
       }
       if (isSummer) {
         const rules = await checkSummerProposal(proposal.id)
@@ -279,6 +297,18 @@ export default function ProposalBuilder() {
           {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar horario final.
         </div>
       )}
+      {proposal.status === 'approved' && (
+        <div className="alert alert--success">
+          Ya enviaste este horario como final{proposal.submitted_at ? ` el ${new Date(proposal.submitted_at).toLocaleString()}` : ''}.
+          {' '}Si necesitas cambiarlo, pide al administrador que te lo devuelva.
+        </div>
+      )}
+      {!isSummer && isDraft && pendingReqs > 0 && (
+        <div className="alert alert--info">
+          Tienes {pendingReqs} {pendingReqs === 1 ? 'pedido de alumno sin responder' : 'pedidos de alumnos sin responder'} en «Solicitudes».
+          {' '}Si envías tu horario final ahora, esos pedidos se cierran y SICHA avisa a cada alumno cuál quedó como horario final.
+        </div>
+      )}
       {error && <div className="alert alert--error">{error}</div>}
       {msg && <div className="alert alert--success">{msg}</div>}
       {dirty && isSummer && isDraft && (
@@ -317,14 +347,16 @@ export default function ProposalBuilder() {
           <ul style={{ margin: '6px 0 0 18px' }}>
             {serverConflicts.map((c, i) => (
               <li key={i}>
-                {c.conflict_type === 'aula_ocupada' ? 'Aula ocupada' : 'Docente ocupado'}: {c.course_code} Sec. {c.section_code},
+                {c.conflict_type === 'aula_ocupada' ? 'Aula ocupada'
+                  : c.conflict_type === 'mismo_ciclo' ? 'Choca con un curso del mismo ciclo'
+                  : 'Docente ocupado'}: {c.course_code} Sec. {c.section_code},
                 {' '}{c.day_of_week} {String(c.start_time).slice(0, 5)}–{String(c.end_time).slice(0, 5)}
                 {c.classroom_name && ` en ${c.classroom_name}`}
               </li>
             ))}
           </ul>
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            Si el aula está ocupada no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
+            Si el aula está ocupada o choca con un curso del mismo ciclo y sección, no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
           </div>
         </div>
       )}
@@ -416,7 +448,7 @@ export default function ProposalBuilder() {
                     <div key={i} className="slot-item">
                       <div className="slot-item__text">
                         <div className="slot-item__main">
-                          {sec?.course_code ?? '?'} · Sec. {sec?.section_code ?? '?'}
+                          <CourseTitle inline name={sec?.course_name} code={sec?.course_code ?? '?'} section={sec?.section_code ?? '?'} />
                         </div>
                         <div className="slot-item__meta">
                           {s.day_of_week} {s.start_time}–{s.end_time}
@@ -450,11 +482,8 @@ export default function ProposalBuilder() {
                 backgroundColor: sec.color
               }} />
               <div>
-                <div style={{ fontSize: 13, fontWeight: 500 }}>
-                  {sec.course_code} · Sec. {sec.section_code}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--c-text-muted)' }}>
-                  {sec.course_name}
+                <div style={{ fontSize: 13 }}>
+                  <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code} />
                 </div>
               </div>
             </div>

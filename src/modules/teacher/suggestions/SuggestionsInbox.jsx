@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, Link } from 'react-router-dom'
 import { getMySuggestionGroups } from '../../../services/teacher.service'
 import Card from '../../../components/Card'
 import Spinner from '../../../components/Spinner'
@@ -7,12 +7,15 @@ import EmptyState from '../../../components/EmptyState'
 import SuggestionGroupCard from './SuggestionGroupCard'
 import Heatmap from '../../../components/charts/Heatmap'
 import SummerSuggestions from './SummerSuggestions'
+import CourseTitle from '../../../components/CourseTitle'
+import { prettyCourseName } from '../../../shared/courseName'
 
 export default function SuggestionsInbox() {
   const { period, profile } = useOutletContext()
   const [groups, setGroups] = useState([])
   const [busy, setBusy]     = useState(true)
   const [error, setError]   = useState(null)
+  const [moved, setMoved]   = useState(null)
 
   async function load() {
     setBusy(true); setError(null)
@@ -23,7 +26,8 @@ export default function SuggestionsInbox() {
 
   useEffect(() => { if (period?.id && period.type !== 'verano') load(); else setBusy(false) }, [period?.id])
 
-  function handleResolved(hash) {
+  function handleResolved(g, r) {
+    setMoved(r?.moved ? g : null)
     load()
   }
 
@@ -33,12 +37,24 @@ export default function SuggestionsInbox() {
   if (busy) return <Spinner label="Cargando solicitudes…" />
   if (error) return <div className="alert alert--error">{error}</div>
 
+  const movedAlert = moved && (
+    <div className="alert alert--success" style={{ marginBottom: 12 }}>
+      Listo: se movió {prettyCourseName(moved.course_name) || moved.course_code} · Sección {moved.section_code}
+      {moved.from_day ? ` de ${moved.from_day} ${moved.from_start}–${moved.from_end}` : ''} a {moved.proposed_day} {moved.proposed_start}–{moved.proposed_end} en tu propuesta.
+      {moved.accepted_text ? ` Reemplazó al horario que habías aceptado (${moved.accepted_text}); se avisó a esos alumnos.` : ''}
+      {' '}<Link to="/docente/horario">Revisa «Mi propuesta» y envía tu horario</Link>.
+    </div>
+  )
+
   if (groups.length === 0) {
     return (
+      <>
+      {movedAlert}
       <Card title="Solicitudes de estudiantes">
         <EmptyState icon="📬" title="Sin solicitudes pendientes"
           description="Cuando los estudiantes pidan cambios en tus secciones, aparecerán aquí." />
       </Card>
+      </>
     )
   }
 
@@ -46,15 +62,19 @@ export default function SuggestionsInbox() {
 
   return (
     <>
+    {movedAlert}
     <div className="teacher__overview">
       <Card title="El cambio más pedido">
         {top ? (
           <div className="teacher__top">
             <div className="teacher__top-count">{top.demand_count}<span>alumnos</span></div>
             <div>
-              <strong>{top.course_code} · Sección {top.section_code}</strong>
-              <p className="u-muted" style={{ margin: '4px 0 0' }}>
-                {top.proposed_day ? `Pasar a ${top.proposed_day} de ${top.proposed_start} a ${top.proposed_end}` : (top.details || 'Otro cambio')}
+              <CourseTitle name={top.course_name} code={top.course_code} section={top.section_code} />
+              <p style={{ margin: '6px 0 0' }}>
+                {top.proposed_day
+                  ? (top.from_day ? `De ${top.from_day} ${top.from_start}–${top.from_end} a ` : 'Pasar a ')
+                    + `${top.proposed_day} ${top.proposed_start}–${top.proposed_end}`
+                  : (top.details || 'Otro cambio')}
               </p>
             </div>
           </div>
@@ -72,7 +92,7 @@ export default function SuggestionsInbox() {
         <SuggestionGroupCard
           key={g.dedupe_hash}
           group={g}
-          onResolved={() => handleResolved(g.dedupe_hash)}
+          onResolved={r => handleResolved(g, r)}
         />
       ))}
     </Card>

@@ -123,3 +123,14 @@ export async function upsertSummerCourse(periodId, courseId, fields) {
     .upsert({ period_id: periodId, course_id: courseId, ...fields })
   if (error) throw error
 }
+
+/* Antes de publicar: docentes que aún no envían su horario final y secciones sin docente vinculado */
+export async function getPublishReadiness(periodId) {
+  const [pend, unl] = await Promise.all([
+    supabase.rpc('period_pending_teachers', { p_period_id: periodId }),
+    supabase.rpc('period_unlinked_sections', { p_period_id: periodId })
+  ])
+  if (pend.error) throw pend.error
+  if (unl.error) throw unl.error
+  return { pending: pend.data ?? [], unlinked: unl.data ?? 0 }
+}
