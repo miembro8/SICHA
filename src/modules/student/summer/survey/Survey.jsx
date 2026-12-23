@@ -549,7 +549,6 @@ export default function Survey({ period, profile }) {
                         ? `Ciclo ${course.cycle_in_plan}`
                         : 'Sin ciclo asignado'}
                       {' · '}{course.credits} créditos
-                      {course.department_name && ` · ${course.department_name}`}
                     </div>
                     {blocked && (
                       <div className="course-pick__blocked">

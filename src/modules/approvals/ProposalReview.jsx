@@ -85,7 +85,6 @@ export default function ProposalReview() {
           Horario de {proposal.teacher_name}
         </h1>
         <div className="review__meta">
-          <span>Departamento: <strong>{proposal.department_name ?? '—'}</strong></span>
           {proposal.school_name && (
             <span>Escuela: <strong>{proposal.school_name}</strong></span>
           )}
