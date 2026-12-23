@@ -9,6 +9,7 @@ import { getMySuggestionGroups, getTeacherPeriod, getMyOfferings } from '../../s
 import { listUsers } from '../../services/admin.service'
 import './dashboard.css'
 import { prettyCourseName } from '../../shared/courseName'
+import CourseTitle from '../../components/CourseTitle'
 
 const safe = p => p.then(v => v, () => null)
 
@@ -71,6 +72,42 @@ const LINKS = {
   ],
 }
 
+/* Docente: sus cursos del periodo activo */
+function TeacherCourses({ profile }) {
+  const [state, setState] = useState(null)
+  useEffect(() => {
+    if (!profile?.id) return
+    ;(async () => {
+      const period = await safe(getTeacherPeriod())
+      const offerings = period ? await safe(getMyOfferings(period.id, profile.id)) : null
+      setState({ period, offerings: offerings ?? [] })
+    })()
+  }, [profile?.id])
+  if (!state) return null
+  return (
+    <>
+      <h3 className="dash__section">Mis cursos{state.period ? ` · ${state.period.name}` : ''}</h3>
+      {state.offerings.length === 0 ? (
+        <p className="u-muted">
+          Aún no tienes cursos en este periodo. Entra a «Mi propuesta»: SICHA copia tus cursos y tu horario del ciclo
+          anterior. Si no aparecen, pide al administrador que vincule tu nombre.
+        </p>
+      ) : (
+        <div className="dash__courses">
+          {state.offerings.map(o => (
+            <div key={o.offering_id} className="dash__course">
+              <CourseTitle name={o.course_name} code={o.course_code} />
+              <span className="u-muted" style={{ fontSize: 13 }}>
+                {o.cycle ? `Ciclo ${o.cycle} · ` : ''}{o.sections.length} {o.sections.length === 1 ? 'sección' : 'secciones'}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function Dashboard() {
   const { profile, role } = useAuth()
   const [stats, setStats] = useState(null)
@@ -116,6 +153,8 @@ export default function Dashboard() {
           </Link>
         ))}
       </section>
+
+      {role === 'teacher' && <TeacherCourses profile={profile} />}
     </div>
   )
 }

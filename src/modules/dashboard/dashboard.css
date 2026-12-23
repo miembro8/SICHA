@@ -59,3 +59,10 @@
   .dash__mascot { width: 100px; }
 }
 [data-theme="dark"] .dash__hero { border: 1px solid var(--c-border); }
+
+/* Docente: lista de cursos en el Panel */
+.dash__courses { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.dash__course {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px 14px;
+  border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-surface, transparent);
+}
