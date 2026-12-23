@@ -9,12 +9,10 @@ export const NAV = {
     { title: 'Ciclos', items: [
       { to: '/verano',              label: 'Ciclo de verano',  icon: 'summer' },
       { to: '/regular/horarios',    label: 'Ciclo regular',    icon: 'calendar' },
-      { to: '/regular/solicitudes', label: 'Mis pedidos de cambio', icon: 'swap' },
-      { to: '/regular/deudas',      label: 'Mis deudas',       icon: 'wallet' }
+      { to: '/regular/solicitudes', label: 'Mis pedidos de cambio', icon: 'swap' }
     ]},
     { title: 'Recursos', items: [
-      { to: '/examenes', label: 'Banco de exámenes', icon: 'file' },
-      { to: '/negrita',  label: 'Negrita',           img: NEGRITA_AVATAR }
+      { to: '/negrita', label: 'Negrita', img: NEGRITA_AVATAR }
     ]}
   ],
   teacher: [

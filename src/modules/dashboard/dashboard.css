@@ -32,8 +32,6 @@
 }
 .dash__stat-value { align-self: flex-start; font-size: 46px; font-weight: 800; line-height: 1.05; letter-spacing: -1.5px;
   background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.dash__stat.is-ok .dash__stat-value { background: none; color: var(--c-success); }
-.dash__stat.is-warn .dash__stat-value { background: none; color: var(--c-warning); }
 .dash__stat.is-loading .dash__stat-value { background: none; color: var(--c-border); }
 .dash__stat-label { font-size: var(--fs-md); font-weight: 600; }
 .dash__stat-hint { font-size: var(--fs-sm); color: var(--c-text-muted); }

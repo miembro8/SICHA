@@ -27,56 +27,6 @@
 .regular__step.is-active .regular__step-label { color: var(--c-primary); font-weight: 600; }
 .regular__step.is-done   .regular__step-label { color: var(--c-success); }
 
-/* Bloqueador de deuda */
-.debt-block {
-  background: var(--c-danger-soft);
-  border: 1px solid var(--c-danger-border);
-  border-left: 4px solid var(--c-danger);
-  border-radius: var(--r-md);
-  padding: var(--sp-5);
-}
-.debt-block__title {
-  margin: 0 0 var(--sp-2);
-  color: var(--c-danger);
-  font-size: var(--fs-lg);
-  display: flex; align-items: center; gap: var(--sp-2);
-}
-.debt-block__body {
-  font-size: var(--fs-sm);
-  color: var(--c-danger-text);
-  line-height: 1.55;
-}
-.debt-block__amount {
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  color: var(--c-danger);
-  margin: var(--sp-3) 0;
-}
-.debt-block__items {
-  background: var(--c-surface);
-  border-radius: var(--r-sm);
-  padding: var(--sp-3);
-  margin-top: var(--sp-3);
-}
-.debt-block__item {
-  display: flex; justify-content: space-between;
-  padding: var(--sp-2) 0;
-  font-size: var(--fs-sm);
-  border-bottom: 1px solid var(--c-danger-border);
-}
-.debt-block__item:last-child { border-bottom: none; }
-
-/* Estado OK */
-.debt-ok {
-  background: var(--c-success-soft);
-  border-left: 4px solid var(--c-success);
-  border-radius: var(--r-md);
-  padding: var(--sp-4);
-  display: flex; align-items: center; gap: var(--sp-3);
-  color: var(--c-success-text);
-  font-size: var(--fs-sm);
-}
-
 /* Lista de cursos de prematrícula (reutiliza .course-pick del verano) */
 .regular__hint {
   color: var(--c-text-muted);
@@ -95,7 +45,4 @@
   }
   .regular__step-dot { width: 28px; height: 28px; font-size: 11px; }
   .regular__step-label { font-size: 10px; }
-
-  .debt-block { padding: var(--sp-4); }
-  .debt-block__amount { font-size: var(--fs-xl); }
 }

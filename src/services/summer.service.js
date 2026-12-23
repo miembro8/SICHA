@@ -15,7 +15,7 @@ export async function getStudentCreditsRecord(studentCode) {
   return data
 }
 
-/* Contexto académico: créditos, ciclo relativo, deuda */
+/* Contexto académico: créditos, ciclo relativo */
 export async function getMyAcademicContext(periodId) {
   const { data, error } = await supabase.rpc('my_academic_context', { p_period_id: periodId ?? null })
   if (error) throw error

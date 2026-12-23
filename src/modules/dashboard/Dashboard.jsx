@@ -4,7 +4,7 @@ import { useAuth } from '../../hooks/useAuth'
 import Icon from '../../components/Icon'
 import { CHRISTMAS, NEGRITA_IMG } from '../../config/season'
 import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summer.service'
-import { getActiveRegularPeriod, getMyChangeRequests, getMyDebtStatus } from '../../services/regular.service'
+import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
 import { getMySuggestionGroups, getTeacherPeriod, getMyOfferings } from '../../services/teacher.service'
 import { listUsers } from '../../services/admin.service'
 import './dashboard.css'
@@ -16,7 +16,7 @@ const safe = p => p.then(v => v, () => null)
 /* Cifras grandes según el rol. Cada una se carga por separado: si una falla, muestra «—». */
 async function loadStats(role, profile) {
   if (role === 'student') {
-    const [summer, regular, debt] = await Promise.all([safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod()), safe(getMyDebtStatus())])
+    const [summer, regular] = await Promise.all([safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod())])
     const [survey, requests, demand] = await Promise.all([
       summer ? safe(getSurvey(profile.id, summer.id)) : null,
       regular ? safe(getMyChangeRequests(regular.id)) : null,
@@ -26,8 +26,7 @@ async function loadStats(role, profile) {
     const myDemand = mine.map(c => demand?.find(d => d.course_id === c.course_id)).filter(Boolean)
     return [
       { label: 'Cursos en tu sondeo de verano', value: summer ? `${mine.length}/2` : '—', hint: summer ? (myDemand.some(d => d.is_low) ? 'Alguno aún no llega al mínimo' : mine.length ? 'Tus cursos van bien' : 'Aún no eliges') : 'No hay sondeo activo' },
-      { label: 'Solicitudes de cambio pendientes', value: requests ? requests.filter(r => r.status === 'pendiente' || r.status === 'en_revision').length : '—', hint: requests ? `${requests.length} en total` : '' },
-      { label: 'Deudas', value: debt ? (debt.is_debtor ? 'Sí' : 'No') : '—', hint: debt?.is_debtor ? 'Revisa «Mis deudas»' : 'Estás al día', tone: debt?.is_debtor ? 'warn' : 'ok' }
+      { label: 'Solicitudes de cambio pendientes', value: requests ? requests.filter(r => r.status === 'pendiente' || r.status === 'en_revision').length : '—', hint: requests ? `${requests.length} en total` : '' }
     ]
   }
   if (role === 'teacher') {
@@ -56,8 +55,7 @@ const LINKS = {
   student: [
     { to: '/verano', icon: 'summer', title: 'Ciclo de verano', desc: 'Elige hasta 2 cursos y mira la demanda en vivo.' },
     { to: '/regular/horarios', icon: 'calendar', title: 'Arma tu horario', desc: 'Prueba combinaciones y detecta cruces.' },
-    { to: '/regular/solicitudes', icon: 'swap', title: 'Pedir un cambio', desc: 'Propón otro día u hora para una sección.' },
-    { to: '/examenes', icon: 'file', title: 'Banco de exámenes', desc: 'Exámenes anteriores por curso.' }
+    { to: '/regular/solicitudes', icon: 'swap', title: 'Pedir un cambio', desc: 'Propón otro día u hora para una sección.' }
   ],
   teacher: [
     { to: '/docente/solicitudes', icon: 'inbox', title: 'Ver solicitudes', desc: 'Pedidos de tus alumnos, agrupados.' },
@@ -133,8 +131,8 @@ export default function Dashboard() {
       </section>
 
       <section className="dash__stats">
-        {(stats ?? [{}, {}, {}]).map((s, i) => (
-          <div key={i} className={`dash__stat ${s.tone ? `is-${s.tone}` : ''} ${stats ? '' : 'is-loading'}`}>
+        {(stats ?? Array(role === 'student' ? 2 : 3).fill({})).map((s, i) => (
+          <div key={i} className={`dash__stat ${stats ? '' : 'is-loading'}`}>
             <span className="dash__stat-value">{stats ? s.value : '·'}</span>
             <span className="dash__stat-label">{s.label ?? 'Cargando…'}</span>
             {s.hint && <span className="dash__stat-hint">{s.hint}</span>}
