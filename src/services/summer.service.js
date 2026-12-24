@@ -143,6 +143,15 @@ export async function getDemand(periodId) {
   }))
 }
 
+/* Alumnos distintos con al menos un curso elegido (un alumno puede elegir hasta 2) */
+export async function getInterestedStudents(periodId, schoolId = null) {
+  const { data, error } = await supabase.rpc('summer_interested_students', {
+    p_period_id: periodId, p_school_id: schoolId
+  })
+  if (error) throw error
+  return data ?? 0
+}
+
 /* Cursos que se abrirán */
 export async function getConfirmedCourses(periodId) {
   const { data, error } = await supabase

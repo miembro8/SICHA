@@ -6,6 +6,13 @@ import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
 import CourseTitle from '../../../components/CourseTitle'
 
+const STAGE_NOTE = {
+  configuracion: 'El sondeo de verano aún no empieza.',
+  sondeo_abierto: 'El sondeo sigue abierto: los alumnos todavía están eligiendo cursos. Las sugerencias llegan después, cuando ya tengas un curso asignado y hayas compartido tu horario.',
+  sondeo_cerrado: 'El sondeo ya cerró. El administrador está decidiendo qué cursos se abren y quién los dicta.',
+  cursos_en_evaluacion: 'La etapa de sugerencias aún no empieza. Mientras, arma y comparte tu horario en «Mi propuesta».'
+}
+
 const STATUS = { pendiente: 'Pendiente', aceptada: 'Aceptada', rechazada: 'No aceptada' }
 
 function Group({ g, period, onDone }) {
@@ -76,13 +83,11 @@ export default function SummerSuggestions({ period }) {
       </p>
       {period.state !== 'sugerencias' && (
         <div className="alert alert--info">
-          {['cursos_en_evaluacion'].includes(period.state)
-            ? 'La etapa de sugerencias aún no empieza. Mientras, arma y comparte tu horario en «Mi propuesta».'
-            : 'La etapa de sugerencias ya terminó.'}
+          {STAGE_NOTE[period.state] ?? 'La etapa de sugerencias ya terminó.'}
         </div>
       )}
       {groups.length === 0 ? (
-        <EmptyState icon="📬" title="Sin sugerencias por ahora" description="Cuando los alumnos envíen sugerencias, aparecerán aquí." />
+        <EmptyState icon="📬" title="Sin sugerencias por ahora" description={STAGE_NOTE[period.state] || period.state === 'sugerencias' ? 'Cuando los alumnos envíen sugerencias, aparecerán aquí.' : 'No recibiste sugerencias en esta etapa.'} />
       ) : Object.entries(byCourse).map(([code, c]) => (
         <div key={code} style={{ marginBottom: 16 }}>
           <h4 style={{ margin: '0 0 8px' }}><CourseTitle name={c.name} code={code} /></h4>
