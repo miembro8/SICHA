@@ -54,7 +54,7 @@ export default function ProposalBuilder() {
   const [waiting, setWaiting] = useState(false)          // verano: aún no tiene cursos que armar
 
   const isSummer = period?.type === 'verano'
-  const canShare = isSummer && ['cursos_en_evaluacion', 'sugerencias'].includes(period?.state)
+  const canShare = isSummer && period?.state === 'cursos_en_evaluacion'
   const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
 
   async function refreshChecks(id) {
@@ -165,7 +165,7 @@ export default function ProposalBuilder() {
 
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
-  // Verano: después de las sugerencias el horario queda fijo (los alumnos decidieron con él)
+  // Verano: desde la confirmación final el horario queda fijo (los alumnos decidieron con él)
   const summerLocked = isSummer && !canShare
   const canEdit = isDraft && !summerLocked
 
@@ -225,9 +225,7 @@ export default function ProposalBuilder() {
       await refreshChecks(proposal.id)
       await shareSummerProposal(proposal.id)
       setProposal(await getProposalDetail(proposal.id))
-      setMsg(period.state === 'sugerencias'
-        ? 'Horario compartido. Los alumnos de tu curso ya lo ven y pueden enviarte sugerencias.'
-        : 'Horario compartido. Los alumnos lo verán cuando empiece la etapa de sugerencias.')
+      setMsg('Horario compartido. Los alumnos lo verán en la confirmación final y decidirán si se quedan en el curso.')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
   }
@@ -266,7 +264,7 @@ export default function ProposalBuilder() {
       <Card title="Mi propuesta de horario">
         <EmptyState icon="📝" title="Arma tu horario para este periodo"
           description={isSummer
-            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos para recibir sugerencias; después de la confirmación final lo envías como horario final.'
+            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos, que confirman si se quedan en el curso; después de la confirmación final lo envías como horario final.'
             : 'SICHA copia tu último horario para que solo cambies lo necesario. Cuando esté listo, lo envías y queda como tu horario final.'} />
         {error && <div className="alert alert--error">{error}</div>}
         <div style={{ textAlign: 'center', marginTop: 12 }}>
@@ -304,13 +302,13 @@ export default function ProposalBuilder() {
                 {saving ? '…' : 'Guardar borrador'}
               </Button>
             )}
-            <span title={!canShare ? 'Se comparte mientras los cursos están en evaluación o en la etapa de sugerencias' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
+            <span title={!canShare ? 'Se comparte mientras los cursos están en evaluación' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
               <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
                 disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
                 1. Compartir con alumnos
               </Button>
             </span>
-            <span title={!canSendSummer ? 'Se habilita después de las sugerencias y la confirmación final de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
+            <span title={!canSendSummer ? 'Se habilita después de la confirmación final de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
               <Button variant="primary" onClick={onSubmit}
                 disabled={saving || !canSendSummer || !proposal.shared_at || hasConflicts || ruleBreaks.length > 0}>
                 2. Enviar horario final
@@ -325,7 +323,7 @@ export default function ProposalBuilder() {
           {proposal.shared_at
             ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
             : <>Aún no lo compartes con los alumnos.</>}
-          {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar horario final.
+          {' '}Orden en verano: compartir → confirmación final de los alumnos → enviar horario final.
         </div>
       )}
       {proposal.status === 'approved' && (

@@ -14,7 +14,7 @@ export default function WaitingEvaluation({ period, profile }) {
 
           <p className="u-muted" style={{ fontSize: 13, marginTop: 12 }}>
             No necesitas hacer nada por ahora. Los docentes están armando el horario
-            de los cursos que se abren; te avisaremos cuando puedas verlo y enviar sugerencias.
+            de los cursos que se abren; te avisaremos cuando puedas verlo y confirmar si te quedas en cada curso.
           </p>
         </Card>
 
@@ -22,7 +22,7 @@ export default function WaitingEvaluation({ period, profile }) {
           <EmptyState
             icon="📋"
             title="Sondeo registrado"
-            description="Ya no se pueden cambiar los cursos. Cuando empiece la etapa de sugerencias verás aquí el horario propuesto de tus cursos."
+            description="Ya no se pueden cambiar los cursos. Cuando empiece la confirmación final verás aquí el horario propuesto de tus cursos."
           />
         </Card>
       </div>

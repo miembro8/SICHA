@@ -250,7 +250,7 @@ export async function downloadSummerReport(period) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-/* ---------- Horario propuesto, sugerencias y confirmación final ---------- */
+/* ---------- Horario propuesto y confirmación final ---------- */
 
 /* Mis cursos de verano con el horario propuesto (o aprobado) de cada uno */
 export async function getMySummerPlan(periodId) {
@@ -278,30 +278,6 @@ export async function getMySummerPlan(periodId) {
     }
   }
   return [...byCourse.values()]
-}
-
-export async function getMySummerSuggestions(periodId, studentId) {
-  const { data, error } = await supabase
-    .from('summer_suggestions')
-    .select('id, course_id, proposed_day, proposed_start, proposed_end, comment, status, teacher_reply, updated_at')
-    .eq('period_id', periodId)
-    .eq('student_id', studentId)
-  if (error) throw error
-  return data ?? []
-}
-
-export async function submitSummerSuggestion({ periodId, courseId, day, start, end, comment }) {
-  const { error } = await supabase.rpc('submit_summer_suggestion', {
-    p_period_id: periodId, p_course_id: courseId,
-    p_day: day || null, p_start: start || null, p_end: end || null,
-    p_comment: comment || null
-  })
-  if (error) throw error
-}
-
-export async function deleteSummerSuggestion(periodId, courseId) {
-  const { error } = await supabase.rpc('delete_summer_suggestion', { p_period_id: periodId, p_course_id: courseId })
-  if (error) throw error
 }
 
 export async function confirmSummerCourses(periodId, keepCourseIds) {

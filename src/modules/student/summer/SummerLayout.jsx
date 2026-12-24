@@ -16,7 +16,6 @@ const STATE_COMPONENT = {
   sondeo_abierto:          Survey,
   sondeo_cerrado:          Survey,             // en modo lectura
   cursos_en_evaluacion:    WaitingEvaluation,
-  sugerencias:             props => <SummerPlan {...props} mode="suggest" />,
   confirmacion_final:      props => <SummerPlan {...props} mode="confirm" />,
   cursos_confirmados:      props => <SummerPlan {...props} mode="result" />,
   horarios_en_elaboracion: BuildingSchedules,
@@ -30,7 +29,6 @@ const STATE_LABEL = {
   sondeo_abierto:          'sondeo abierto',
   sondeo_cerrado:          'sondeo cerrado',
   cursos_en_evaluacion:    'cursos en evaluación (los docentes arman el horario)',
-  sugerencias:             'sugerencias sobre el horario propuesto',
   confirmacion_final:      'confirmación final',
   cursos_confirmados:      'recuento final: cursos que se abren',
   horarios_en_elaboracion: 'horarios en elaboración',

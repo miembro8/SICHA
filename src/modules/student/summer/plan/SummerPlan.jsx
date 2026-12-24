@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  getMySummerPlan, getMySummerSuggestions, submitSummerSuggestion, deleteSummerSuggestion,
-  confirmSummerCourses, getMyFinalConfirmation
+  getMySummerPlan, confirmSummerCourses, getMyFinalConfirmation
 } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
@@ -9,68 +8,30 @@ import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
-import { DAY_NAMES, dayName } from '../../../../shared/schedule/days'
+import { dayName } from '../../../../shared/schedule/days'
 import { EnrollmentNotice } from '../official/OfficialEnrollment'
 import { prettyCourseName } from '../../../../shared/courseName'
 
 /* Etapas del verano después del sondeo:
-   mode = 'suggest' (sugerencias) | 'confirm' (confirmación final)
-        | 'result' (recuento final) | 'guide' (horario guía publicado) */
+   mode = 'confirm' (confirmación final) | 'result' (recuento final) | 'guide' (horario guía publicado) */
 const fmt = iso => (iso ? new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : null)
 const overlap = (a, b) => a.day_of_week === b.day_of_week && a.start_time < b.end_time && b.start_time < a.end_time
 
-const STATUS_TEXT = { pendiente: 'Pendiente', aceptada: 'Aceptada por el docente', rechazada: 'No aceptada' }
-
-function SuggestionForm({ course, current, onSend, onDelete, disabled }) {
-  const [day, setDay] = useState(current?.proposed_day ?? '')
-  const [start, setStart] = useState(current?.proposed_start?.slice(0, 5) ?? '')
-  const [end, setEnd] = useState(current?.proposed_end?.slice(0, 5) ?? '')
-  const [comment, setComment] = useState(current?.comment ?? '')
-
-  return (
-    <div className="plan-sug">
-      <div className="plan-sug__row">
-        <select className="form-select" value={day} onChange={e => setDay(e.target.value)} disabled={disabled}>
-          <option value="">Día (opcional)</option>
-          {DAY_NAMES.slice(0, 6).map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
-        </select>
-        <input className="form-input" type="time" step="1800" value={start} onChange={e => setStart(e.target.value)} disabled={disabled} />
-        <input className="form-input" type="time" step="1800" value={end} onChange={e => setEnd(e.target.value)} disabled={disabled} />
-      </div>
-      <textarea className="form-input" rows={2} maxLength={500} placeholder="Comentario (ej.: choca con otro curso que llevo)"
-        value={comment} onChange={e => setComment(e.target.value)} disabled={disabled} />
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Button size="sm" variant="primary" disabled={disabled}
-          onClick={() => onSend({ courseId: course.course_id, day: day ? Number(day) : null, start, end, comment })}>
-          {current ? 'Actualizar sugerencia' : 'Enviar sugerencia'}
-        </Button>
-        {current?.status === 'pendiente' && (
-          <Button size="sm" variant="ghost" disabled={disabled} onClick={() => onDelete(course.course_id)}>Quitar</Button>
-        )}
-      </div>
-    </div>
-  )
-}
-
 export default function SummerPlan({ period, profile, mode }) {
   const [courses, setCourses] = useState([])
-  const [sugs, setSugs] = useState([])
   const [keep, setKeep] = useState({})
   const [confirmedAt, setConfirmedAt] = useState(null)
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [msg, setMsg] = useState(null)
-  const [openForm, setOpenForm] = useState(null)
 
   async function load() {
-    const [plan, mine, conf] = await Promise.all([
+    const [plan, conf] = await Promise.all([
       getMySummerPlan(period.id),
-      getMySummerSuggestions(period.id, profile.id),
       getMyFinalConfirmation(period.id, profile.id)
     ])
     setCourses(plan)
-    setSugs(mine)
     setConfirmedAt(conf)
     setKeep(Object.fromEntries(plan.map(c => [c.course_id, !c.withdrawn])))
   }
@@ -83,7 +44,7 @@ export default function SummerPlan({ period, profile, mode }) {
 
   // En las etapas finales solo se muestran los cursos con los que el alumno se quedó
   const visible = useMemo(() => (
-    mode === 'suggest' || mode === 'confirm' ? courses : courses.filter(c => !c.withdrawn)
+    mode === 'confirm' ? courses : courses.filter(c => !c.withdrawn)
   ), [courses, mode])
 
   const gridSections = useMemo(() => visible
@@ -134,21 +95,13 @@ export default function SummerPlan({ period, profile, mode }) {
     )
   }
 
-  const sugsOpen = mode === 'suggest' && (!period.suggestions_close_at || new Date() < new Date(period.suggestions_close_at))
   const confOpen = mode === 'confirm' && (!period.confirmation_closes_at || new Date() < new Date(period.confirmation_closes_at))
 
   return (
     <div className="plan">
-      {mode === 'suggest' && (
-        <div className="alert alert--info">
-          Este es el <strong>horario propuesto</strong> por los docentes para los cursos que elegiste.
-          Si algo no te funciona (por ejemplo, choca con otro curso), envía una sugerencia: el docente decide.
-          {period.suggestions_close_at && <> Las sugerencias cierran el <strong>{fmt(period.suggestions_close_at)}</strong></>}
-        </div>
-      )}
       {mode === 'confirm' && (
         <div className="alert alert--info">
-          <strong>Confirmación final.</strong> Mira cómo quedó el horario después de las sugerencias y marca con qué cursos te quedas.
+          <strong>Confirmación final.</strong> Este es el horario que propone el docente de cada curso. Marca con qué cursos te quedas.
           No puedes agregar cursos nuevos. Si un curso queda por debajo del mínimo de alumnos, no se abrirá.
           {period.confirmation_closes_at && <> Cierra el <strong>{fmt(period.confirmation_closes_at)}</strong></>}
         </div>
@@ -173,14 +126,12 @@ export default function SummerPlan({ period, profile, mode }) {
               <ul style={{ margin: '6px 0 0 18px' }}>
                 {clashes.map((c, i) => <li key={i}>{c.a} y {c.b}: {c.day} {c.start}–{c.end}</li>)}
               </ul>
-              {mode === 'suggest' && <div style={{ fontSize: 12, marginTop: 4 }}>Cuéntaselo al docente con una sugerencia.</div>}
             </div>
           )}
         </Card>
 
         <div className="plan__side">
           {visible.map(c => {
-            const s = sugs.find(x => x.course_id === c.course_id)
             const fallen = c.course_status === 'descartado'
             return (
               <Card key={c.course_id} title={`${prettyCourseName(c.course_name) || c.course_code} · ${c.course_code}`}>
@@ -201,26 +152,6 @@ export default function SummerPlan({ period, profile, mode }) {
                   <div className={`alert ${fallen ? 'alert--error' : 'alert--success'}`} style={{ marginTop: 8 }}>
                     {fallen ? 'No se abrirá: no alcanzó el mínimo de alumnos.' : 'Se abre este verano.'}
                   </div>
-                )}
-
-                {s && (
-                  <div className={`plan-sug__status is-${s.status}`}>
-                    Tu sugerencia: {s.proposed_day ? `${dayName(s.proposed_day)} ${s.proposed_start?.slice(0, 5)}–${s.proposed_end?.slice(0, 5)}` : ''}
-                    {s.comment ? ` «${s.comment}»` : ''} — <strong>{STATUS_TEXT[s.status]}</strong>
-                    {s.teacher_reply && <div>Respuesta del docente: {s.teacher_reply}</div>}
-                  </div>
-                )}
-
-                {mode === 'suggest' && sugsOpen && c.slots.length > 0 && (
-                  openForm === c.course_id ? (
-                    <SuggestionForm course={c} current={s} disabled={saving}
-                      onSend={v => run(() => submitSummerSuggestion({ periodId: period.id, ...v }), 'Sugerencia enviada al docente').then(ok => ok && setOpenForm(null))}
-                      onDelete={id => run(() => deleteSummerSuggestion(period.id, id), 'Sugerencia quitada').then(ok => ok && setOpenForm(null))} />
-                  ) : (
-                    <Button size="sm" variant="ghost" onClick={() => setOpenForm(c.course_id)}>
-                      {s ? 'Cambiar mi sugerencia' : 'Sugerir un cambio'}
-                    </Button>
-                  )
                 )}
 
                 {mode === 'confirm' && (
