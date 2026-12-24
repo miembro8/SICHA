@@ -165,7 +165,7 @@ export default function ProposalBuilder() {
 
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
-  // Verano: desde la confirmación final el horario queda fijo (los alumnos decidieron con él)
+  // Verano: desde el sondeo 2 el horario queda fijo (los alumnos decidieron con él)
   const summerLocked = isSummer && !canShare
   const canEdit = isDraft && !summerLocked
 
@@ -230,7 +230,7 @@ export default function ProposalBuilder() {
       await refreshChecks(proposal.id)
       await shareSummerProposal(proposal.id)
       setProposal(await getProposalDetail(proposal.id))
-      setMsg('Horario compartido. Los alumnos lo verán en la confirmación final y decidirán si se quedan en el curso.')
+      setMsg('Horario compartido. Los alumnos lo verán en el sondeo 2 y decidirán si se quedan en el curso.')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
   }
@@ -269,7 +269,7 @@ export default function ProposalBuilder() {
       <Card title="Mi propuesta de horario">
         <EmptyState icon="📝" title="Arma tu horario para este periodo"
           description={isSummer
-            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos, que confirman si se quedan en el curso; después de la confirmación final lo envías como horario final.'
+            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos, que en el sondeo 2 deciden si se quedan en el curso; después lo envías como horario final.'
             : 'SICHA copia tu último horario para que solo cambies lo necesario. Cuando esté listo, lo envías y queda como tu horario final.'} />
         {error && <div className="alert alert--error">{error}</div>}
         <div style={{ textAlign: 'center', marginTop: 12 }}>
@@ -313,7 +313,7 @@ export default function ProposalBuilder() {
                 1. Compartir con alumnos
               </Button>
             </span>
-            <span title={!canSendSummer ? 'Se habilita después de la confirmación final de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
+            <span title={!canSendSummer ? 'Se habilita cuando termina el sondeo 2 de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
               <Button variant="primary" onClick={onSubmit}
                 disabled={saving || !canSendSummer || !proposal.shared_at || hasConflicts || ruleBreaks.length > 0}>
                 2. Enviar horario final
@@ -328,7 +328,7 @@ export default function ProposalBuilder() {
           {proposal.shared_at
             ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
             : <>Aún no lo compartes con los alumnos.</>}
-          {' '}Orden en verano: compartir → confirmación final de los alumnos → enviar horario final.
+          {' '}Orden en verano: compartir → sondeo 2 de los alumnos → enviar horario final.
         </div>
       )}
       {proposal.status === 'approved' && (
@@ -426,7 +426,7 @@ export default function ProposalBuilder() {
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
               {summerLocked && isDraft
-                ? 'El horario quedó fijo: los alumnos ya confirmaron sus cursos con este horario. Solo falta enviarlo.'
+                ? 'El horario quedó fijo: los alumnos deciden con él en el sondeo 2. Después solo falta enviarlo.'
                 : 'Esta propuesta ya no es editable.'}
             </p>
           )}

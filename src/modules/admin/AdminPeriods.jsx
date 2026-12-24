@@ -11,10 +11,10 @@ import './admin.css'
 const STATES = {
   verano: [
     ['configuracion',           'En configuración'],
-    ['sondeo_abierto',          'Sondeo abierto'],
-    ['sondeo_cerrado',          'Sondeo cerrado'],
+    ['sondeo_abierto',          'Sondeo 1 abierto'],
+    ['sondeo_cerrado',          'Sondeo 1 cerrado'],
     ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
-    ['confirmacion_final',      'Confirmación final de los alumnos'],
+    ['confirmacion_final',      'Sondeo 2 (con horarios y docentes)'],
     ['cursos_confirmados',      'Recuento final y horario final'],
     ['horario_publicado',       'Horario guía publicado'],
     ['cerrado',                 'Cerrado']
@@ -31,8 +31,8 @@ const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
 
 const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
-  confirmacion_final: 'Los alumnos ven el horario que compartió cada docente y deciden si se quedan o se retiran. No pueden agregar cursos. Antes, todos los docentes deben haber compartido su horario.',
-  cursos_confirmados: 'Al pasar aquí desde la confirmación final, SICHA recuenta: el curso bajo el mínimo no se abre. Luego cada docente envía su horario final y tú publicas el horario guía.'
+  confirmacion_final: 'Los alumnos ven el docente y el horario de cada curso abierto y deciden de nuevo; también puede elegir quien no votó en el sondeo 1. Antes, todos los docentes deben haber compartido su horario.',
+  cursos_confirmados: 'Al pasar aquí desde el sondeo 2, SICHA recuenta: el curso bajo el mínimo no se abre y sus alumnos pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
 }
 
 // datetime-local <-> ISO
@@ -43,6 +43,7 @@ function PeriodRow({ p, onDone }) {
   const [state, setState] = useState(p.state)
   const [closes, setCloses] = useState(toLocal(p.survey_closes_at))
   const [confCloses, setConfCloses] = useState(toLocal(p.confirmation_closes_at))
+  const [changeCloses, setChangeCloses] = useState(toLocal(p.change_closes_at))
   const [confirmPublish, setConfirmPublish] = useState(false)
   const [readiness, setReadiness] = useState(null)
   const [enrollAt, setEnrollAt] = useState(toLocal(p.enrollment_opens_at))
@@ -95,7 +96,7 @@ function PeriodRow({ p, onDone }) {
               ' Ojo: este paso hace el recuento final y no se deshace.'}
           </span>
           {(() => {
-            const until = p.state === 'confirmacion_final' ? p.confirmation_closes_at : null
+            const until = p.state === 'confirmacion_final' ? p.confirmation_closes_at : p.state === 'cursos_confirmados' ? p.change_closes_at : null
             if (!until || state === p.state || new Date(until) <= new Date()) return null
             return (
               <div className="alert alert--warning" style={{ marginTop: 6 }}>
@@ -108,7 +109,7 @@ function PeriodRow({ p, onDone }) {
 
         {p.type === 'verano' && (
           <div className="form-row">
-            <label className="form-label">Cierre del sondeo</label>
+            <label className="form-label">Cierre del sondeo 1</label>
             <div className="admin__row">
               <input className="form-input" type="datetime-local" value={closes}
                 onChange={e => setCloses(e.target.value)} disabled={busy} />
@@ -119,13 +120,29 @@ function PeriodRow({ p, onDone }) {
         )}
         {p.type === 'verano' && (
           <div className="form-row">
-            <label className="form-label">Cierre de la confirmación final</label>
+            <label className="form-label">Cierre del sondeo 2</label>
             <div className="admin__row">
               <input className="form-input" type="datetime-local" value={confCloses}
                 onChange={e => setConfCloses(e.target.value)} disabled={busy} />
               <Button size="sm" variant="ghost" disabled={busy}
                 onClick={() => run(() => updatePeriod(p.id, { confirmation_closes_at: fromLocal(confCloses) }))}>Guardar</Button>
             </div>
+          </div>
+        )}
+
+        {p.type === 'verano' && (
+          <div className="form-row">
+            <label className="form-label">Plazo para cambiar de curso</label>
+            <div className="admin__row">
+              <input className="form-input" type="datetime-local" value={changeCloses}
+                onChange={e => setChangeCloses(e.target.value)} disabled={busy} />
+              <Button size="sm" variant="ghost" disabled={busy}
+                onClick={() => run(() => updatePeriod(p.id, { change_closes_at: fromLocal(changeCloses) }))}>Guardar</Button>
+            </div>
+            <span className="admin__muted">
+              Si un curso no llega al mínimo en el sondeo 2, sus alumnos pueden pasar a otro que sí se abre hasta esta fecha.
+              Ponla antes de hacer el recuento.
+            </span>
           </div>
         )}
 
@@ -207,6 +224,11 @@ function PeriodRow({ p, onDone }) {
             ) : (
               <span className="admin__muted">Todos los docentes vinculados ya enviaron su horario. ¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>
             )
+          )}
+          {confirmPublish && p.state === 'cursos_confirmados' && p.change_closes_at && new Date(p.change_closes_at) > new Date() && (
+            <div className="alert alert--warning" style={{ marginTop: 6 }}>
+              El plazo para cambiar de curso sigue abierto. Si publicas ahora, termina antes de tiempo.
+            </div>
           )}
           {confirmPublish && readiness?.unlinked > 0 && (
             <span className="admin__muted">

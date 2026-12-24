@@ -14,18 +14,7 @@ import SurveyCourseCard from './SurveyCourseCard'
 import DemandPanel from '../shared/DemandPanel'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
-
-
-/**
- * Ciclo regular en curso. Si student_records.last_period_code aún no lo incluye
- * (faltan exámenes), se pregunta cuántos créditos espera aprobar el alumno en él
- * y se suman a su historial.
- * Ajustar cuando cambie el ciclo en curso.
- */
-const EXPECTED_LAST_PERIOD_CODE = '2026-2'
-
-/** Máximo de créditos que se pueden aprobar en un ciclo (la base aplica el mismo límite). */
-const MAX_PERIOD_CREDITS = 28
+import { EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 export default function Survey({ period, profile }) {
   const [loading, setLoading] = useState(true)
@@ -425,7 +414,7 @@ export default function Survey({ period, profile }) {
     return (
       <div className="summer__grid summer__grid--single">
         <div>
-          <Card title="1. Sondeo del ciclo verano">
+          <Card title="Sondeo 1 del ciclo de verano">
           {isOpen && period.survey_closes_at && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
@@ -501,7 +490,7 @@ export default function Survey({ period, profile }) {
   return (
     <div className="summer__grid">
       <div>
-        <Card title="1. Sondeo del ciclo verano">
+        <Card title="Sondeo 1 del ciclo de verano">
           {isOpen && period.survey_closes_at && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}

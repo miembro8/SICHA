@@ -197,8 +197,9 @@ export async function downloadSummerReport(period) {
   const [demand, sel, secs] = await Promise.all([
     getDemand(period.id),
     supabase.from('summer_selections')
-      .select('course_id, priority, summer_surveys!inner (id, period_id, profiles (schools (code)))')
-      .eq('summer_surveys.period_id', period.id),
+      .select('course_id, priority, round, summer_surveys!inner (id, period_id, profiles (schools (code)))')
+      .eq('summer_surveys.period_id', period.id)
+      .is('withdrawn_at', null),   // solo quienes siguen interesados
     supabase.from('sections')
       .select('course_id, code, teacher_name, is_open')
       .eq('period_id', period.id)
@@ -213,7 +214,7 @@ export async function downloadSummerReport(period) {
     bySchool[k] ??= { EPIES: 0, EPIEC: 0, otros: 0, p1: 0 }
     if (school === 'EPIES' || school === 'EPIEC') bySchool[k][school]++
     else bySchool[k].otros++
-    if (r.priority === 1) bySchool[k].p1++
+    if (r.priority === 1 && r.round === 1) bySchool[k].p1++
   }
   const sectionsOf = id => (secs.data ?? []).filter(s => s.course_id === id && s.is_open)
 
@@ -250,7 +251,7 @@ export async function downloadSummerReport(period) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-/* ---------- Horario propuesto y confirmación final ---------- */
+/* ---------- Sondeo 2: horario propuesto y decisión del alumno ---------- */
 
 /* Mis cursos de verano con el horario propuesto (o aprobado) de cada uno */
 export async function getMySummerPlan(periodId) {
@@ -280,21 +281,63 @@ export async function getMySummerPlan(periodId) {
   return [...byCourse.values()]
 }
 
-export async function confirmSummerCourses(periodId, keepCourseIds) {
-  const { data, error } = await supabase.rpc('confirm_summer_courses', {
-    p_period_id: periodId, p_keep: keepCourseIds
+/* Sondeo 2: cursos abiertos que le corresponden al alumno, con docente y horario.
+   `locked`: en el plazo de cambio, curso que ya tenía y no se puede quitar. */
+export async function getRound2Options(periodId) {
+  const { data, error } = await supabase.rpc('summer_round2_options', { p_period_id: periodId })
+  if (error) throw error
+  return (data ?? []).map(r => ({
+    ...r,
+    cycle_in_plan: r.cycle,
+    prerequisites: (r.prerequisites ?? []).map(p => ({
+      prerequisite_id: p.id, prerequisite_code: p.code, prerequisite_name: p.name,
+      declared_approved: (r.declared_prereqs ?? []).includes(p.id)
+    })),
+    sections: (r.sections ?? []).map(sec => ({
+      ...sec,
+      slots: sec.slots.map(sl => ({
+        ...sl, start_time: String(sl.start_time).slice(0, 5), end_time: String(sl.end_time).slice(0, 5)
+      }))
+    }))
+  }))
+}
+
+/* Cuántos cursos puede reemplazar porque no llegaron al mínimo (0 si no le toca) */
+export async function getChangeSlots(periodId) {
+  const { data, error } = await supabase.rpc('summer_change_slots', { p_period_id: periodId })
+  if (error) throw error
+  return data ?? 0
+}
+
+export async function saveRound2Credits(periodId, credits) {
+  const { error } = await supabase.rpc('save_summer_round2_credits', {
+    p_period_id: periodId, p_declared_recent_credits: credits
+  })
+  if (error) throw error
+}
+
+export async function submitRound2(periodId, courses) {
+  const { data, error } = await supabase.rpc('submit_summer_round2', {
+    p_period_id: periodId,
+    p_courses: courses.map(c => ({
+      course_id: c.course_id, has_failed: c.has_failed, failed_count: c.has_failed ? c.failed_count : 0,
+      prerequisites: c.prerequisites.map(p => ({
+        prerequisite_id: p.prerequisite_id, declared_approved: p.declared_approved === true
+      }))
+    }))
   })
   if (error) throw error
   return data
 }
 
-export async function getMyFinalConfirmation(periodId, studentId) {
+/* Mi registro del sondeo: créditos declarados y cuándo respondí el sondeo 2 (null si no participé) */
+export async function getMySurveyRecord(periodId, studentId) {
   const { data, error } = await supabase
     .from('summer_surveys')
-    .select('final_confirmed_at')
+    .select('declared_recent_credits, final_confirmed_at')
     .eq('period_id', periodId)
     .eq('student_id', studentId)
     .maybeSingle()
   if (error) throw error
-  return data?.final_confirmed_at ?? null
+  return data ?? null
 }

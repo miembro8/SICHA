@@ -1,6 +1,6 @@
 const STEPS = [
-  { key: 'survey',       short: '1', label: 'Sondeo' },
-  { key: 'confirmation', short: '2', label: 'Confirmación final' },
+  { key: 'survey',       short: '1', label: 'Sondeo 1' },
+  { key: 'confirmation', short: '2', label: 'Sondeo 2' },
   { key: 'guide',        short: '3', label: 'Horario guía' },
   { key: 'official',     short: '↗', label: 'Matrícula UNI' }
 ]

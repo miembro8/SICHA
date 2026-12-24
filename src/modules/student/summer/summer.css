@@ -407,15 +407,13 @@
   .demand-panel__track { grid-column: 1 / -1; grid-row: 2; }
 }
 
-/* ---------- Horario propuesto / confirmación final / horario guía ---------- */
+/* ---------- Horario propuesto / sondeo 2 / horario guía ---------- */
 .plan { display: flex; flex-direction: column; gap: 16px; }
 .plan__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
 .plan__side { display: flex; flex-direction: column; gap: 12px; }
 @media (max-width: 900px) { .plan__grid { grid-template-columns: minmax(0, 1fr); } }
 .plan-course__meta { font-size: 13px; color: var(--c-text-muted); margin-bottom: 6px; }
 .plan-course__slots { margin: 0 0 8px 18px; font-size: 14px; }
-.plan-keep { display: flex; gap: 18px; margin-top: 8px; font-size: 15px; }
-.plan-keep label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 
 /* Demanda en la columna lateral (360px): nombre y número arriba, barra abajo */
 .summer__grid > aside .demand-panel__row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
@@ -423,3 +421,19 @@
 .summer__grid > aside .demand-panel__count { padding-left: 0; font-size: var(--fs-lg); }
 .summer__grid > aside .demand-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .summer__grid > aside .demand-kpis * { overflow-wrap: anywhere; }
+
+/* ---------- Sondeo 2 ---------- */
+.round2__grid { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .round2__grid { grid-template-columns: minmax(0, 1fr); } }
+.round2-pick {
+  display: flex; gap: 12px; align-items: flex-start; cursor: pointer;
+  border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-4); margin-bottom: var(--sp-3);
+}
+.round2-pick.is-on { border-color: var(--c-primary); background: var(--c-primary-soft); }
+.round2-pick.is-off { opacity: .6; cursor: not-allowed; }
+.round2-pick input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.round2-pick__body { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.round2-pick__section { font-size: 14px; }
+.round2-pick__count { font-size: 13px; font-weight: 600; }
+.round2-pick__count.is-ok { color: var(--c-success); }
+.round2-pick__count.is-short { color: var(--c-warning); }
