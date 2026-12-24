@@ -4,21 +4,6 @@ import { dayNumber } from '../shared/schedule/days'
 
 export const getActiveRegularPeriod = () => getActivePeriod('regular')
 
-export async function getMyDebtStatus() {
-  // RLS: cada alumno solo ve sus propias deudas
-  const { data, error } = await supabase
-    .from('debtors')
-    .select('concept, amount, currency')
-    .eq('is_active', true)
-  if (error) throw error
-  const items = data ?? []
-  return {
-    is_debtor: items.length > 0,
-    total_amount: items.reduce((n, it) => n + Number(it.amount ?? 0), 0),
-    items
-  }
-}
-
 /* ---------- Solicitudes de cambio del alumno ---------- */
 export async function getMyChangeRequests(periodId) {
   const { data, error } = await supabase

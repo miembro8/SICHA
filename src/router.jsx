@@ -14,8 +14,6 @@ import ApprovalsQueue from './modules/approvals/ApprovalsQueue'
 import ProposalReview from './modules/approvals/ProposalReview'
 import RegularLayout from './modules/student/regular/RegularLayout'
 import ChangeRequestsPage from './modules/student/regular/requests/ChangeRequestsPage'
-import DebtsPage from './modules/student/regular/debts/DebtsPage'
-import ExamsPage from './modules/student/exams/ExamsPage'
 import NegritaPage from './modules/student/negrita/NegritaPage'
 import AdminUsers from './modules/admin/AdminUsers'
 import AdminPeriods from './modules/admin/AdminPeriods'
@@ -63,11 +61,9 @@ export default function Router() {
         <Route index              element={<Navigate to="horarios" replace />} />
         <Route path="horarios"    element={<SchedulePage />} />
         <Route path="solicitudes" element={<ChangeRequestsPage />} />
-        <Route path="deudas"      element={<DebtsPage />} />
       </Route>
 
-      <Route path="/examenes" element={<Page allow={['student']}><ExamsPage /></Page>} />
-      <Route path="/negrita"  element={<Page allow={['student']}><NegritaPage /></Page>} />
+      <Route path="/negrita" element={<Page allow={['student']}><NegritaPage /></Page>} />
 
       {/* ---------- Docente ---------- */}
       <Route path="/docente" element={<Page allow={['teacher']}><TeacherHome /></Page>}>
