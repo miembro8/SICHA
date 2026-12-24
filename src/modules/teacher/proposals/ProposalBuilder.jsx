@@ -219,7 +219,8 @@ export default function ProposalBuilder() {
 
   // Cruce con un curso del mismo ciclo cuyo docente aún no comparte: gana quien comparte primero
   const draftBreaks = dirty ? [] : summerChecks.filter(c => c.severity === 'regla_borrador')
-  const sameCycle = [...ruleBreaks, ...draftBreaks]
+  // El error al compartir repite la regla: se muestra una sola vez, en su recuadro
+  const shownError = ruleBreaks.some(c => c.message === error) ? null : error
 
   async function onShare() {
     if (slots.length === 0) { setError('Agrega al menos un bloque antes de compartir'); return }
@@ -342,24 +343,35 @@ export default function ProposalBuilder() {
           {' '}Si envías tu horario final ahora, esos pedidos se cierran y SICHA avisa a cada alumno cuál quedó como horario final.
         </div>
       )}
-      {error && <div className="alert alert--error">{error}</div>}
+      {shownError && <div className="alert alert--error">{shownError}</div>}
       {msg && <div className="alert alert--success">{msg}</div>}
       {dirty && isSummer && isDraft && (
         <div className="alert alert--warning">Tienes cambios sin guardar. Al guardar o compartir, SICHA vuelve a revisar las reglas.</div>
       )}
-      {sameCycle.length > 0 && (
+      {ruleBreaks.length > 0 && (
         <div className="alert alert--error">
           <strong>Cruce no permitido: los cursos del mismo ciclo no pueden ir a la misma hora.</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
-            {sameCycle.map((c, i) => (
+            {ruleBreaks.map((c, i) => (
               <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}
-                {c.severity === 'regla' && c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
+                {c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
+            ))}
+          </ul>
+          <div style={{ marginTop: 6 }}>No podrás compartir ni enviar tu horario hasta que cambies la hora.</div>
+        </div>
+      )}
+      {draftBreaks.length > 0 && (
+        <div className="alert alert--warning">
+          <strong>Advertencia: cruce con un curso del mismo ciclo.</strong>
+          <ul style={{ margin: '6px 0 0 18px' }}>
+            {draftBreaks.map((c, i) => (
+              <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
             ))}
           </ul>
           <div style={{ marginTop: 6 }}>
-            {ruleBreaks.length > 0
-              ? 'No podrás compartir ni enviar tu horario hasta que cambies la hora.'
-              : 'Cambia la hora o coordina con el otro docente. El primero que comparta conserva la hora; el otro no podrá compartir hasta cambiarla.'}
+            {proposal.shared_at
+              ? 'Ya compartiste tu horario, así que conservas la hora. El otro docente tendrá que cambiar la suya para poder compartir.'
+              : 'Todavía puedes compartir. El primero que comparta conserva la hora; el otro tendrá que cambiarla.'}
           </div>
         </div>
       )}
