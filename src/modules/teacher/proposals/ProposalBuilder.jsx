@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useOutletContext, useSearchParams, useNavigate } from 'react-router-dom'
+import { useOutletContext, useSearchParams, useNavigate, Link } from 'react-router-dom'
 import {
   getProposalDetail, createDraft, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
@@ -21,6 +21,17 @@ const STATUS_LABEL = {
   draft: 'Borrador', approved: 'Enviada', rejected: 'Rechazada'
 }
 
+// Verano: antes de esto no hay nada que armar (primero la demanda, luego el admin asigna cursos)
+const SUMMER_BEFORE_COURSES = ['configuracion', 'sondeo_abierto']
+const NO_SUMMER_COURSES = 'Aún no tienes cursos de verano asignados'   // mensaje de create_proposal_draft
+
+const SUMMER_WAIT = {
+  configuracion: 'El sondeo aún no empieza. Primero los alumnos eligen sus cursos; después el administrador decide cuáles se abren y te asigna los tuyos.',
+  sondeo_abierto: 'El sondeo sigue abierto y los alumnos están eligiendo cursos. Cuando cierre, el administrador decidirá cuáles se abren y te avisaremos si te asigna uno.',
+  sondeo_cerrado: 'El sondeo ya cerró. El administrador está decidiendo qué cursos se abren; te avisaremos si te asigna uno.',
+  cursos_en_evaluacion: 'El administrador está abriendo los cursos y asignando docentes. Te avisaremos si te asigna uno.'
+}
+
 export default function ProposalBuilder() {
   const { period } = useOutletContext()
   const { profile } = useAuth()
@@ -40,8 +51,10 @@ export default function ProposalBuilder() {
   const [dirty, setDirty] = useState(false)              // hay cambios sin guardar
   const [pendingReqs, setPendingReqs] = useState(0)      // regular: pedidos de alumnos sin responder
 
+  const [waiting, setWaiting] = useState(false)          // verano: aún no tiene cursos que armar
+
   const isSummer = period?.type === 'verano'
-  const canShare = isSummer && ['cursos_en_evaluacion', 'sugerencias'].includes(period?.state)
+  const canShare = isSummer && period?.state === 'cursos_en_evaluacion'
   const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
 
   async function refreshChecks(id) {
@@ -55,7 +68,7 @@ export default function ProposalBuilder() {
   // Carga inicial
   useEffect(() => {
     if (!period?.id) return
-    setBusy(true)
+    setBusy(true); setWaiting(false)
     ;(async () => {
       try {
         const [rooms, refs] = await Promise.all([
@@ -74,6 +87,10 @@ export default function ProposalBuilder() {
         // «Mi propuesta» abre directo el horario: el borrador en curso, el horario ya enviado
         // o uno nuevo copiado del último horario (la base decide cuál).
         if (!proposalId) {
+          if (period.type === 'verano' && SUMMER_BEFORE_COURSES.includes(period.state)) {
+            setWaiting(true)
+            return
+          }
           const id = await createDraft({ periodId: period.id })
           nav(`/docente/horario?id=${id}`, { replace: true })
           return
@@ -92,10 +109,13 @@ export default function ProposalBuilder() {
           })))
           if (detail.status === 'draft') await refreshChecks(proposalId)
         }
-      } catch (e) { setError(e.message) }
+      } catch (e) {
+        if (period.type === 'verano' && e.message?.startsWith(NO_SUMMER_COURSES)) setWaiting(true)
+        else setError(e.message)
+      }
       finally { setBusy(false) }
     })()
-  }, [period?.id, proposalId, profile?.id])
+  }, [period?.id, period?.state, proposalId, profile?.id])
 
   // Secciones del proposal
   const sections = useMemo(() => {
@@ -145,7 +165,7 @@ export default function ProposalBuilder() {
 
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
-  // Verano: después de las sugerencias el horario queda fijo (los alumnos decidieron con él)
+  // Verano: desde la confirmación final el horario queda fijo (los alumnos decidieron con él)
   const summerLocked = isSummer && !canShare
   const canEdit = isDraft && !summerLocked
 
@@ -205,9 +225,7 @@ export default function ProposalBuilder() {
       await refreshChecks(proposal.id)
       await shareSummerProposal(proposal.id)
       setProposal(await getProposalDetail(proposal.id))
-      setMsg(period.state === 'sugerencias'
-        ? 'Horario compartido. Los alumnos de tu curso ya lo ven y pueden enviarte sugerencias.'
-        : 'Horario compartido. Los alumnos lo verán cuando empiece la etapa de sugerencias.')
+      setMsg('Horario compartido. Los alumnos lo verán en la confirmación final y decidirán si se quedan en el curso.')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
   }
@@ -230,12 +248,23 @@ export default function ProposalBuilder() {
 
   if (busy) return <Spinner />
   if (!period) return null
+  if (!proposal && waiting) {
+    return (
+      <Card title="Mi propuesta de horario">
+        <EmptyState icon="⏳" title="Todavía no tienes cursos de verano asignados"
+          description={SUMMER_WAIT[period.state] ?? 'El administrador no te ha asignado cursos de verano. Si crees que es un error, avísale.'} />
+        <div style={{ textAlign: 'center', marginTop: 12 }}>
+          <Link to="/demanda-verano"><Button variant="ghost">Ver la demanda de verano</Button></Link>
+        </div>
+      </Card>
+    )
+  }
   if (!proposal) {
     return (
       <Card title="Mi propuesta de horario">
         <EmptyState icon="📝" title="Arma tu horario para este periodo"
           description={isSummer
-            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos para recibir sugerencias; después de la confirmación final lo envías como horario final.'
+            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos, que confirman si se quedan en el curso; después de la confirmación final lo envías como horario final.'
             : 'SICHA copia tu último horario para que solo cambies lo necesario. Cuando esté listo, lo envías y queda como tu horario final.'} />
         {error && <div className="alert alert--error">{error}</div>}
         <div style={{ textAlign: 'center', marginTop: 12 }}>
@@ -273,13 +302,13 @@ export default function ProposalBuilder() {
                 {saving ? '…' : 'Guardar borrador'}
               </Button>
             )}
-            <span title={!canShare ? 'Se comparte mientras los cursos están en evaluación o en la etapa de sugerencias' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
+            <span title={!canShare ? 'Se comparte mientras los cursos están en evaluación' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
               <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
                 disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
                 1. Compartir con alumnos
               </Button>
             </span>
-            <span title={!canSendSummer ? 'Se habilita después de las sugerencias y la confirmación final de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
+            <span title={!canSendSummer ? 'Se habilita después de la confirmación final de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
               <Button variant="primary" onClick={onSubmit}
                 disabled={saving || !canSendSummer || !proposal.shared_at || hasConflicts || ruleBreaks.length > 0}>
                 2. Enviar horario final
@@ -294,7 +323,7 @@ export default function ProposalBuilder() {
           {proposal.shared_at
             ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
             : <>Aún no lo compartes con los alumnos.</>}
-          {' '}Orden en verano: compartir → sugerencias de los alumnos → confirmación final → enviar horario final.
+          {' '}Orden en verano: compartir → confirmación final de los alumnos → enviar horario final.
         </div>
       )}
       {proposal.status === 'approved' && (

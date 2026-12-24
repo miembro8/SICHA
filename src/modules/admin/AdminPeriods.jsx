@@ -14,7 +14,6 @@ const STATES = {
     ['sondeo_abierto',          'Sondeo abierto'],
     ['sondeo_cerrado',          'Sondeo cerrado'],
     ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
-    ['sugerencias',             'Sugerencias de los alumnos'],
     ['confirmacion_final',      'Confirmación final de los alumnos'],
     ['cursos_confirmados',      'Recuento final y horario final'],
     ['horario_publicado',       'Horario guía publicado'],
@@ -32,8 +31,7 @@ const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
 
 const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
-  sugerencias: 'Los alumnos ven el horario compartido y envían sugerencias; los docentes las aceptan o rechazan.',
-  confirmacion_final: 'Cada alumno decide si se queda o se retira. No puede agregar cursos.',
+  confirmacion_final: 'Los alumnos ven el horario que compartió cada docente y deciden si se quedan o se retiran. No pueden agregar cursos. Antes, todos los docentes deben haber compartido su horario.',
   cursos_confirmados: 'Al pasar aquí desde la confirmación final, SICHA recuenta: el curso bajo el mínimo no se abre. Luego cada docente envía su horario final y tú publicas el horario guía.'
 }
 
@@ -44,7 +42,6 @@ const fromLocal = v => (v ? new Date(v).toISOString() : null)
 function PeriodRow({ p, onDone }) {
   const [state, setState] = useState(p.state)
   const [closes, setCloses] = useState(toLocal(p.survey_closes_at))
-  const [sugCloses, setSugCloses] = useState(toLocal(p.suggestions_close_at))
   const [confCloses, setConfCloses] = useState(toLocal(p.confirmation_closes_at))
   const [confirmPublish, setConfirmPublish] = useState(false)
   const [readiness, setReadiness] = useState(null)
@@ -98,8 +95,7 @@ function PeriodRow({ p, onDone }) {
               ' Ojo: este paso hace el recuento final y no se deshace.'}
           </span>
           {(() => {
-            const until = p.state === 'sugerencias' ? p.suggestions_close_at
-              : p.state === 'confirmacion_final' ? p.confirmation_closes_at : null
+            const until = p.state === 'confirmacion_final' ? p.confirmation_closes_at : null
             if (!until || state === p.state || new Date(until) <= new Date()) return null
             return (
               <div className="alert alert--warning" style={{ marginTop: 6 }}>
@@ -118,17 +114,6 @@ function PeriodRow({ p, onDone }) {
                 onChange={e => setCloses(e.target.value)} disabled={busy} />
               <Button size="sm" variant="ghost" disabled={busy}
                 onClick={() => run(() => updatePeriod(p.id, { survey_closes_at: fromLocal(closes) }))}>Guardar</Button>
-            </div>
-          </div>
-        )}
-        {p.type === 'verano' && (
-          <div className="form-row">
-            <label className="form-label">Cierre de sugerencias</label>
-            <div className="admin__row">
-              <input className="form-input" type="datetime-local" value={sugCloses}
-                onChange={e => setSugCloses(e.target.value)} disabled={busy} />
-              <Button size="sm" variant="ghost" disabled={busy}
-                onClick={() => run(() => updatePeriod(p.id, { suggestions_close_at: fromLocal(sugCloses) }))}>Guardar</Button>
             </div>
           </div>
         )}

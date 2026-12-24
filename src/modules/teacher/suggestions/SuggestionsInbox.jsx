@@ -6,7 +6,6 @@ import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
 import SuggestionGroupCard from './SuggestionGroupCard'
 import Heatmap from '../../../components/charts/Heatmap'
-import SummerSuggestions from './SummerSuggestions'
 import CourseTitle from '../../../components/CourseTitle'
 import { prettyCourseName } from '../../../shared/courseName'
 
@@ -32,7 +31,12 @@ export default function SuggestionsInbox() {
   }
 
   if (period?.type === 'verano') {
-    return <SummerSuggestions period={period} />
+    return (
+      <Card title="Solicitudes de estudiantes">
+        <EmptyState icon="☀️" title="En verano no hay solicitudes de cambio"
+          description="Los alumnos ven el horario que compartes y confirman si se quedan en el curso o se retiran. Las solicitudes son solo del ciclo regular." />
+      </Card>
+    )
   }
   if (busy) return <Spinner label="Cargando solicitudes…" />
   if (error) return <div className="alert alert--error">{error}</div>

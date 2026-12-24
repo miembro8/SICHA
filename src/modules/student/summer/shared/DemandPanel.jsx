@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../../../services/supabase'
-import { getDemand, getPlanCourseIds } from '../../../../services/summer.service'
+import { getDemand, getInterestedStudents, getPlanCourseIds } from '../../../../services/summer.service'
 import { prettyCourseName } from '../../../../shared/courseName'
 
 /* schoolId: si se indica, solo se muestran los cursos del plan de esa escuela
    (EPIES o EPIEC). El conteo de un curso común a ambas es el total. */
 export default function DemandPanel({ periodId, schoolId = null, title = 'Demanda en vivo' }) {
   const [rows, setRows] = useState([])
+  const [students, setStudents] = useState(null)   // alumnos distintos, no elecciones
   const [busy, setBusy] = useState(true)
   const debounceRef = useRef(null)
 
   async function load() {
     try {
-      const [data, planIds] = await Promise.all([
+      const [data, planIds, interested] = await Promise.all([
         getDemand(periodId),
-        schoolId ? getPlanCourseIds(schoolId) : Promise.resolve(null)
+        schoolId ? getPlanCourseIds(schoolId) : Promise.resolve(null),
+        getInterestedStudents(periodId, schoolId).catch(() => null)   // sin este dato, la demanda por curso igual se muestra
       ])
       setRows(data.filter(r => r.interested_count > 0 && (!planIds || planIds.has(r.course_id))))
+      setStudents(interested)
     } finally {
       setBusy(false)
     }
@@ -55,7 +58,6 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
   }
 
   const scaleMax = Math.max(...rows.map(r => Math.max(r.interested_count, r.threshold ?? 0)), 1) * 1.1
-  const total = rows.reduce((a, r) => a + r.interested_count, 0)
   const okCount = rows.filter(r => !r.is_low).length
   const lowCount = rows.length - okCount
 
@@ -69,8 +71,8 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
       {rows.length > 0 && (
         <div className="demand-kpis">
           <div className="demand-kpi">
-            <span className="demand-kpi__value">{total}</span>
-            <span className="demand-kpi__label">alumnos interesados</span>
+            <span className="demand-kpi__value">{students ?? '—'}</span>
+            <span className="demand-kpi__label">{students === 1 ? 'alumno interesado' : 'alumnos interesados'}</span>
           </div>
           <div className="demand-kpi is-ok">
             <span className="demand-kpi__value">{okCount}</span>

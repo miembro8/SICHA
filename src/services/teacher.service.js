@@ -195,7 +195,7 @@ export async function getClassrooms() {
   return data ?? []
 }
 
-/* ---------- Verano: compartir con alumnos, reglas y sugerencias ---------- */
+/* ---------- Verano: compartir con alumnos y reglas ---------- */
 export async function shareSummerProposal(proposalId) {
   const { error } = await supabase.rpc('share_summer_proposal', { p_proposal_id: proposalId })
   if (error) throw error
@@ -208,24 +208,4 @@ export async function checkSummerProposal(proposalId) {
   return (data ?? []).map(c => ({
     ...c, day_of_week: dayName(c.day_of_week), start_time: hhmm(c.start_time), end_time: hhmm(c.end_time)
   }))
-}
-
-export async function getSummerSuggestionGroups(periodId) {
-  const { data, error } = await supabase.rpc('summer_suggestion_groups', { p_period_id: periodId })
-  if (error) throw error
-  return (data ?? []).map(g => ({
-    ...g,
-    day_name: g.proposed_day ? dayName(g.proposed_day) : null,
-    start: hhmm(g.proposed_start), end: hhmm(g.proposed_end)
-  }))
-}
-
-export async function resolveSummerSuggestions(periodId, g, accept, reply) {
-  const { data, error } = await supabase.rpc('resolve_summer_suggestions', {
-    p_period_id: periodId, p_course_id: g.course_id,
-    p_day: g.proposed_day ?? null, p_start: g.proposed_start ?? null, p_end: g.proposed_end ?? null,
-    p_accept: accept, p_reply: reply || null
-  })
-  if (error) throw error
-  return data
 }
