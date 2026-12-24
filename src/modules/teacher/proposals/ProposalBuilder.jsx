@@ -175,7 +175,7 @@ export default function ProposalBuilder() {
       await replaceProposalSlots(proposal.id, slots)
       await refreshChecks(proposal.id)
       setProposal(p => ({ ...p, shared_at: null }))
-      setMsg(isSummer ? 'Borrador guardado. Si ya lo habías compartido, vuelve a compartirlo para que los alumnos vean el cambio.' : 'Borrador guardado')
+      setMsg(isSummer && proposal.shared_at ? 'Borrador guardado. Vuelve a compartirlo para que los alumnos vean el cambio.' : 'Borrador guardado')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
   }
@@ -216,6 +216,10 @@ export default function ProposalBuilder() {
 
   // Las reglas se revisan con lo último guardado; si hay cambios sin guardar, se revisan al compartir
   const ruleBreaks = dirty ? [] : summerChecks.filter(c => c.severity === 'regla')
+
+  // Cruce con un curso del mismo ciclo cuyo docente aún no comparte: gana quien comparte primero
+  const draftBreaks = dirty ? [] : summerChecks.filter(c => c.severity === 'regla_borrador')
+  const sameCycle = [...ruleBreaks, ...draftBreaks]
 
   async function onShare() {
     if (slots.length === 0) { setError('Agrega al menos un bloque antes de compartir'); return }
@@ -343,16 +347,20 @@ export default function ProposalBuilder() {
       {dirty && isSummer && isDraft && (
         <div className="alert alert--warning">Tienes cambios sin guardar. Al guardar o compartir, SICHA vuelve a revisar las reglas.</div>
       )}
-      {ruleBreaks.length > 0 && (
+      {sameCycle.length > 0 && (
         <div className="alert alert--error">
-          <strong>Regla general: cursos del mismo ciclo no pueden cruzarse.</strong>
+          <strong>Cruce no permitido: los cursos del mismo ciclo no pueden ir a la misma hora.</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
-            {ruleBreaks.map((c, i) => (
+            {sameCycle.map((c, i) => (
               <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}
-                {c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
+                {c.severity === 'regla' && c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
             ))}
           </ul>
-          <div style={{ fontSize: 12, marginTop: 4 }}>Puedes guardar, pero no compartir ni enviar hasta moverlo.</div>
+          <div style={{ marginTop: 6 }}>
+            {ruleBreaks.length > 0
+              ? 'No podrás compartir ni enviar tu horario hasta que cambies la hora.'
+              : 'Cambia la hora o coordina con el otro docente. El primero que comparta conserva la hora; el otro no podrá compartir hasta cambiarla.'}
+          </div>
         </div>
       )}
       {summerChecks.some(c => c.severity === 'aviso') && (

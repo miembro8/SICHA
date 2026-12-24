@@ -77,12 +77,12 @@
 /* ---------- Builder ---------- */
 .builder {
   display: grid;
-  grid-template-columns: 300px 1fr 320px;
+  grid-template-columns: 280px minmax(0, 1fr) 220px;
   gap: var(--sp-4);
   align-items: start;
 }
-@media (max-width: 1400px) { .builder { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 900px)  { .builder { grid-template-columns: 1fr; } }
+@media (max-width: 1500px) { .builder { grid-template-columns: 280px minmax(0, 1fr); } }
+@media (max-width: 900px)  { .builder { grid-template-columns: minmax(0, 1fr); } }
 
 .builder__panel {
   background: var(--c-surface);
@@ -162,7 +162,7 @@
   }
   .prop-card__actions { width: 100%; }
 
-  .builder { grid-template-columns: 1fr !important; }
+  .builder { grid-template-columns: minmax(0, 1fr) !important; }
   .slot-form__row { grid-template-columns: 1fr; }
   .slot-form input,
   .slot-form select { font-size: 16px; }
