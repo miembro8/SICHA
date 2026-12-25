@@ -88,13 +88,37 @@ export async function publishSchedule(periodId, note = null) {
   return data
 }
 
-/* ---------- Verano: abrir (con docente) o descartar un curso ---------- */
-export async function decideSummerCourse({ periodId, courseId, open, sections = 1, teacherId = null, min = null, capacity = null }) {
+/* ---------- Verano: abrir (un docente por sección) o descartar un curso ---------- */
+export async function discardSummerCourse(periodId, courseId) {
   const { error } = await supabase.rpc('decide_summer_course', {
-    p_period_id: periodId, p_course_id: courseId, p_open: open,
-    p_sections: sections, p_teacher_id: teacherId, p_min: min, p_capacity: capacity
+    p_period_id: periodId, p_course_id: courseId, p_open: false
   })
   if (error) throw error
+}
+
+/* Abre el curso con una sección por docente (A, B…), en el orden de `teachers`:
+   { teacher_id } si tiene cuenta, { teacher_name } si solo figura en el horario. */
+export async function openSummerCourse({ periodId, courseId, teachers, min = null, capacity = null }) {
+  const { error } = await supabase.rpc('open_summer_course', {
+    p_period_id: periodId, p_course_id: courseId, p_teachers: teachers, p_min: min, p_capacity: capacity
+  })
+  if (error) throw error
+}
+
+/* Quién dictó cada curso en el último ciclo regular, por sección */
+export async function getTeacherHistory() {
+  const { data, error } = await supabase.rpc('summer_teacher_history')
+  if (error) throw error
+  return data ?? []
+}
+
+/* Secciones abiertas del periodo, con su docente */
+export async function getOpenSections(periodId) {
+  const { data, error } = await supabase.from('sections')
+    .select('course_id, code, teacher_id, teacher_name')
+    .eq('period_id', periodId).eq('is_open', true).order('code')
+  if (error) throw error
+  return data ?? []
 }
 
 /* Docentes para asignar cursos */

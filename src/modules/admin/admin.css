@@ -23,3 +23,11 @@
 .admin__row { display: flex; gap: 6px; align-items: center; }
 .admin__row > .form-input, .admin__row > .form-select { flex: 1 1 160px; min-width: 0; }
 @media (max-width: 640px) { .admin__row { flex-wrap: wrap; } .admin__row > .btn { flex: 1 1 auto; } }
+
+/* Verano: secciones de un curso y su docente */
+.admin__sections { display: grid; gap: 8px; margin-top: 10px; justify-items: start; white-space: normal; }
+.admin__section { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin__section > span:first-child { min-width: 76px; font-size: 13px; }
+.admin__section .form-select { width: min(300px, 100%); }
+.admin__section .form-input { width: 64px; }
+.admin__sections p { margin: 0; }
