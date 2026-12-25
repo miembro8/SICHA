@@ -24,20 +24,14 @@ export async function setUserActive(userId, active) {
   if (error) throw error
 }
 
-/* Nombres de docentes tal como aparecen en los horarios, para vincularlos a una cuenta */
-export async function listTeacherNames() {
+/* Registro de docentes: nombre del horario y cuenta vinculada (teacher_id null: sin cuenta) */
+export async function listDocentes() {
   const { data, error } = await supabase
-    .from('sections')
-    .select('teacher_name, teacher_id')
-    .not('teacher_name', 'is', null)
+    .from('docentes')
+    .select('id, full_name, profile_id')
+    .order('full_name')
   if (error) throw error
-  const map = new Map()
-  for (const r of data ?? []) {
-    const cur = map.get(r.teacher_name) ?? { teacher_name: r.teacher_name, teacher_id: null }
-    if (r.teacher_id) cur.teacher_id = r.teacher_id
-    map.set(r.teacher_name, cur)
-  }
-  return [...map.values()].sort((a, b) => a.teacher_name.localeCompare(b.teacher_name))
+  return (data ?? []).map(d => ({ id: d.id, teacher_name: d.full_name, teacher_id: d.profile_id }))
 }
 
 export async function linkTeacherName(teacherName, teacherId) {
@@ -97,7 +91,7 @@ export async function discardSummerCourse(periodId, courseId) {
 }
 
 /* Abre el curso con una sección por docente (A, B…), en el orden de `teachers`:
-   { teacher_id } si tiene cuenta, { teacher_name } si solo figura en el horario. */
+   { teacher_name } si figura en el registro, { teacher_id } si es una cuenta que aún no figura. */
 export async function openSummerCourse({ periodId, courseId, teachers, min = null, capacity = null }) {
   const { error } = await supabase.rpc('open_summer_course', {
     p_period_id: periodId, p_course_id: courseId, p_teachers: teachers, p_min: min, p_capacity: capacity
@@ -105,7 +99,7 @@ export async function openSummerCourse({ periodId, courseId, teachers, min = nul
   if (error) throw error
 }
 
-/* Quién dictó cada curso en el último ciclo regular, por sección */
+/* Quiénes dictaron cada curso en su último ciclo regular */
 export async function getTeacherHistory() {
   const { data, error } = await supabase.rpc('summer_teacher_history')
   if (error) throw error

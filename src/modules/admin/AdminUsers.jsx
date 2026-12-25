@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  listUsers, setUserRole, setUserActive, listTeacherNames, linkTeacherName
+  listUsers, setUserRole, setUserActive, listDocentes, linkTeacherName
 } from '../../services/admin.service'
 import { getSchools } from '../../services/schools.service'
 import { useAuth } from '../../hooks/useAuth'
@@ -29,7 +29,7 @@ export default function AdminUsers() {
   const [editing, setEditing] = useState(null) // { id, role, schoolId }
 
   async function load() {
-    const [u, s, n] = await Promise.all([listUsers(), getSchools(), listTeacherNames()])
+    const [u, s, n] = await Promise.all([listUsers(), getSchools(), listDocentes()])
     setUsers(u); setSchools(s); setNames(n)
   }
 

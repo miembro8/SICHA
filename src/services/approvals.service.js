@@ -2,6 +2,11 @@ import { supabase } from './supabase'
 import { PROPOSAL_STATUS, LOG_ACTION } from './statusMaps'
 import { dayName, hhmm } from '../shared/schedule/days'
 
+/* Nombre del docente según sus secciones; el de la cuenta, solo si el horario no tiene bloques */
+const teacherNameOf = p =>
+  [...new Set((p?.proposal_slots ?? []).map(s => s.sections?.teacher_name).filter(Boolean))].join(', ')
+    || p?.teacher?.full_name || '—'
+
 /* Horarios que los docentes ya enviaron (solo el admin) */
 export async function getMyQueue() {
   const { data, error } = await supabase.rpc('proposals_waiting_for_me')
@@ -16,7 +21,7 @@ export async function getMyQueue() {
       id,
       teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
       schools (name),
-      proposal_slots (id, section_id)
+      proposal_slots (id, section_id, sections (teacher_name))
     `)
     .in('id', ids)
   if (e2) throw e2
@@ -28,7 +33,7 @@ export async function getMyQueue() {
       proposal_id: r.id,
       status: PROPOSAL_STATUS[r.status] ?? r.status,
       submitted_at: r.submitted_at,
-      teacher_name: x.teacher?.full_name ?? '—',
+      teacher_name: teacherNameOf(x),
       school_name: x.schools?.name,
       sections_count: new Set((x.proposal_slots ?? []).map(s => s.section_id)).size,
       slots_count: (x.proposal_slots ?? []).length
@@ -44,7 +49,7 @@ export async function getSharedSchedules() {
       id, shared_at,
       teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
       academic_periods!inner (is_active, type),
-      proposal_slots (section_id)
+      proposal_slots (section_id, sections (teacher_name))
     `)
     .eq('status', 'borrador')
     .eq('academic_periods.is_active', true)
@@ -53,7 +58,7 @@ export async function getSharedSchedules() {
     .order('shared_at', { ascending: false })
   if (error) throw error
   return (data ?? []).map(p => ({
-    proposal_id: p.id, shared_at: p.shared_at, teacher_name: p.teacher?.full_name ?? '—',
+    proposal_id: p.id, shared_at: p.shared_at, teacher_name: teacherNameOf(p),
     sections_count: new Set(p.proposal_slots.map(s => s.section_id)).size, slots_count: p.proposal_slots.length
   }))
 }
@@ -70,7 +75,7 @@ export async function getProposalForReview(proposalId) {
         proposal_slots (
           id, section_id, day_of_week, start_time, end_time, category, classroom_id,
           classrooms (id, name),
-          sections (id, code, courses (id, code, name))
+          sections (id, code, teacher_name, courses (id, code, name))
         )
       `)
       .eq('id', proposalId)
@@ -102,14 +107,14 @@ export async function getProposalForReview(proposalId) {
       version: p.version,
       submitted_at: p.submitted_at,
       shared_at: p.shared_at,
-      teacher_name: p.teacher?.full_name ?? '—',
+      teacher_name: teacherNameOf(p),
       school_name: p.schools?.name
     },
     log: (logRes.data ?? []).map(l => ({
       ...l,
       action: LOG_ACTION[l.action] ?? l.action,
       from_status: PROPOSAL_STATUS[l.from_status] ?? l.from_status,
-      actor_name: l.actor?.full_name ?? '—'
+      actor_name: l.actor_role === 'teacher' ? teacherNameOf(p) : l.actor?.full_name ?? '—'
     })),
     sections: [...sectionsMap.values()],
     slots: p.proposal_slots.map(s => ({

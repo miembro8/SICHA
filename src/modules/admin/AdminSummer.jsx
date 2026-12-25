@@ -4,7 +4,7 @@ import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
 import {
   upsertSummerCourse, openSummerCourse, discardSummerCourse,
-  listTeachers, getTeacherHistory, getOpenSections, updatePeriod
+  listTeachers, listDocentes, getTeacherHistory, getOpenSections, updatePeriod
 } from '../../services/admin.service'
 import { supabase } from '../../services/supabase'
 import Card from '../../components/Card'
@@ -18,34 +18,40 @@ import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
 
-// Un docente con cuenta se identifica por su id; uno que solo figura en el horario, por su nombre
-const keyOf = t => (t.teacher_id ? `id:${t.teacher_id}` : `name:${t.teacher_name}`)
+// Un docente se identifica por su nombre en el registro; una cuenta que aún no figura en él, por su id
+const keyOf = t => (t.teacher_name ? `name:${t.teacher_name}` : `id:${t.teacher_id}`)
 const fromKey = k => (k.startsWith('id:') ? { teacher_id: k.slice(3) } : { teacher_name: k.slice(5) })
-const uniqueKeys = list => [...new Set(list.map(keyOf))]
 
 /* Docente de una sección. Primero los que dictaron el curso, según el horario del último ciclo regular. */
-function TeacherSelect({ section, value, past, teachers, names, disabled, onChange }) {
-  const pastKeys = uniqueKeys(past)
+function TeacherSelect({ section, value, past, docentes, teachers, disabled, onChange }) {
+  const accountOf = id => teachers.find(t => t.id === id)
   const label = new Map([
-    ...names.map(n => [`name:${n}`, n]),
-    ...teachers.map(t => [`id:${t.id}`, t.full_name || t.email])
+    ...docentes.map(d => {
+      const account = accountOf(d.teacher_id)
+      // Si la cuenta tiene otro nombre (cuentas de prueba), se indica cuál es
+      return [keyOf(d), account && account.full_name !== d.teacher_name ? `${d.teacher_name} (${account.full_name})` : d.teacher_name]
+    }),
+    ...teachers.filter(t => !docentes.some(d => d.teacher_id === t.id)).map(t => [`id:${t.id}`, t.full_name || t.email])
   ])
+  const pastKeys = past.map(keyOf)
+  const withAccount = new Set(docentes.filter(d => d.teacher_id).map(keyOf))
   const others = [...label.keys()].filter(k => !pastKeys.includes(k))
-  const option = k => <option key={k} value={k}>{label.get(k) ?? past.find(t => keyOf(t) === k)?.teacher_name}</option>
+  const hasAccount = k => k.startsWith('id:') || withAccount.has(k)
+  const option = k => <option key={k} value={k}>{label.get(k) ?? k.slice(5)}</option>
   return (
     <label className="admin__section">
       <span>Sección {section}</span>
       <select className="form-select" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
         <option value="">Elige docente…</option>
         {pastKeys.length > 0 && <optgroup label={`Dictó este curso en ${past[0].period_code}`}>{pastKeys.map(option)}</optgroup>}
-        <optgroup label="Con cuenta">{others.filter(k => k.startsWith('id:')).map(option)}</optgroup>
-        <optgroup label="Sin cuenta todavía">{others.filter(k => k.startsWith('name:')).map(option)}</optgroup>
+        <optgroup label="Con cuenta">{others.filter(hasAccount).map(option)}</optgroup>
+        <optgroup label="Sin cuenta todavía">{others.filter(k => !hasAccount(k)).map(option)}</optgroup>
       </select>
     </label>
   )
 }
 
-function Row({ r, periodId, teachers, names, past, open, onDone }) {
+function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
@@ -56,10 +62,10 @@ function Row({ r, periodId, teachers, names, past, open, onDone }) {
   const isOpen = r.course_status === 'confirmado'
   const suggested = Math.max(1, Math.ceil(r.interested_count / (cap || 1)))
   const sections = Math.min(10, Math.max(1, count ?? (isOpen && open.length ? open.length : suggested)))
-  const pastKeys = uniqueKeys(past)
+  const pastKeys = past.map(keyOf)
   const chosen = Array.from({ length: sections }, (_, i) =>
     picks[i] ?? (isOpen && open[i] ? keyOf(open[i]) : pastKeys[i] ?? ''))
-  const withoutAccount = chosen.filter(k => k.startsWith('name:')).map(k => k.slice(5))
+  const withoutAccount = docentes.filter(d => !d.teacher_id && chosen.includes(keyOf(d))).map(d => d.teacher_name)
 
   async function decide(toOpen) {
     setBusy(true); setError(null)
@@ -108,12 +114,12 @@ function Row({ r, periodId, teachers, names, past, open, onDone }) {
             )}
           </label>
           {chosen.map((k, i) => (
-            <TeacherSelect key={i} section={String.fromCharCode(65 + i)} value={k} past={past} teachers={teachers} names={names}
+            <TeacherSelect key={i} section={String.fromCharCode(65 + i)} value={k} past={past} docentes={docentes} teachers={teachers}
               disabled={busy} onChange={v => setPicks(p => ({ ...p, [i]: v }))} />
           ))}
           {withoutAccount.length > 0 && (
             <p className="admin__muted">
-              Sin cuenta: {[...new Set(withoutAccount)].join(', ')}. Para que arme su horario, vincúlalo en «Usuarios y roles».
+              Sin cuenta: {withoutAccount.join(', ')}. Para que arme su horario, vincúlalo en «Usuarios y roles».
             </p>
           )}
           <Button size="sm" variant="primary" disabled={busy || chosen.includes('')}
@@ -132,6 +138,7 @@ export default function AdminSummer() {
   const [period, setPeriod] = useState(null)
   const [rows, setRows] = useState([])
   const [teachers, setTeachers] = useState([])
+  const [docentes, setDocentes] = useState([])
   const [history, setHistory] = useState([])
   const [openSections, setOpenSections] = useState([])
   const [timeline, setTimeline] = useState([])
@@ -153,6 +160,7 @@ export default function AdminSummer() {
         const p = await getActiveSummerPeriod()
         setPeriod(p)
         listTeachers().then(setTeachers, () => setTeachers([]))
+        listDocentes().then(setDocentes, e => setError(e.message))
         getTeacherHistory().then(setHistory, e => setError(e.message))
         if (p) {
           await load(p)
@@ -175,7 +183,6 @@ export default function AdminSummer() {
   const pending   = rows.filter(r => r.course_status !== 'confirmado' && r.course_status !== 'descartado')
   const reached   = pending.filter(r => !r.is_low).length
   const below     = pending.length - reached
-  const names = [...new Set(history.filter(h => !h.teacher_id).map(h => h.teacher_name))].sort((a, b) => a.localeCompare(b))
   const totalStudents = timeline.length ? timeline[timeline.length - 1].value : null
 
   return (
@@ -227,7 +234,7 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope/sección</th><th>Situación</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} teachers={teachers} names={names}
+                {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} teachers={teachers} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
             </table>
