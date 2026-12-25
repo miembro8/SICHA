@@ -4,29 +4,18 @@ import { signIn } from '../../services/auth.service'
 import Button from '../../components/Button'
 import AuthLayout from './AuthLayout'
 
-// Dominio interno para autoridades (docentes).
-// No es un correo real; Supabase lo usa como identificador.
-const AUTHORITY_DOMAIN = 'docente.uni.edu.pe'
-
 export default function Login() {
-  const [userOrEmail, setUserOrEmail] = useState('')
-  const [password, setPwd]            = useState('')
-  const [error, setError]             = useState(null)
-  const [busy, setBusy]               = useState(false)
+  const [email, setEmail]       = useState('')
+  const [password, setPwd]      = useState('')
+  const [error, setError]       = useState(null)
+  const [busy, setBusy]         = useState(false)
   const nav = useNavigate()
   const loc = useLocation()
-
-  function resolveEmail(input) {
-    const trimmed = input.trim().toLowerCase()
-    if (trimmed.includes('@')) return trimmed
-    return `${trimmed}@${AUTHORITY_DOMAIN}`
-  }
 
   async function onSubmit(e) {
     e.preventDefault()
     setBusy(true); setError(null)
     try {
-      const email = resolveEmail(userOrEmail)
       await signIn({ email, password })
       nav(loc.state?.from?.pathname ?? '/', { replace: true })
     } catch (err) {
@@ -42,14 +31,14 @@ export default function Login() {
         <h1 className="auth__title">Bienvenido a <span className="serif-accent">SICHA</span></h1>
         <p className="auth__sub">Ingresa con tu correo institucional para continuar.</p>
 
-        <label className="auth__label">Usuario o correo</label>
+        <label className="auth__label">Correo institucional</label>
         <input
-          type="text"
+          type="email"
           required
           autoComplete="username"
-          value={userOrEmail}
-          onChange={e => setUserOrEmail(e.target.value)}
-          placeholder="usuario@uni.pe o jperez"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+          placeholder="usuario@uni.pe o usuario@uni.edu.pe"
           className="auth__input"
         />
 
