@@ -22,8 +22,8 @@ const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado
 const keyOf = t => (t.teacher_name ? `name:${t.teacher_name}` : `id:${t.teacher_id}`)
 const fromKey = k => (k.startsWith('id:') ? { teacher_id: k.slice(3) } : { teacher_name: k.slice(5) })
 
-/* Docente de una sección. Primero los que dictaron el curso, según el horario del último ciclo regular. */
-function TeacherSelect({ section, value, past, docentes, teachers, disabled, onChange }) {
+/* Docente propuesto para un grupo. Primero los que dictaron el curso, según el horario del último ciclo regular. */
+function TeacherSelect({ title, value, past, docentes, teachers, disabled, onChange }) {
   const accountOf = id => teachers.find(t => t.id === id)
   const label = new Map([
     ...docentes.map(d => {
@@ -40,7 +40,7 @@ function TeacherSelect({ section, value, past, docentes, teachers, disabled, onC
   const option = k => <option key={k} value={k}>{label.get(k) ?? k.slice(5)}</option>
   return (
     <label className="admin__section">
-      <span>Sección {section}</span>
+      <span>{title}</span>
       <select className="form-select" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
         <option value="">Elige docente…</option>
         {pastKeys.length > 0 && <optgroup label={`Dictó este curso en ${past[0].period_code}`}>{pastKeys.map(option)}</optgroup>}
@@ -51,20 +51,25 @@ function TeacherSelect({ section, value, past, docentes, teachers, disabled, onC
   )
 }
 
+// En verano se proponen 1 o 2 docentes por curso; la sección la designa la facultad
+const MAX_GROUPS = 2
+
 function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
-  const [picks, setPicks] = useState({})        // cambios del admin, por número de sección
+  const [picks, setPicks] = useState({})        // cambios del admin, por grupo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
   const isOpen = r.course_status === 'confirmado'
-  const suggested = Math.max(1, Math.ceil(r.interested_count / (cap || 1)))
-  const sections = Math.min(10, Math.max(1, count ?? (isOpen && open.length ? open.length : suggested)))
-  const pastKeys = past.map(keyOf)
-  const chosen = Array.from({ length: sections }, (_, i) =>
-    picks[i] ?? (isOpen && open[i] ? keyOf(open[i]) : pastKeys[i] ?? ''))
+  const suggested = r.interested_count > (cap || 1) ? MAX_GROUPS : 1
+  const groups = count ?? (isOpen && open.length ? open.length : suggested)
+  // Se sugiere a quienes dictaron la teoría; si fue uno solo, a él en los dos grupos
+  const theory = past.filter(t => t.section_code)
+  const likely = (theory.length ? theory : past).map(keyOf)
+  const chosen = Array.from({ length: groups }, (_, i) =>
+    picks[i] ?? (isOpen && open[i] ? keyOf(open[i]) : likely[i] ?? likely[0] ?? ''))
   const withoutAccount = docentes.filter(d => !d.teacher_id && chosen.includes(keyOf(d))).map(d => d.teacher_name)
 
   async function decide(toOpen) {
@@ -94,7 +99,7 @@ function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
         <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={min}
           onChange={e => setMin(Number(e.target.value))} disabled={busy} />
       </td>
-      <td data-label="Tope/sección">
+      <td data-label="Tope por grupo">
         <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={cap}
           onChange={e => setCap(Number(e.target.value))} disabled={busy} />
       </td>
@@ -106,15 +111,17 @@ function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
           onClick={() => decide(false)}>Descartar</Button>
         <div className="admin__sections">
           <label className="admin__section">
-            <span>Secciones</span>
-            <input className="form-input" type="number" min="1" max="10" value={sections} disabled={busy}
-              onChange={e => setCount(Number(e.target.value) || 1)} />
-            {sections !== suggested && (
+            <span>Grupos</span>
+            <select className="form-select" value={groups} disabled={busy} onChange={e => setCount(Number(e.target.value))}>
+              <option value={1}>1 grupo</option>
+              <option value={2}>2 grupos</option>
+            </select>
+            {groups !== suggested && (
               <span className="admin__muted">Con {r.interested_count} {r.interested_count === 1 ? 'alumno' : 'alumnos'} y tope de {cap}: {suggested}</span>
             )}
           </label>
           {chosen.map((k, i) => (
-            <TeacherSelect key={i} section={String.fromCharCode(65 + i)} value={k} past={past} docentes={docentes} teachers={teachers}
+            <TeacherSelect key={i} title={groups === 1 ? 'Docente' : `Docente, grupo ${i + 1}`} value={k} past={past} docentes={docentes} teachers={teachers}
               disabled={busy} onChange={v => setPicks(p => ({ ...p, [i]: v }))} />
           ))}
           {withoutAccount.length > 0 && (
@@ -123,9 +130,9 @@ function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
             </p>
           )}
           <Button size="sm" variant="primary" disabled={busy || chosen.includes('')}
-            title={chosen.includes('') ? 'Primero elige el docente de cada sección' : undefined}
+            title={chosen.includes('') ? 'Primero elige el docente' : undefined}
             onClick={() => decide(true)}>
-            {isOpen ? 'Guardar secciones' : sections === 1 ? 'Abrir curso' : `Abrir ${sections} secciones`}
+            {isOpen ? 'Guardar docentes' : 'Abrir curso'}
           </Button>
         </div>
         {error && <div className="alert alert--error">{error}</div>}
@@ -221,8 +228,8 @@ export default function AdminSummer() {
           </Button>
         )}>
         <p className="admin__muted">
-          El mínimo y el tope por sección se pueden cambiar por curso. SICHA sugiere cuántas secciones abrir según el tope,
-          y como docente a quien dictó el curso en el último ciclo regular; puedes cambiar ambos.
+          Al abrir un curso propones 1 o 2 docentes. Si los alumnos pasan del tope, SICHA sugiere dos grupos: pueden ser
+          del mismo docente o de dos distintos. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
         {error && <div className="alert alert--error">{error}</div>}
         {rows.length === 0 ? (
@@ -231,7 +238,7 @@ export default function AdminSummer() {
           <div className="admin__table">
             <table className="tbl">
               <thead>
-                <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope/sección</th><th>Situación</th><th>Decisión</th></tr>
+                <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Situación</th><th>Decisión</th></tr>
               </thead>
               <tbody>
                 {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} teachers={teachers} docentes={docentes}

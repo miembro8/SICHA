@@ -25,6 +25,7 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
           sectionId: sec.section_id,
           slotId: slot.id,
           sectionCode: sec.section_code,
+          groupLabel: sec.group_label,
           courseCode: sec.course_code,
           courseName: sec.course_name,
           day: slot.day_of_week,
@@ -83,7 +84,7 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
                     <div className="week-mobile__info">
                       <div className="week-mobile__code">{prettyCourseName(b.courseName) || b.courseCode}</div>
                       <div className="week-mobile__meta">
-                        {b.courseCode} · Sec. {b.sectionCode} · {b.category}
+                        {[b.courseCode, b.sectionCode && `Sec. ${b.sectionCode}`, b.groupLabel, b.category].filter(Boolean).join(' · ')}
                         {b.classroom && ` · ${b.classroom}`}
                       </div>
                     </div>

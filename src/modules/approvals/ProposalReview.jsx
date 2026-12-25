@@ -56,6 +56,7 @@ export default function ProposalReview() {
       return {
         section_id: sec.id,
         section_code: sec.code,
+        group_label: ps.group_label,
         course_code: course.code,
         course_name: course.name,
         color: getCourseColor(course.id),
@@ -114,13 +115,13 @@ export default function ProposalReview() {
           </div>
 
           <div className="review__panel">
-            <h3 className="review__panel-title">Secciones incluidas</h3>
+            <h3 className="review__panel-title">{proposal.is_summer ? 'Cursos incluidos' : 'Secciones incluidas'}</h3>
             {weekSections.map(sec => (
               <div key={sec.section_id} className="review__section-row">
                 <span className="review__color-dot" style={{ backgroundColor: sec.color }} />
                 <div style={{ flex: 1 }}>
                   <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code}
-                    extra={`${sec.slots.length} bloque(s)`} />
+                    extra={[sec.group_label, `${sec.slots.length} bloque(s)`].filter(Boolean).join(' · ')} />
                 </div>
               </div>
             ))}

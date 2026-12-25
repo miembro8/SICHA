@@ -21,7 +21,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, disabled }) {
     e.preventDefault()
     setError(null)
 
-    if (!sectionId) return setError('Selecciona una sección')
+    if (!sectionId) return setError('Elige el curso')
     if (start >= end) return setError('La hora de fin debe ser mayor que la de inicio')
 
     onAdd({
@@ -40,11 +40,11 @@ export default function SlotEditor({ sections, classrooms, onAdd, disabled }) {
   return (
     <form className="slot-form" onSubmit={submit}>
       <div>
-        <label>Sección</label>
+        <label>{sections.some(s => s.section_code) ? 'Sección' : 'Curso'}</label>
         <select value={sectionId} onChange={e => setSectionId(e.target.value)} disabled={disabled}>
           {sections.map(s => (
             <option key={s.section_id} value={s.section_id}>
-              {prettyCourseName(s.course_name) || s.course_code} ({s.course_code} · Sec. {s.section_code})
+              {prettyCourseName(s.course_name) || s.course_code} ({[s.course_code, s.section_code && `Sec. ${s.section_code}`, s.group_label].filter(Boolean).join(' · ')})
             </option>
           ))}
         </select>

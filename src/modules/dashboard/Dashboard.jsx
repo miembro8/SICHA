@@ -34,7 +34,8 @@ async function loadStats(role, profile) {
     return [
       { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: groups ? `${groups.length} cambio(s) distintos` : '' },
       { label: 'Cambio más pedido', value: top ? top.demand_count : '—', hint: top ? `${prettyCourseName(top.course_name) || top.course_code} (${top.section_code}): ${top.from_day ? `${top.from_day} ${top.from_start} → ` : ''}${top.proposed_day ?? 'otro'} ${top.proposed_start ?? ''}` : 'Sin pedidos' },
-      { label: 'Secciones a tu cargo', value: offerings ? offerings.reduce((a, o) => a + o.sections.length, 0) : '—', hint: period?.name ?? '' }
+      { label: period?.type === 'verano' ? 'Cursos a tu cargo' : 'Secciones a tu cargo',
+        value: !offerings ? '—' : period.type === 'verano' ? offerings.length : offerings.reduce((a, o) => a + o.sections.length, 0), hint: period?.name ?? '' }
     ]
   }
   if (role === 'admin') {
@@ -94,7 +95,8 @@ function TeacherCourses({ profile }) {
             <div key={o.offering_id} className="dash__course">
               <CourseTitle name={o.course_name} code={o.course_code} />
               <span className="u-muted" style={{ fontSize: 13 }}>
-                {o.cycle ? `Ciclo ${o.cycle} · ` : ''}{o.sections.length} {o.sections.length === 1 ? 'sección' : 'secciones'}
+                {o.cycle ? `Ciclo ${o.cycle} · ` : ''}{o.sections.length}{' '}
+                {state.period?.type === 'verano' ? (o.sections.length === 1 ? 'grupo' : 'grupos') : o.sections.length === 1 ? 'sección' : 'secciones'}
               </span>
             </div>
           ))}

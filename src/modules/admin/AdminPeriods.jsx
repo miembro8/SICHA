@@ -8,6 +8,9 @@ import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
 import './admin.css'
 
+// En verano no se habla de secciones: las designa la facultad
+const sectionWord = (p, n) => (p.type === 'verano' ? (n === 1 ? 'grupo' : 'grupos') : n === 1 ? 'sección' : 'secciones')
+
 const STATES = {
   verano: [
     ['configuracion',           'En configuración'],
@@ -214,7 +217,7 @@ function PeriodRow({ p, onDone }) {
                 <ul style={{ margin: '4px 0 4px 18px' }}>
                   {readiness.pending.map(t => (
                     <li key={t.teacher_id}>
-                      {t.teacher_name} · {t.sections} {t.sections === 1 ? 'sección' : 'secciones'}
+                      {t.teacher_name} · {t.sections} {sectionWord(p, t.sections)}
                       {t.has_draft ? ' (tiene un borrador sin enviar)' : ' (no ha empezado)'}
                     </li>
                   ))}
@@ -232,7 +235,7 @@ function PeriodRow({ p, onDone }) {
           )}
           {confirmPublish && readiness?.unlinked > 0 && (
             <span className="admin__muted">
-              Además hay {readiness.unlinked} {readiness.unlinked === 1 ? 'sección' : 'secciones'} sin cuenta de docente vinculada; salen con el horario que tienen hoy.
+              Además hay {readiness.unlinked} {sectionWord(p, readiness.unlinked)} sin cuenta de docente vinculada; salen con el horario que tienen hoy.
             </span>
           )}
           <span className="admin__muted">Guarda una copia del horario y pasa el periodo a «Horario publicado».</span>

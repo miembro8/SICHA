@@ -73,6 +73,7 @@ export async function getProposalDetail(proposalId) {
     .select('id, code, teacher_id, is_open, courses (id, code, name)')
     .eq('period_id', data.period_id)
     .or(`teacher_id.eq.${data.teacher_id}${slotSectionIds.length ? `,id.in.(${slotSectionIds.join(',')})` : ''}`)
+    .order('code')
   if (e2) throw e2
 
   return {

@@ -50,7 +50,7 @@ export default function ApprovalsQueue() {
           <div className="queue__info">
             <div className="queue__title">{row.teacher_name}</div>
             <div className="queue__stats">
-              <span><strong>{row.sections_count}</strong> {row.sections_count === 1 ? 'sección' : 'secciones'}</span>
+              <span><strong>{row.sections_count}</strong> {row.sections_count === 1 ? 'grupo' : 'grupos'}</span>
               <span><strong>{row.slots_count}</strong> {row.slots_count === 1 ? 'bloque' : 'bloques'}</span>
               <span>Publicado {new Date(row.shared_at).toLocaleDateString()}</span>
             </div>
@@ -81,7 +81,7 @@ export default function ApprovalsQueue() {
               {row.school_name ?? '—'}
             </div>
             <div className="queue__stats">
-              <span><strong>{row.sections_count}</strong> secciones</span>
+              <span><strong>{row.sections_count}</strong> {row.is_summer ? 'grupo(s)' : 'secciones'}</span>
               <span><strong>{row.slots_count}</strong> bloques</span>
               {row.submitted_at && (
                 <span>Enviada {new Date(row.submitted_at).toLocaleDateString()}</span>

@@ -30,36 +30,34 @@ export default function SummerPlan({ period, mode }) {
   const visible = useMemo(() => chosen.filter(isOpen), [chosen])
   const notOpen = useMemo(() => chosen.filter(c => !isOpen(c)), [chosen])
 
-  const gridSections = useMemo(() => visible
-    .map(c => ({
-      section_id: c.course_id,
-      section_code: c.slots[0]?.section_code ?? '',
-      course_id: c.course_id,
-      course_code: c.course_code,
-      course_name: c.course_name,
-      color: getCourseColor(c.course_id),
-      slots: c.slots.map((s, i) => ({ ...s, id: i, day_of_week: dayName(s.day_of_week) }))
-    })), [visible])
+  const gridSections = useMemo(() => visible.flatMap(c => c.groups.map(g => ({
+    section_id: `${c.course_id}-${g.key}`,
+    group_label: g.label,
+    course_id: c.course_id,
+    course_code: c.course_code,
+    course_name: c.course_name,
+    color: getCourseColor(c.course_id),
+    slots: g.slots.map((s, i) => ({ ...s, id: i, day_of_week: dayName(s.day_of_week) }))
+  }))), [visible])
 
-  // Cruces entre mis cursos
+  // Cruces entre mis cursos: solo si no hay ninguna combinación de grupos que se pueda llevar a la vez
   const clashes = useMemo(() => {
     const list = []
-    const cs = gridSections
-    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
-      const a = visible.find(c => c.course_id === cs[i].course_id)
-      const b = visible.find(c => c.course_id === cs[j].course_id)
-      for (const x of a.slots) for (const y of b.slots) {
-        if (overlap(x, y)) list.push({ a: a.course_id, b: b.course_id,
-          aName: prettyCourseName(a.course_name) || a.course_code, bName: prettyCourseName(b.course_name) || b.course_code, day: dayName(x.day_of_week),
-          start: x.start_time > y.start_time ? x.start_time : y.start_time,
-          end: x.end_time < y.end_time ? x.end_time : y.end_time })
-      }
+    const name = c => prettyCourseName(c.course_name) || c.course_code
+    for (let i = 0; i < visible.length; i++) for (let j = i + 1; j < visible.length; j++) {
+      const a = visible[i], b = visible[j]
+      const found = a.groups.flatMap(x => b.groups.map(y =>
+        x.slots.flatMap(p => y.slots.filter(q => overlap(p, q)).map(q => ({
+          a: a.course_id, b: b.course_id, aName: name(a), bName: name(b), day: dayName(p.day_of_week),
+          start: p.start_time > q.start_time ? p.start_time : q.start_time,
+          end: p.end_time < q.end_time ? p.end_time : q.end_time })))))
+      if (found.length && found.every(f => f.length)) list.push(...found[0])
     }
     return list
-  }, [gridSections, visible])
+  }, [visible])
   const clashKeys = useMemo(() => new Set(
-    clashes.flatMap(c => [c.a, c.b])
-  ), [clashes])
+    gridSections.filter(s => clashes.some(c => c.a === s.course_id || c.b === s.course_id)).map(s => s.section_id)
+  ), [clashes, gridSections])
 
   if (busy) return <Spinner />
 
@@ -77,7 +75,7 @@ export default function SummerPlan({ period, mode }) {
   return (
     <div className="plan">
       <div className="alert alert--warning">
-        Este es un <strong>horario guía</strong>. La sección real la asigna la matrícula oficial de la UNI;
+        Este es un <strong>horario guía</strong>. La sección la designa la facultad y sale con el horario oficial;
         SICHA solo estima cuántos alumnos habrá por curso.
       </div>
 
@@ -100,7 +98,7 @@ export default function SummerPlan({ period, mode }) {
       ) : (
       <div className="plan__grid">
         <Card title={mode === 'guide' ? 'Tu horario guía' : 'Horario de tus cursos'}>
-          {gridSections.every(s => s.slots.length === 0)
+          {gridSections.length === 0
             ? <div className="week-empty">El horario de tus cursos está en revisión o todavía no está disponible.</div>
             : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
           {clashes.length > 0 && (
@@ -118,17 +116,19 @@ export default function SummerPlan({ period, mode }) {
             return (
               <Card key={c.course_id} title={`${prettyCourseName(c.course_name) || c.course_code} · ${c.course_code}`}>
                 <div className="plan-course__meta">
-                  {c.teacher_name ? `Docente: ${c.teacher_name}` : 'Docente por confirmar'}
-                  {' · '}{c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested})
+                  {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested})
                   {c.source === 'propuesta' && mode !== 'guide' && ' · horario propuesto'}
                 </div>
-                {c.slots.length > 0 ? (
-                  <ul className="plan-course__slots">
-                    {c.slots.map((sl, i) => (
-                      <li key={i}>{dayName(sl.day_of_week)} {sl.start_time}–{sl.end_time} · {sl.category}{sl.classroom_name ? ` · ${sl.classroom_name}` : ''}</li>
-                    ))}
-                  </ul>
-                ) : <p className="u-muted" style={{ fontSize: 13 }}>Horario aún no compartido.</p>}
+                {c.groups.length > 0 ? c.groups.map(g => (
+                  <div key={g.key}>
+                    <div>{g.teacher_name ? <strong>{g.teacher_name}</strong> : 'Docente por confirmar'}{g.label && g.label !== g.teacher_name && ` · ${g.label}`}</div>
+                    <ul className="plan-course__slots">
+                      {g.slots.map((sl, i) => (
+                        <li key={i}>{dayName(sl.day_of_week)} {sl.start_time}–{sl.end_time} · {sl.category}{sl.classroom_name ? ` · ${sl.classroom_name}` : ''}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )) : <p className="u-muted" style={{ fontSize: 13 }}>Horario aún no compartido.</p>}
 
                 <div className="alert alert--success" style={{ marginTop: 8 }}>Se abre este verano.</div>
               </Card>

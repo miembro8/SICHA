@@ -42,7 +42,7 @@ export default function ConfirmedCoursesView({ period }) {
             <th>Créditos</th>
             <th>Código</th>
             <th>Curso</th>
-            <th style={{ textAlign: 'right' }}>Secciones</th>
+            <th style={{ textAlign: 'right' }}>Grupos</th>
           </tr>
         </thead>
         <tbody>
@@ -51,7 +51,7 @@ export default function ConfirmedCoursesView({ period }) {
               <td data-label="Créditos">{r.courses?.credits}</td>
               <td className="u-muted">{r.courses?.code}</td>
               <td><strong>{prettyCourseName(r.courses?.name)}</strong></td>
-              <td data-label="Secciones" style={{ textAlign: 'right' }}>{r.sections_count}</td>
+              <td data-label="Grupos" style={{ textAlign: 'right' }}>{r.sections_count}</td>
             </tr>
           ))}
         </tbody>

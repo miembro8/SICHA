@@ -17,18 +17,21 @@ import CommitmentPicker from '../shared/CommitmentPicker'
 import CommitmentCharts from '../shared/CommitmentCharts'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
+import { groupLabels } from '../../../../shared/summerGroups'
 import { EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 const fmt = iso => (iso ? new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }).replace(/\.$/, '') : null)   // sin el punto de «p. m.»: lo pone la frase
 const nameOf = c => prettyCourseName(c.course_name) || c.course_code
 const overlap = (a, b) => a.day_of_week === b.day_of_week && a.start_time < b.end_time && b.start_time < a.end_time
-// Dos cursos se cruzan si no hay ninguna combinación de secciones que se pueda llevar a la vez
+// Dos cursos se cruzan si no hay ninguna combinación de grupos que se pueda llevar a la vez
 const coursesClash = (a, b) => {
   const withSlots = c => c.sections.filter(s => s.slots.length > 0)
   const as = withSlots(a), bs = withSlots(b)
   return as.length > 0 && bs.length > 0 &&
     as.every(x => bs.every(y => x.slots.some(p => y.slots.some(q => overlap(p, q)))))
 }
+
+const labelsOf = c => groupLabels(c.sections.map(s => s.teacher_name))
 
 const NOT_YET = 'todavía no disponible'
 
@@ -89,8 +92,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const limit = isChange ? Math.min(MAX, locked.length + slots) : MAX
 
   const clash = chosen.length === 2 && coursesClash(chosen[0], chosen[1])
-  const gridSections = useMemo(() => chosen.flatMap(c => c.sections.map(sec => ({
-    section_id: `${c.course_id}-${sec.section_code}`, section_code: sec.section_code,
+  const gridSections = useMemo(() => chosen.flatMap(c => c.sections.map((sec, g) => ({
+    section_id: `${c.course_id}-${sec.section_code}`, group_label: labelsOf(c)[g],
     course_id: c.course_id, course_code: c.course_code, course_name: c.course_name,
     color: getCourseColor(c.course_id),
     slots: sec.slots.map((s, i) => ({ ...s, id: i, day_of_week: dayName(s.day_of_week) }))
@@ -235,9 +238,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                     <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
                     <div className="round2-pick__body">
                       <CourseTitle name={o.course_name} code={o.course_code} />
-                      {o.sections.map(sec => (
+                      {o.sections.map((sec, g) => (
                         <div key={sec.section_code} className="round2-pick__section">
-                          <div>{sec.teacher_name ? <strong>{sec.teacher_name}</strong> : <span className="u-muted">Docente: {NOT_YET}</span>}{o.sections.length > 1 && ` · Sección ${sec.section_code}`}</div>
+                          <div>{sec.teacher_name ? <strong>{sec.teacher_name}</strong> : <span className="u-muted">Docente: {NOT_YET}</span>}{labelsOf(o)[g] && labelsOf(o)[g] !== sec.teacher_name && ` · ${labelsOf(o)[g]}`}</div>
                           {sec.slots.length === 0
                             ? (sec.schedule_status === 'en_revision'
                               ? <div className="round2-pick__review">Horario en revisión</div>

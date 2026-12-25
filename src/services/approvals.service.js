@@ -20,7 +20,7 @@ export async function getMyQueue() {
     .select(`
       id,
       teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
-      schools (name),
+      schools (name), academic_periods (type),
       proposal_slots (id, section_id, sections (teacher_name))
     `)
     .in('id', ids)
@@ -35,6 +35,7 @@ export async function getMyQueue() {
       submitted_at: r.submitted_at,
       teacher_name: teacherNameOf(x),
       school_name: x.schools?.name,
+      is_summer: x.academic_periods?.type === 'verano',
       sections_count: new Set((x.proposal_slots ?? []).map(s => s.section_id)).size,
       slots_count: (x.proposal_slots ?? []).length
     }
@@ -71,7 +72,7 @@ export async function getProposalForReview(proposalId) {
       .select(`
         id, status, version, submitted_at, resolved_at, shared_at,
         teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
-        schools (name),
+        schools (name), academic_periods (type),
         proposal_slots (
           id, section_id, day_of_week, start_time, end_time, category, classroom_id,
           classrooms (id, name),
@@ -90,6 +91,7 @@ export async function getProposalForReview(proposalId) {
   if (logRes.error)  throw logRes.error
 
   const p = propRes.data
+  const isSummer = p.academic_periods?.type === 'verano'
   const sectionsMap = new Map()
   for (const s of p.proposal_slots) {
     if (!sectionsMap.has(s.section_id)) {
@@ -100,9 +102,21 @@ export async function getProposalForReview(proposalId) {
     }
   }
 
+  // Verano: sin letra. Dos grupos del mismo curso se distinguen como «Grupo 1» y «Grupo 2»
+  const sections = [...sectionsMap.values()].sort((a, b) => a.sections.code.localeCompare(b.sections.code))
+  if (isSummer) {
+    const courseOf = x => x.sections.course_offerings.courses.id
+    for (const x of sections) {
+      const siblings = sections.filter(y => courseOf(y) === courseOf(x))
+      x.group_label = siblings.length > 1 ? `Grupo ${siblings.indexOf(x) + 1}` : null
+    }
+    for (const x of sections) x.sections.code = null
+  }
+
   return {
     proposal: {
       id: p.id,
+      is_summer: isSummer,
       status: PROPOSAL_STATUS[p.status] ?? p.status,
       version: p.version,
       submitted_at: p.submitted_at,
@@ -116,7 +130,7 @@ export async function getProposalForReview(proposalId) {
       from_status: PROPOSAL_STATUS[l.from_status] ?? l.from_status,
       actor_name: l.actor_role === 'teacher' ? teacherNameOf(p) : l.actor?.full_name ?? '—'
     })),
-    sections: [...sectionsMap.values()],
+    sections,
     slots: p.proposal_slots.map(s => ({
       ...s,
       day_of_week: dayName(s.day_of_week),

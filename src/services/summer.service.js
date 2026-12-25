@@ -1,3 +1,4 @@
+import { groupLabels } from '../shared/summerGroups'
 import { supabase } from './supabase'
 import { getActivePeriod } from './periods.service'
 
@@ -190,7 +191,7 @@ export async function getSurveyTimeline(periodId) {
 
 /* ---------- Reporte del sondeo (admin): CSV que abre Excel ----------
    Una fila por curso con interesados por escuela, mínimo, decisión,
-   secciones y docente. No incluye datos personales de los alumnos. */
+   grupos y docente. No incluye datos personales de los alumnos. */
 export async function downloadSummerReport(period) {
   const [demand, sel, secs] = await Promise.all([
     getDemand(period.id),
@@ -220,7 +221,7 @@ export async function downloadSummerReport(period) {
 
   const DEC = { confirmado: 'Se abre', descartado: 'No se abre' }
   const header = ['Código', 'Curso', 'Créditos', 'Interesados', 'EPIES', 'EPIEC', 'Como 1.ª opción', 'Sí o sí', 'Opcional', 'Horas por semana', 'Monto total', 'Monto por alumno',
-                  'Mínimo', 'Tope por sección', 'Situación', 'Decisión', 'Secciones', 'Docente']
+                  'Mínimo', 'Tope por grupo', 'Situación', 'Decisión', 'Grupos', 'Docentes propuestos']
   const rows = demand.map(r => {
     const b = bySchool[r.course_id] ?? { EPIES: 0, EPIEC: 0, p1: 0, sure: 0, optional: 0 }
     const ss = sectionsOf(r.course_id)
@@ -229,7 +230,7 @@ export async function downloadSummerReport(period) {
             r.min_interested, r.section_capacity,
             r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Bajo el mínimo',
             DEC[r.course_status] ?? 'Sin decidir',
-            ss.map(s => s.code).join(' '),
+            ss.length || '',
             [...new Set(ss.map(s => s.teacher_name).filter(Boolean))].join(', ')]
   })
   const students = new Set((sel.data ?? []).map(r => r.summer_surveys?.id)).size
@@ -265,19 +266,24 @@ export async function getMySummerPlan(periodId) {
         course_id: r.course_id, course_code: r.course_code, course_name: r.course_name,
         credits: r.credits, withdrawn: r.withdrawn, course_status: r.course_status,
         interested: r.interested, min_interested: r.min_interested,
-        teacher_name: null, source: null, slots: []
+        source: null, groups: []
       })
     }
     const c = byCourse.get(r.course_id)
     if (r.day_of_week) {
-      c.teacher_name = c.teacher_name ?? r.teacher_name
       c.source = c.source ?? r.source
-      c.slots.push({
-        section_code: r.section_code, day_of_week: r.day_of_week,
+      let g = c.groups.find(x => x.key === r.section_code)
+      if (!g) c.groups.push(g = { key: r.section_code, teacher_name: r.teacher_name, slots: [] })
+      g.slots.push({
+        day_of_week: r.day_of_week,
         start_time: String(r.start_time).slice(0, 5), end_time: String(r.end_time).slice(0, 5),
         category: r.category, classroom_name: r.classroom_name
       })
     }
+  }
+  for (const c of byCourse.values()) {
+    c.groups.sort((a, b) => a.key.localeCompare(b.key))
+    groupLabels(c.groups.map(g => g.teacher_name)).forEach((label, i) => { c.groups[i].label = label })
   }
   return [...byCourse.values()]
 }

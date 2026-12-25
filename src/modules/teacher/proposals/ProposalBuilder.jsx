@@ -128,13 +128,17 @@ export default function ProposalBuilder() {
   // Secciones del proposal
   const sections = useMemo(() => {
     if (!proposal) return []
+    const courseOf = ps => ps.sections.course_offerings.course_id
     return proposal.proposal_sections.map(ps => {
       const sec = ps.sections
       const co = sec.course_offerings
       const course = co.courses
+      const siblings = proposal.proposal_sections.filter(x => courseOf(x) === courseOf(ps))
       return {
         section_id: sec.id,
-        section_code: sec.code,
+        // Verano: sin letra. Si dicta dos grupos del mismo curso, «Grupo 1» y «Grupo 2»
+        section_code: isSummer ? null : sec.code,
+        group_label: isSummer && siblings.length > 1 ? `Grupo ${siblings.indexOf(ps) + 1}` : null,
         course_id: course.id,
         course_code: course.code,
         course_name: course.name,
@@ -152,7 +156,7 @@ export default function ProposalBuilder() {
           }))
       }
     })
-  }, [proposal, slots, classrooms])
+  }, [proposal, slots, classrooms, isSummer])
 
   // Detección de conflictos de aula (mismo día + misma aula + solapamiento)
   const conflictSectionIds = useMemo(() => {
@@ -407,14 +411,14 @@ export default function ProposalBuilder() {
               <li key={i}>
                 {c.conflict_type === 'aula_ocupada' ? 'Aula ocupada'
                   : c.conflict_type === 'mismo_ciclo' ? 'Choca con un curso del mismo ciclo'
-                  : 'Docente ocupado'}: {c.course_code} Sec. {c.section_code},
+                  : 'Docente ocupado'}: {c.course_code}{!isSummer && ` Sec. ${c.section_code}`},
                 {' '}{c.day_of_week} {String(c.start_time).slice(0, 5)}–{String(c.end_time).slice(0, 5)}
                 {c.classroom_name && ` en ${c.classroom_name}`}
               </li>
             ))}
           </ul>
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            Si el aula está ocupada o choca con un curso del mismo ciclo y sección, no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
+            Si el aula está ocupada o choca con un curso del mismo ciclo{!isSummer && ' y sección'}, no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
           </div>
         </div>
       )}
@@ -506,7 +510,7 @@ export default function ProposalBuilder() {
                     <div key={i} className="slot-item">
                       <div className="slot-item__text">
                         <div className="slot-item__main">
-                          <CourseTitle inline name={sec?.course_name} code={sec?.course_code ?? '?'} section={sec?.section_code ?? '?'} />
+                          <CourseTitle inline name={sec?.course_name} code={sec?.course_code ?? '?'} section={sec?.section_code} extra={sec?.group_label} />
                         </div>
                         <div className="slot-item__meta">
                           {s.day_of_week} {s.start_time}–{s.end_time}
@@ -528,7 +532,7 @@ export default function ProposalBuilder() {
 
         {/* Columna derecha: secciones */}
         <div className="builder__panel">
-          <h3 className="builder__panel-title">Secciones incluidas</h3>
+          <h3 className="builder__panel-title">{isSummer ? 'Tus cursos' : 'Secciones incluidas'}</h3>
           {sections.map(sec => (
             <div key={sec.section_id} style={{
               padding: '8px 0',
@@ -541,7 +545,7 @@ export default function ProposalBuilder() {
               }} />
               <div>
                 <div style={{ fontSize: 13 }}>
-                  <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code} />
+                  <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code} extra={sec.group_label} />
                 </div>
               </div>
             </div>
