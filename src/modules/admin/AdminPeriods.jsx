@@ -14,7 +14,7 @@ const STATES = {
     ['sondeo_abierto',          'Sondeo 1 abierto'],
     ['sondeo_cerrado',          'Sondeo 1 cerrado'],
     ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
-    ['confirmacion_final',      'Sondeo 2 (con horarios y docentes)'],
+    ['confirmacion_final',      'Sondeo 2 abierto'],
     ['cursos_confirmados',      'Recuento final y horario final'],
     ['horario_publicado',       'Horario guía publicado'],
     ['cerrado',                 'Cerrado']
@@ -31,8 +31,8 @@ const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
 
 const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
-  confirmacion_final: 'Los alumnos ven el docente y el horario de cada curso abierto y deciden de nuevo; también puede elegir quien no votó en el sondeo 1. Antes, todos los docentes deben haber compartido su horario.',
-  cursos_confirmados: 'Al pasar aquí desde el sondeo 2, SICHA recuenta: el curso bajo el mínimo no se abre y sus alumnos pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
+  confirmacion_final: 'Los alumnos deciden de nuevo entre los cursos abiertos; también quien no votó en el sondeo 1. El docente, el horario y el precio aparecen a medida que salen. Antes de cerrarlo deben estar publicados los horarios de los cursos que se abren.',
+  cursos_confirmados: 'Al pasar aquí desde el sondeo 2, SICHA recuenta (cuentan los «sí o sí» y los opcionales): el curso bajo el mínimo no se abre y sus alumnos pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
 }
 
 // datetime-local <-> ISO

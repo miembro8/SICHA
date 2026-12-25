@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { getActiveSummerPeriod, getDemand, getSurveyTimeline, downloadSummerReport } from '../../services/summer.service'
 import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
-import { upsertSummerCourse, decideSummerCourse, listTeachers } from '../../services/admin.service'
+import { upsertSummerCourse, decideSummerCourse, listTeachers, updatePeriod } from '../../services/admin.service'
 import { supabase } from '../../services/supabase'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import './admin.css'
+import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
+import SummerPrices from './SummerPrices'
 import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
@@ -138,6 +140,10 @@ export default function AdminSummer() {
         </div>
       )}
 
+      {['confirmacion_final', 'cursos_confirmados'].includes(period.current_state) && (
+        <CommitmentCharts rows={rows.filter(r => r.course_status === 'confirmado')} />
+      )}
+
       <Card title={`Demanda del sondeo · ${period.name}`}
         actions={rows.length > 0 && (
           <Button size="sm" variant="ghost" onClick={() => downloadSummerReport(period).catch(e => setError(e.message))}>
@@ -164,6 +170,13 @@ export default function AdminSummer() {
           </div>
         )}
       </Card>
+
+      <SummerPrices
+        rows={rows.filter(r => r.course_status === 'confirmado')}
+        hourCost={period.hour_cost}
+        onHourCost={async v => { await updatePeriod(period.id, { hour_cost: v }); setPeriod(p => ({ ...p, hour_cost: v })); await load() }}
+        onHours={async (courseId, v) => { await upsertSummerCourse(period.id, courseId, { weekly_hours: v }); await load() }}
+      />
     </div>
   )
 }

@@ -101,7 +101,7 @@ export default function SummerPlan({ period, mode }) {
       <div className="plan__grid">
         <Card title={mode === 'guide' ? 'Tu horario guía' : 'Horario de tus cursos'}>
           {gridSections.every(s => s.slots.length === 0)
-            ? <div className="week-empty">Los docentes aún no comparten el horario de tus cursos.</div>
+            ? <div className="week-empty">El horario de tus cursos está en revisión o todavía no está disponible.</div>
             : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
           {clashes.length > 0 && (
             <div className="alert alert--warning" style={{ marginTop: 12 }}>

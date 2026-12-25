@@ -36,13 +36,35 @@ export async function getMyQueue() {
   })
 }
 
+/* Verano: horarios que los alumnos ya ven en el sondeo 2 y aún no se envían como finales */
+export async function getSharedSchedules() {
+  const { data, error } = await supabase
+    .from('schedule_proposals')
+    .select(`
+      id, shared_at,
+      teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
+      academic_periods!inner (is_active, type),
+      proposal_slots (section_id)
+    `)
+    .eq('status', 'borrador')
+    .eq('academic_periods.is_active', true)
+    .eq('academic_periods.type', 'verano')
+    .not('shared_at', 'is', null)
+    .order('shared_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map(p => ({
+    proposal_id: p.id, shared_at: p.shared_at, teacher_name: p.teacher?.full_name ?? '—',
+    sections_count: new Set(p.proposal_slots.map(s => s.section_id)).size, slots_count: p.proposal_slots.length
+  }))
+}
+
 /* Propuesta con secciones, bloques y bitácora */
 export async function getProposalForReview(proposalId) {
   const [propRes, logRes] = await Promise.all([
     supabase
       .from('schedule_proposals')
       .select(`
-        id, status, version, submitted_at, resolved_at,
+        id, status, version, submitted_at, resolved_at, shared_at,
         teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
         schools (name),
         proposal_slots (
@@ -79,6 +101,7 @@ export async function getProposalForReview(proposalId) {
       status: PROPOSAL_STATUS[p.status] ?? p.status,
       version: p.version,
       submitted_at: p.submitted_at,
+      shared_at: p.shared_at,
       teacher_name: p.teacher?.full_name ?? '—',
       school_name: p.schools?.name
     },
@@ -111,4 +134,11 @@ async function transition(proposalId, action, comment) {
 export async function returnProposal(proposalId, comment) {
   if (!comment || !comment.trim()) throw new Error('Indica qué debe corregir el docente')
   return transition(proposalId, 'devolver', comment)
+}
+
+/* Verano: devolver un horario que los alumnos ya ven; ellos pasan a ver «Horario en revisión» */
+export async function returnSharedSchedule(proposalId, comment) {
+  if (!comment || !comment.trim()) throw new Error('Indica qué debe corregir el docente')
+  const { error } = await supabase.rpc('return_summer_schedule', { p_proposal_id: proposalId, p_comment: comment })
+  if (error) throw error
 }

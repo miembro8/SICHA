@@ -418,12 +418,21 @@
 .round2__grid { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .round2__grid { grid-template-columns: minmax(0, 1fr); } }
 .round2-pick {
-  display: flex; gap: 12px; align-items: flex-start; cursor: pointer;
   border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-4); margin-bottom: var(--sp-3);
 }
+.round2-pick__main { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.round2-pick__review { color: var(--c-warning); font-weight: 600; }
+.round2-commit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.round2-commit label {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; font-size: 14px;
+  border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface);
+}
+.round2-commit label.is-on { border-color: var(--c-primary); font-weight: 600; }
+.round2-commit input { width: 16px; height: 16px; margin: 0; }
 .round2-pick.is-on { border-color: var(--c-primary); background: var(--c-primary-soft); }
-.round2-pick.is-off { opacity: .6; cursor: not-allowed; }
-.round2-pick input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.round2-pick.is-off { opacity: .6; }
+.round2-pick.is-off .round2-pick__main { cursor: not-allowed; }
+.round2-pick__main input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .round2-pick__body { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .round2-pick__section { font-size: 14px; }
 .round2-pick__count { font-size: 15px; font-weight: 700; }

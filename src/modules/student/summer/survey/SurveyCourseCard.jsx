@@ -4,6 +4,7 @@ export default function SurveyCourseCard({
   isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)
   selectedCourseIds = [],
+  askFailed = true,    // el sondeo 2 no pregunta por desaprobaciones
   onChange,
   onChangePrereq,
   onRemove
@@ -87,7 +88,7 @@ export default function SurveyCourseCard({
       )}
 
       {/* Preguntas de desaprobación */}
-      <div className="course-pick__questions">
+      {askFailed && <div className="course-pick__questions">
         <div className="form-row" style={{ margin: 0 }}>
           <label className="form-label">¿Has desaprobado este curso?</label>
           <select
@@ -125,7 +126,7 @@ export default function SurveyCourseCard({
             <option value={3}>3 veces</option>
           </select>
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

@@ -197,7 +197,7 @@ export async function downloadSummerReport(period) {
   const [demand, sel, secs] = await Promise.all([
     getDemand(period.id),
     supabase.from('summer_selections')
-      .select('course_id, priority, round, summer_surveys!inner (id, period_id, profiles (schools (code)))')
+      .select('course_id, priority, round, commitment, summer_surveys!inner (id, period_id, profiles (schools (code)))')
       .eq('summer_surveys.period_id', period.id)
       .is('withdrawn_at', null),   // solo quienes siguen interesados
     supabase.from('sections')
@@ -211,20 +211,23 @@ export async function downloadSummerReport(period) {
   for (const r of sel.data ?? []) {
     const school = r.summer_surveys?.profiles?.schools?.code ?? 'SIN ESCUELA'
     const k = r.course_id
-    bySchool[k] ??= { EPIES: 0, EPIEC: 0, otros: 0, p1: 0 }
+    bySchool[k] ??= { EPIES: 0, EPIEC: 0, otros: 0, p1: 0, sure: 0, optional: 0 }
     if (school === 'EPIES' || school === 'EPIEC') bySchool[k][school]++
     else bySchool[k].otros++
     if (r.priority === 1 && r.round === 1) bySchool[k].p1++
+    if (r.commitment === 'seguro') bySchool[k].sure++
+    if (r.commitment === 'opcional') bySchool[k].optional++
   }
   const sectionsOf = id => (secs.data ?? []).filter(s => s.course_id === id && s.is_open)
 
   const DEC = { confirmado: 'Se abre', descartado: 'No se abre' }
-  const header = ['Código', 'Curso', 'Créditos', 'Interesados', 'EPIES', 'EPIEC', 'Como 1.ª opción',
+  const header = ['Código', 'Curso', 'Créditos', 'Interesados', 'EPIES', 'EPIEC', 'Como 1.ª opción', 'Sí o sí', 'Opcional', 'Horas por semana', 'Monto total', 'Monto por alumno',
                   'Mínimo', 'Tope por sección', 'Situación', 'Decisión', 'Secciones', 'Docente']
   const rows = demand.map(r => {
-    const b = bySchool[r.course_id] ?? { EPIES: 0, EPIEC: 0, p1: 0 }
+    const b = bySchool[r.course_id] ?? { EPIES: 0, EPIEC: 0, p1: 0, sure: 0, optional: 0 }
     const ss = sectionsOf(r.course_id)
-    return [r.course_code, r.course_name, r.credits, r.interested, b.EPIES, b.EPIEC, b.p1,
+    return [r.course_code, r.course_name, r.credits, r.interested, b.EPIES, b.EPIEC, b.p1, b.sure, b.optional,
+            r.weekly_hours, r.price_total, r.price_per_student,
             r.min_interested, r.section_capacity,
             r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Bajo el mínimo',
             DEC[r.course_status] ?? 'Sin decidir',
@@ -320,7 +323,7 @@ export async function submitRound2(periodId, courses) {
   const { data, error } = await supabase.rpc('submit_summer_round2', {
     p_period_id: periodId,
     p_courses: courses.map(c => ({
-      course_id: c.course_id, has_failed: c.has_failed, failed_count: c.has_failed ? c.failed_count : 0,
+      course_id: c.course_id, commitment: c.commitment,
       prerequisites: c.prerequisites.map(p => ({
         prerequisite_id: p.prerequisite_id, declared_approved: p.declared_approved === true
       }))
@@ -334,7 +337,7 @@ export async function submitRound2(periodId, courses) {
 export async function getMySurveyRecord(periodId, studentId) {
   const { data, error } = await supabase
     .from('summer_surveys')
-    .select('declared_recent_credits, final_confirmed_at')
+    .select('declared_recent_credits, final_confirmed_at, summer_selections (course_id, commitment)')
     .eq('period_id', periodId)
     .eq('student_id', studentId)
     .maybeSingle()

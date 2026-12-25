@@ -29,7 +29,8 @@ const SUMMER_WAIT = {
   configuracion: 'El sondeo aún no empieza. Primero los alumnos eligen sus cursos; después el administrador decide cuáles se abren y te asigna los tuyos.',
   sondeo_abierto: 'El sondeo sigue abierto y los alumnos están eligiendo cursos. Cuando cierre, el administrador decidirá cuáles se abren y te avisaremos si te asigna uno.',
   sondeo_cerrado: 'El sondeo ya cerró. El administrador está decidiendo qué cursos se abren; te avisaremos si te asigna uno.',
-  cursos_en_evaluacion: 'El administrador está abriendo los cursos y asignando docentes. Te avisaremos si te asigna uno.'
+  cursos_en_evaluacion: 'El administrador está abriendo los cursos y asignando docentes. Te avisaremos si te asigna uno.',
+  confirmacion_final: 'Los alumnos ya están en el sondeo 2. Te avisaremos si el administrador te asigna un curso.'
 }
 
 export default function ProposalBuilder() {
@@ -53,8 +54,15 @@ export default function ProposalBuilder() {
 
   const [waiting, setWaiting] = useState(false)          // verano: aún no tiene cursos que armar
 
+  // Le asignaron otra sección después de compartir: puede agregar su horario
+  const savedSections = new Set((proposal?.proposal_slots ?? []).map(s => s.section_id))
+  const missingSection = (proposal?.proposal_sections ?? []).some(ps => ps.sections.is_open && !savedSections.has(ps.section_id))
+
   const isSummer = period?.type === 'verano'
-  const canShare = isSummer && period?.state === 'cursos_en_evaluacion'
+  // Verano: se comparte también con el sondeo 2 abierto; una vez que los alumnos lo ven, queda fijo
+  const canShare = isSummer && (period?.state === 'cursos_en_evaluacion'
+    || (['confirmacion_final', 'cursos_confirmados'].includes(period?.state)
+        && (!proposal?.shared_at || missingSection)))
   const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
 
   async function refreshChecks(id) {
@@ -165,7 +173,6 @@ export default function ProposalBuilder() {
 
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
-  // Verano: desde el sondeo 2 el horario queda fijo (los alumnos decidieron con él)
   const summerLocked = isSummer && !canShare
   const canEdit = isDraft && !summerLocked
 
@@ -307,7 +314,7 @@ export default function ProposalBuilder() {
                 {saving ? '…' : 'Guardar borrador'}
               </Button>
             )}
-            <span title={!canShare ? 'Se comparte mientras los cursos están en evaluación' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
+            <span title={!canShare ? 'Los alumnos ya ven tu horario. Para cambiarlo, pide al administrador que te lo devuelva' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
               <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
                 disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
                 1. Compartir con alumnos
@@ -326,9 +333,11 @@ export default function ProposalBuilder() {
       {isSummer && isDraft && (
         <div className="alert alert--info">
           {proposal.shared_at
-            ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. Si cambias algo, vuelve a compartirlo.</>
-            : <>Aún no lo compartes con los alumnos.</>}
-          {' '}Orden en verano: compartir → sondeo 2 de los alumnos → enviar horario final.
+            ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. {canShare ? 'Si cambias algo, vuelve a compartirlo.' : 'Ya lo están viendo; si necesitas cambiarlo, pide al administrador que te lo devuelva.'}</>
+            : proposal.returned_at
+              ? <><strong>El administrador te devolvió este horario.</strong> Los alumnos ven «Horario en revisión» hasta que lo compartas otra vez.</>
+              : <>Aún no lo compartes con los alumnos: ellos ven «Horario: todavía no disponible».</>}
+          {' '}Orden en verano: compartir → los alumnos deciden en el sondeo 2 → enviar horario final.
         </div>
       )}
       {proposal.status === 'approved' && (
@@ -426,7 +435,7 @@ export default function ProposalBuilder() {
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
               {summerLocked && isDraft
-                ? 'El horario quedó fijo: los alumnos deciden con él en el sondeo 2. Después solo falta enviarlo.'
+                ? 'Los alumnos ya ven este horario en el sondeo 2, así que quedó fijo. Cuando termine, solo falta enviarlo.'
                 : 'Esta propuesta ya no es editable.'}
             </p>
           )}

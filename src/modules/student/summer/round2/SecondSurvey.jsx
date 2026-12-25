@@ -13,6 +13,9 @@ import { getCourseColor } from '../../../../shared/schedule/colors'
 import { dayName } from '../../../../shared/schedule/days'
 import { prettyCourseName } from '../../../../shared/courseName'
 import SurveyCourseCard from '../survey/SurveyCourseCard'
+import CommitmentCharts from '../shared/CommitmentCharts'
+import { useSummerDemand } from '../shared/useSummerDemand'
+import { soles } from '../shared/price'
 import { EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 const fmt = iso => (iso ? new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }).replace(/\.$/, '') : null)   // sin el punto de «p. m.»: lo pone la frase
@@ -26,13 +29,17 @@ const coursesClash = (a, b) => {
     as.every(x => bs.every(y => x.slots.some(p => y.slots.some(q => overlap(p, q)))))
 }
 
-/* Sondeo 2: el alumno decide de nuevo viendo docente y horario (mode = 'round2').
+const COMMITMENT = [['seguro', 'Lo llevo sí o sí'], ['opcional', 'Es opcional']]
+const NOT_YET = 'todavía no disponible'
+
+/* Sondeo 2: el alumno decide de nuevo y marca cada curso como «sí o sí» u
+   «opcional». Docente, horario y precio aparecen a medida que salen (mode = 'round2').
    Con mode = 'change' es el plazo para reemplazar un curso que no llegó al mínimo. */
 export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const isChange = mode === 'change'
   const [options, setOptions]   = useState([])
   const [picked, setPicked]     = useState([])        // course_id elegidos, en orden
-  const [answers, setAnswers]   = useState({})        // prerrequisitos y desaprobaciones por curso
+  const [answers, setAnswers]   = useState({})        // compromiso y prerrequisitos por curso
   const [notOpen, setNotOpen]   = useState([])        // elegidos antes que no se abren
   const [slots, setSlots]       = useState(0)
   const [record, setRecord]     = useState(null)      // créditos oficiales
@@ -42,6 +49,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState(null)
   const [msg, setMsg]           = useState(null)
+
+  const { rows: demand } = useSummerDemand(period.id)          // alumnos y precio, en vivo
+  const liveOf = o => demand.find(d => d.course_id === o.course_id) ?? o
 
   const MAX = period.max_courses_per_student ?? 2
   const closesAt = isChange ? period.change_closes_at : period.confirmation_closes_at
@@ -58,7 +68,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     setOptions(opts)
     setPicked(opts.filter(o => o.selected).map(o => o.course_id))
     setAnswers(Object.fromEntries(opts.map(o => [o.course_id, {
-      has_failed: o.has_failed, failed_count: o.failed_count, prerequisites: o.prerequisites
+      prerequisites: o.prerequisites,
+      commitment: sv?.summer_selections?.find(s => s.course_id === o.course_id)?.commitment ?? null
     }])))
     setNotOpen(plan.filter(c => !c.withdrawn && c.course_status !== 'confirmado'))
     setRecord(rec); setSurvey(sv); setSlots(n)
@@ -126,6 +137,10 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         setError(`Para llevar ${nameOf(c)} marca que ya aprobaste: ${missing.map(p => prettyCourseName(p.prerequisite_name) || p.prerequisite_code).join(', ')}.`)
         return
       }
+      if (!answers[c.course_id].commitment) {
+        setError(`Marca si llevarás ${nameOf(c)} sí o sí o si es opcional.`)
+        return
+      }
     }
     setSaving(true)
     try {
@@ -172,8 +187,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         </div>
       ) : (
         <div className="alert alert--info">
-          <strong>Sondeo 2.</strong> Ya puedes ver el docente y el horario de los cursos que podrían abrirse. Decide de nuevo:
-          puedes cambiar lo que elegiste en el sondeo 1, hasta {MAX} cursos. Al cerrar, el curso que no llegue al mínimo no se abre.
+          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX}, y marca si cada uno lo llevas sí o sí o si es opcional.
+          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, el curso que no llegue al mínimo no se abre.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
         </div>
       )}
@@ -205,30 +220,56 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               )}
               {options.map(o => {
                 const on = picked.includes(o.course_id)
+                const live = liveOf(o)
                 const disabled = !isOpen || saving || o.locked || (!on && picked.length >= limit)
                 return (
-                  <label key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
+                  <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
+                  <label className="round2-pick__main">
                     <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
                     <div className="round2-pick__body">
                       <CourseTitle name={o.course_name} code={o.course_code} />
                       {o.sections.map(sec => (
                         <div key={sec.section_code} className="round2-pick__section">
-                          <div><strong>{sec.teacher_name || 'Docente por confirmar'}</strong>{o.sections.length > 1 && ` · Sección ${sec.section_code}`}</div>
+                          <div>{sec.teacher_name ? <strong>{sec.teacher_name}</strong> : <span className="u-muted">Docente: {NOT_YET}</span>}{o.sections.length > 1 && ` · Sección ${sec.section_code}`}</div>
                           {sec.slots.length === 0
-                            ? <div className="u-muted">Horario por confirmar</div>
+                            ? (sec.schedule_status === 'en_revision'
+                              ? <div className="round2-pick__review">Horario en revisión</div>
+                              : <div className="u-muted">Horario: {NOT_YET}</div>)
                             : sec.slots.map((s, i) => (
                               <div key={i}>{dayName(s.day_of_week)} {s.start_time}–{s.end_time}{s.classroom_name ? ` · ${s.classroom_name}` : ''}</div>
                             ))}
                         </div>
                       ))}
-                      <div className={`round2-pick__count ${o.interested >= o.min_interested ? 'is-ok' : ''}`}>
-                        {o.interested} {o.interested === 1 ? 'alumno' : 'alumnos'} <small>· mínimo {o.min_interested}</small>
+                      <div className="round2-pick__section">
+                        {live.price_per_student != null
+                          ? <>Precio estimado: <strong>{soles(live.price_per_student)}</strong></>
+                          : <span className="u-muted">Precio: {NOT_YET}</span>}
+                      </div>
+                      <div className={`round2-pick__count ${live.interested >= live.min_interested ? 'is-ok' : ''}`}>
+                        {live.interested} {live.interested === 1 ? 'alumno' : 'alumnos'} <small>· mínimo {live.min_interested}</small>
                       </div>
                       {o.locked && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
                     </div>
                   </label>
+                  {on && (
+                    <div className="round2-commit" role="radiogroup" aria-label={`¿Llevarás ${nameOf(o)} sí o sí?`}>
+                      {COMMITMENT.map(([value, label]) => (
+                        <label key={value} className={answers[o.course_id].commitment === value ? 'is-on' : ''}>
+                          <input type="radio" name={`commit-${o.course_id}`} checked={answers[o.course_id].commitment === value}
+                            disabled={!isOpen || saving} onChange={() => setAnswer(o.course_id, () => ({ commitment: value }))} />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  </div>
                 )
               })}
+              {options.some(o => liveOf(o).price_per_student != null) && (
+                <p className="u-muted" style={{ fontSize: 12, margin: 0 }}>
+                  El precio se calcula con los alumnos que hay ahora: baja si se suman más y sube si alguno se va.
+                </p>
+              )}
             </Card>
           </div>
 
@@ -236,7 +277,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             {newOnes.map(c => (
               <SurveyCourseCard key={c.course_id} data={{ course: c, ...answers[c.course_id] }}
                 isOpen={isOpen && !saving} selectedCourseIds={picked}
-                onChange={(field, value) => setAnswer(c.course_id, () => ({ [field]: value }))}
+                askFailed={false}
                 onChangePrereq={(pid, ok) => setAnswer(c.course_id, a => ({
                   prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
                 }))} />
@@ -245,7 +286,11 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             {options.length > 0 && (
               <Card title="Tu decisión">
                 <p style={{ margin: '0 0 10px' }}>
-                  {chosen.length === 0 ? 'No llevarás ninguno de estos cursos.' : <>Llevarás <strong>{chosen.map(nameOf).join(' y ')}</strong>.</>}
+                  {chosen.length === 0 ? 'No llevarás ninguno de estos cursos.' : chosen.map(c => (
+                    <span key={c.course_id} style={{ display: 'block' }}>
+                      <strong>{nameOf(c)}</strong>: {{ seguro: 'sí o sí', opcional: 'opcional' }[answers[c.course_id].commitment] ?? 'falta marcar si es sí o sí u opcional'}
+                    </span>
+                  ))}
                 </p>
                 <Button variant="primary" disabled={!isOpen || saving} onClick={save} style={{ width: '100%' }}>
                   {saving ? 'Guardando…' : 'Guardar mi decisión'}
@@ -268,6 +313,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             )}
           </div>
         </div>
+      )}
+      {!needsCredits && options.length > 0 && (
+        <CommitmentCharts rows={demand.filter(d => options.some(o => o.course_id === d.course_id))} />
       )}
     </div>
   )

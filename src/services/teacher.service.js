@@ -56,7 +56,7 @@ export async function getProposalDetail(proposalId) {
   const { data, error } = await supabase
     .from('schedule_proposals')
     .select(`
-      id, period_id, teacher_id, status, version, submitted_at, resolved_at, shared_at,
+      id, period_id, teacher_id, status, version, submitted_at, resolved_at, shared_at, returned_at,
       proposal_slots (
         id, section_id, day_of_week, start_time, end_time, category, classroom_id,
         classrooms (id, name, type)
@@ -70,7 +70,7 @@ export async function getProposalDetail(proposalId) {
   const slotSectionIds = [...new Set(data.proposal_slots.map(s => s.section_id))]
   const { data: secs, error: e2 } = await supabase
     .from('sections')
-    .select('id, code, teacher_id, courses (id, code, name)')
+    .select('id, code, teacher_id, is_open, courses (id, code, name)')
     .eq('period_id', data.period_id)
     .or(`teacher_id.eq.${data.teacher_id}${slotSectionIds.length ? `,id.in.(${slotSectionIds.join(',')})` : ''}`)
   if (e2) throw e2
@@ -79,7 +79,7 @@ export async function getProposalDetail(proposalId) {
     ...mapStatus(data),
     proposal_sections: (secs ?? []).map(s => ({
       section_id: s.id,
-      sections: { id: s.id, code: s.code, course_offerings: { course_id: s.courses.id, courses: s.courses } }
+      sections: { id: s.id, code: s.code, is_open: s.is_open, course_offerings: { course_id: s.courses.id, courses: s.courses } }
     })),
     proposal_slots: data.proposal_slots.map(s => ({
       ...s,

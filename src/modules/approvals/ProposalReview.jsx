@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   getProposalForReview,
-  returnProposal
+  returnProposal,
+  returnSharedSchedule
 } from '../../services/approvals.service'
 import ApprovalTimeline from './ApprovalTimeline'
 import ActionDialog from './ActionDialog'
@@ -64,10 +65,11 @@ export default function ProposalReview() {
   }, [data])
 
   // Solo el admin entra aquí. Puede devolver un horario enviado al docente.
-  const canAct = data?.proposal?.status === 'approved'
+  const isShared = data?.proposal?.status === 'draft' && !!data.proposal.shared_at   // verano: ya lo ven los alumnos
+  const canAct = data?.proposal?.status === 'approved' || isShared
 
   async function handleConfirm(comment) {
-    await returnProposal(id, comment)
+    await (isShared ? returnSharedSchedule : returnProposal)(id, comment)
     setMsg('Horario devuelto al docente')
     await load()
   }
@@ -94,7 +96,7 @@ export default function ProposalReview() {
           )}
         </div>
         <div className="review__meta">
-          <span>Estado: <strong>{STATUS_LABEL[proposal.status] ?? proposal.status}</strong></span>
+          <span>Estado: <strong>{isShared ? 'Publicado para los alumnos (sondeo 2)' : STATUS_LABEL[proposal.status] ?? proposal.status}</strong></span>
         </div>
       </div>
 
@@ -103,7 +105,7 @@ export default function ProposalReview() {
       <div className="review">
         <div>
           <div className="review__panel">
-            <h3 className="review__panel-title">Horario enviado</h3>
+            <h3 className="review__panel-title">{isShared ? 'Horario que ven los alumnos' : 'Horario enviado'}</h3>
             {weekSections.length === 0 || weekSections.every(s => s.slots.length === 0) ? (
               <p className="u-muted">El horario no tiene bloques.</p>
             ) : (
@@ -137,8 +139,9 @@ export default function ProposalReview() {
             {canAct ? (
               <div className="review__actions">
                 <div className="review__action-info">
-                  El docente ya envió este horario como final y se aplicó al horario vigente.
-                  Si hace falta corregirlo, devuélveselo.
+                  {isShared
+                    ? 'Los alumnos ya ven este horario. Si hace falta cambiarlo, devuélveselo al docente: ellos verán «Horario en revisión» hasta que lo publique otra vez.'
+                    : 'El docente ya envió este horario como final y se aplicó al horario vigente. Si hace falta corregirlo, devuélveselo.'}
                 </div>
                 <div className="review__action-buttons">
                   <Button variant="primary" onClick={() => setDialogMode('return')}>
