@@ -4,7 +4,7 @@ import Spinner from '../../../../components/Spinner'
 import SummerPlan from '../plan/SummerPlan'
 import SecondSurvey from './SecondSurvey'
 
-/* Después del recuento: quien tenía un curso que no llegó al mínimo puede cambiarlo hasta
+/* Después de la decisión final: quien tenía un curso que no llegó al mínimo puede cambiarlo hasta
    la fecha del plazo; los demás ven directamente los cursos que se abren. */
 export default function FinalCount(props) {
   const [slots, setSlots] = useState(null)

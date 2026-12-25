@@ -36,3 +36,10 @@
 .admin__discard { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; color: var(--c-text-muted); text-decoration: underline; cursor: pointer; }
 .admin__discard:hover { color: var(--c-danger); }
 @media (max-width: 640px) { .admin__actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 0; } }
+
+/* Verano: vista previa de la decisión final de cursos */
+.admin__period-grid .form-row > .final-decision { display: block; margin-top: 8px; padding: var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); font-size: var(--fs-sm); }
+.final-decision h4 { margin: var(--sp-3) 0 4px; font-size: var(--fs-sm); }
+.final-decision ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.final-decision p { margin: 8px 0 0; }
+.final-decision .alert { margin: 8px 0 0; }

@@ -10,7 +10,7 @@ import { EnrollmentNotice } from '../official/OfficialEnrollment'
 import { prettyCourseName } from '../../../../shared/courseName'
 
 /* Verano después del sondeo 2:
-   mode = 'result' (recuento final) | 'guide' (horario guía publicado) */
+   mode = 'result' (decisión final) | 'guide' (horario guía publicado) */
 const overlap = (a, b) => a.day_of_week === b.day_of_week && a.start_time < b.end_time && b.start_time < a.end_time
 
 // Solo se abren los cursos que el admin confirmó; los demás que eligió el alumno se muestran aparte

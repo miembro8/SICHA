@@ -3,6 +3,7 @@ import {
   getCoursesForStudent,
   getStudentCreditsRecord,
   getSurvey,
+  getMyDiscardedCourses,
   saveSurveyCredits,
   submitSurvey,
   removeSurveyCourse
@@ -11,6 +12,8 @@ import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import SurveyCourseCard from './SurveyCourseCard'
+import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
+import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
@@ -31,6 +34,7 @@ export default function Survey({ period, profile }) {
 
   // Estado del formulario de cursos
   const [allCourses, setAllCourses]                 = useState([])
+  const [discarded, setDiscarded]                   = useState([])   // elegidos que el admin descartó
   const [cycleFilter, setCycleFilter]               = useState('')
   const [selected, setSelected]                     = useState([])
   const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
@@ -54,14 +58,16 @@ export default function Survey({ period, profile }) {
           throw new Error('Tu perfil no tiene una escuela asignada. Pide al administrador que la registre.')
         }
 
-        const [baseRecord, existing] = await Promise.all([
+        const [baseRecord, existing, dropped] = await Promise.all([
           getStudentCreditsRecord(profile.code),
-          getSurvey(profile.id, period.id)
+          getSurvey(profile.id, period.id),
+          getMyDiscardedCourses(period.id)
         ])
 
         if (!mounted) return
 
         setCreditsRecord(baseRecord)
+        setDiscarded(dropped)
 
         const hasSavedCredits     = existing != null
         const lastMatchesCurrent  = baseRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
@@ -84,7 +90,7 @@ export default function Survey({ period, profile }) {
 
           if (existing?.survey_courses?.length) {
             const cycleOf = new Map(courses.map(c => [c.course_id, c.cycle_in_plan]))
-            const mapped = existing.survey_courses.map(sc => ({
+            const mapped = existing.survey_courses.filter(sc => !dropped.some(d => d.course_id === sc.course_id)).map(sc => ({
               course: {
                 course_id:     sc.courses.id,
                 course_code:   sc.courses.code,
@@ -101,7 +107,7 @@ export default function Survey({ period, profile }) {
               }))
             }))
             setSelected(mapped)
-            setLocked(true)
+            setLocked(mapped.length > 0)
           }
 
           if (existing) setHasPersistedSurvey(true)
@@ -182,24 +188,7 @@ export default function Survey({ period, profile }) {
   /* -----------------------------------------------------------
    * Filtros y helpers
    * ----------------------------------------------------------- */
-  const cycles = useMemo(
-    () => [...new Set(allCourses.map(c => c.cycle_in_plan))]
-      .filter(x => x != null)
-      .sort((a, b) => a - b),
-    [allCourses]
-  )
-
-  // Tipos de electivo presentes (solo llegan desde 6.º ciclo relativo)
-  const electiveTypes = useMemo(
-    () => ['electivo', 'electivo_complementario'].filter(t => allCourses.some(c => c.course_type === t)),
-    [allCourses]
-  )
-
-  const filteredCourses = useMemo(() => allCourses.filter(c => {
-    if (!cycleFilter) return true
-    if (cycleFilter === 'electivo' || cycleFilter === 'electivo_complementario') return c.course_type === cycleFilter
-    return String(c.cycle_in_plan) === String(cycleFilter)
-  }), [allCourses, cycleFilter])
+  const filteredCourses = useMemo(() => allCourses.filter(c => matchesCycle(c, cycleFilter)), [allCourses, cycleFilter])
 
   const isSelected = (courseId) =>
     selected.some(s => s.course.course_id === courseId)
@@ -536,25 +525,9 @@ export default function Survey({ period, profile }) {
             {creditsNotice && <div className="alert alert--info" role="status">{creditsNotice}</div>}
           </div>
 
-          {/* Filtro por ciclo */}
-          <div className="form-row">
-            <label className="form-label">Filtrar por ciclo</label>
-            <select
-              className="form-select"
-              value={cycleFilter}
-              onChange={e => setCycleFilter(e.target.value)}
-              disabled={locked && selected.length >= MAX}
-            >
-              <option value="">Todos los ciclos</option>
-              {cycles.map(c => (
-                <option key={c} value={c}>Ciclo {c}</option>
-              ))}
-              {electiveTypes.includes('electivo') && <option value="electivo">Electivo</option>}
-              {electiveTypes.includes('electivo_complementario') && (
-                <option value="electivo_complementario">Electivo complementario</option>
-              )}
-            </select>
-          </div>
+          <DiscardedNotice courses={discarded} hint={isOpen ? 'Puedes elegir otro de la lista.' : 'Podrás elegir otro en el sondeo 2.'} />
+
+          <CycleFilter courses={allCourses} value={cycleFilter} onChange={setCycleFilter} disabled={locked && selected.length >= MAX} />
 
           {/* Contador */}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>

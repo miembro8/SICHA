@@ -90,6 +90,24 @@ export async function discardSummerCourse(periodId, courseId) {
   if (error) throw error
 }
 
+/* Deshace un descarte: el curso vuelve a la lista de los alumnos, sin abrir */
+export const restoreSummerCourse = (periodId, courseId) =>
+  upsertSummerCourse(periodId, courseId, { status: 'en_sondeo' })
+
+/* Cursos de los planes de ambas escuelas, una sola vez cada uno, para abrir o descartar aunque no tengan votos */
+export async function listSummerCatalog() {
+  const { data, error } = await supabase.from('v_plan_courses').select('course_id, course_code, course_name').order('course_name')
+  if (error) throw error
+  return [...new Map((data ?? []).map(c => [c.course_id, c])).values()]
+}
+
+/* Qué cursos se abrirían si se aplica ahora la decisión final, y por qué */
+export async function getFinalPreview(periodId) {
+  const { data, error } = await supabase.rpc('summer_final_preview', { p_period_id: periodId })
+  if (error) throw error
+  return data ?? []
+}
+
 /* Abre el curso con un grupo por docente propuesto (1 o 2; puede repetirse), en el orden de `teachers`:
    { teacher_name } si figura en el registro, { teacher_id } si es una cuenta que aún no figura. */
 export async function openSummerCourse({ periodId, courseId, teachers, min = null, capacity = null }) {

@@ -6,6 +6,7 @@ import {
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
+import FinalDecision from './FinalDecision'
 import './admin.css'
 
 // En verano no se habla de secciones: las designa la facultad
@@ -19,7 +20,7 @@ const STATES = {
     ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
     ['confirmacion_final',      'Sondeo 2 abierto'],
     ['sondeo_2_cerrado',        'Sondeo 2 cerrado'],
-    ['cursos_confirmados',      'Recuento final y horario final'],
+    ['cursos_confirmados',      'Decisión final de cursos y horario final'],
     ['horario_publicado',       'Horario guía publicado'],
     ['cerrado',                 'Cerrado']
   ],
@@ -35,9 +36,9 @@ const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
 
 const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
-  confirmacion_final: 'Los alumnos deciden de nuevo con la misma lista del sondeo 1; también quien no votó antes. Si un curso sin abrir llega al mínimo, te avisamos para que decidas. El docente, el horario y el precio aparecen a medida que salen. Antes de cerrarlo deben estar publicados los horarios de los cursos que se abren.',
-  sondeo_2_cerrado: 'Los alumnos ya no pueden cambiar su decisión. Los docentes que faltan todavía pueden compartir su horario. El recuento lo haces tú en la etapa siguiente.',
-  cursos_confirmados: 'Al pasar aquí desde el sondeo 2, SICHA recuenta (cuentan los «sí o sí» y los opcionales): el curso bajo el mínimo, o que no abriste, no se abre y sus alumnos pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
+  confirmacion_final: 'Los alumnos deciden de nuevo con la misma lista del sondeo 1; también quien no votó antes. Si un curso sin abrir llega al mínimo, te avisamos para que decidas. No hace falta tener cursos abiertos: puedes abrirlos durante esta etapa, cuando el docente te confirme. El docente, el horario y el precio aparecen a medida que salen. Antes de cerrarlo deben estar publicados los horarios de los cursos que se abren.',
+  sondeo_2_cerrado: 'Los alumnos ya no pueden cambiar su decisión. Los docentes que faltan todavía pueden compartir su horario. Qué cursos se abren lo decides tú en la etapa siguiente.',
+  cursos_confirmados: 'Se abren solo los cursos que abriste con docente, que tienen horario y que llegan al mínimo (cuentan los «sí o sí» y los opcionales). Los alumnos de los demás pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
 }
 
 const CLOSE_HELP = 'Al llegar la fecha, el sondeo se cierra solo (puede tardar un minuto). Sin fecha, se cierra cuando cambias la etapa.'
@@ -55,6 +56,8 @@ function PeriodRow({ p, onDone }) {
   const [readiness, setReadiness] = useState(null)
   const [enrollAt, setEnrollAt] = useState(toLocal(p.enrollment_opens_at))
   const [enrollUrl, setEnrollUrl] = useState(p.enrollment_url ?? '')
+  const [finalReady, setFinalReady] = useState(false)
+  const isFinal = p.type === 'verano' && ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state) && state === 'cursos_confirmados'
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -94,14 +97,13 @@ function PeriodRow({ p, onDone }) {
             <select className="form-select" value={state} onChange={e => setState(e.target.value)} disabled={busy}>
               {[...(STATES[p.type] ?? STATES.regular), ...(p.type !== 'verano' && p.state === 'cerrado' ? [['cerrado', 'Cerrado']] : [])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
-            <Button size="sm" variant="primary" disabled={busy || state === p.state}
-              onClick={() => run(() => setPeriodState(p.id, state))}>Aplicar</Button>
+            <Button size="sm" variant="primary" disabled={busy || state === p.state || (isFinal && !finalReady)}
+              onClick={() => run(() => setPeriodState(p.id, state))}>{isFinal ? 'Aplicar decisión final' : 'Aplicar'}</Button>
           </div>
           <span className="admin__muted">
             {STATE_HELP[state] ?? 'Al abrir o cerrar el sondeo y al publicar, se avisa a los alumnos.'}
-            {p.type === 'verano' && ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state) && state === 'cursos_confirmados' &&
-              ' Ojo: este paso hace el recuento final y no se deshace.'}
           </span>
+          {isFinal && <FinalDecision period={p} onReady={setFinalReady} />}
           {(() => {
             const until = p.type === 'verano' && p.state === 'sondeo_abierto' ? p.survey_closes_at : p.state === 'confirmacion_final' ? p.confirmation_closes_at : p.state === 'cursos_confirmados' ? p.change_closes_at : null
             if (!until || state === p.state || new Date(until) <= new Date()) return null
@@ -149,8 +151,8 @@ function PeriodRow({ p, onDone }) {
                 onClick={() => run(() => updatePeriod(p.id, { change_closes_at: fromLocal(changeCloses) }))}>Guardar</Button>
             </div>
             <span className="admin__muted">
-              Si un curso no llega al mínimo en el sondeo 2, sus alumnos pueden pasar a otro que sí se abre hasta esta fecha.
-              Ponla antes de hacer el recuento.
+              Solo para los alumnos de un curso que al final no se abre: pueden pasar a otro que sí se abre hasta esta fecha.
+              Tú eliges cuánto dura. Ponla antes de aplicar la decisión final.
             </span>
           </div>
         )}

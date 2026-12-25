@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getSurvey } from '../../../../services/summer.service'
+import { getMyDiscardedCourses, getSurvey } from '../../../../services/summer.service'
 import { prettyCourseName } from '../../../../shared/courseName'
+import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
 
 const COMMITMENT = { seguro: 'sí o sí', opcional: 'opcional' }
@@ -8,9 +9,13 @@ const COMMITMENT = { seguro: 'sí o sí', opcional: 'opcional' }
 /* Entre los dos sondeos el alumno no tiene nada que hacer: un aviso con lo que eligió y la demanda. */
 export default function WaitingEvaluation({ period, profile }) {
   const [courses, setCourses] = useState(null)      // null: cargando o sin conexión, no se afirma nada
+  const [discarded, setDiscarded] = useState([])
 
   useEffect(() => {
-    getSurvey(profile.id, period.id).then(s => setCourses(s?.survey_courses ?? []), () => {})
+    Promise.all([getSurvey(profile.id, period.id), getMyDiscardedCourses(period.id)]).then(([s, dropped]) => {
+      setCourses((s?.survey_courses ?? []).filter(c => !dropped.some(d => d.course_id === c.course_id)))
+      setDiscarded(dropped)
+    }, () => {})
   }, [profile.id, period.id])
 
   return (
@@ -30,8 +35,10 @@ export default function WaitingEvaluation({ period, profile }) {
             ))}
           </div>
         )}
-        {courses?.length === 0 && <p style={{ marginTop: 6 }}>No elegiste cursos en el sondeo 1. Podrás elegir en el sondeo 2.</p>}
+        {courses?.length === 0 && discarded.length === 0 && <p style={{ marginTop: 6 }}>No elegiste cursos en el sondeo 1. Podrás elegir en el sondeo 2.</p>}
       </div>
+
+      <DiscardedNotice courses={discarded} hint="Podrás elegir otro en el sondeo 2." />
 
       <DemandPanel periodId={period.id} schoolId={profile?.school_id} />
     </div>

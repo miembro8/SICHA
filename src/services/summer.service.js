@@ -288,7 +288,12 @@ export async function getMySummerPlan(periodId) {
   return [...byCourse.values()]
 }
 
-/* Sondeo 2: cursos abiertos que le corresponden al alumno, con docente y horario.
+/* Cursos que elegí y que el administrador descartó */
+export async function getMyDiscardedCourses(periodId) {
+  return (await getMySummerPlan(periodId)).filter(c => !c.withdrawn && c.course_status === 'descartado')
+}
+
+/* Sondeo 2: cursos que le corresponden al alumno, primero los abiertos, con docente y horario.
    `locked`: en el plazo de cambio, curso que ya tenía y no se puede quitar. */
 export async function getRound2Options(periodId) {
   const { data, error } = await supabase.rpc('summer_round2_options', { p_period_id: periodId })

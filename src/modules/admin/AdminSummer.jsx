@@ -3,7 +3,7 @@ import { getActiveSummerPeriod, getDemand, getSurveyTimeline, downloadSummerRepo
 import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
 import {
-  upsertSummerCourse, openSummerCourse, discardSummerCourse,
+  upsertSummerCourse, openSummerCourse, discardSummerCourse, restoreSummerCourse, listSummerCatalog,
   listTeachers, listDocentes, getTeacherHistory, getOpenSections, updatePeriod
 } from '../../services/admin.service'
 import { supabase } from '../../services/supabase'
@@ -55,7 +55,7 @@ function TeacherSelect({ title, value, past, docentes, teachers, disabled, onCha
 // En verano se proponen 1 o 2 docentes por curso; la sección la designa la facultad
 const MAX_GROUPS = 2
 
-function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
+function Row({ r, periodId, canRestore, teachers, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
@@ -90,9 +90,9 @@ function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
-  async function save(fields) {
+  async function run(action) {
     setBusy(true); setError(null)
-    try { await upsertSummerCourse(periodId, r.course_id, fields); await onDone() }
+    try { await action(); await onDone() }
     catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -139,12 +139,16 @@ function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
                 title={missing ? 'Primero elige el docente' : undefined} onClick={() => decide(true)}>Abrir curso</Button>
               {limitsChanged && (
                 <Button size="sm" variant="ghost" disabled={busy}
-                  onClick={() => save({ min_interested: min, section_capacity: cap })}>Guardar sin abrir</Button>
+                  onClick={() => run(() => upsertSummerCourse(periodId, r.course_id, { min_interested: min, section_capacity: cap }))}>Guardar sin abrir</Button>
               )}
             </>
           )}
           {r.course_status !== 'descartado' && (
             <button type="button" className="admin__discard" disabled={busy} onClick={() => decide(false)}>Descartar curso</button>
+          )}
+          {r.course_status === 'descartado' && canRestore && (
+            <button type="button" className="admin__discard" disabled={busy}
+              onClick={() => run(() => restoreSummerCourse(periodId, r.course_id))}>Volver a la lista</button>
           )}
         </div>
         {error && <div className="alert alert--error">{error}</div>}
@@ -160,6 +164,8 @@ export default function AdminSummer() {
   const [docentes, setDocentes] = useState([])
   const [history, setHistory] = useState([])
   const [openSections, setOpenSections] = useState([])
+  const [catalog, setCatalog] = useState([])
+  const [added, setAdded] = useState([])          // cursos sin votos que el admin trajo a la tabla
   const [timeline, setTimeline] = useState([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
@@ -180,6 +186,7 @@ export default function AdminSummer() {
         setPeriod(p)
         listTeachers().then(setTeachers, () => setTeachers([]))
         listDocentes().then(setDocentes, e => setError(e.message))
+        listSummerCatalog().then(setCatalog, e => setError(e.message))
         getTeacherHistory().then(setHistory, e => setError(e.message))
         if (p) {
           await load(p)
@@ -197,6 +204,17 @@ export default function AdminSummer() {
   if (busy) return <Spinner label="Cargando demanda…" />
   if (!period) return <EmptyState icon="☀️" title="No hay un periodo de verano activo" description="Créalo y actívalo en «Periodos y publicación»." />
 
+  // Cursos sin votos ni decisión que el admin quiere abrir o descartar de antemano
+  const tableRows = [...rows, ...added.filter(id => !rows.some(r => r.course_id === id)).map(id => {
+    const c = catalog.find(x => x.course_id === id)
+    return {
+      course_id: id, code: c.course_code, name: c.course_name, course_status: 'en_sondeo', interested_count: 0, is_low: true,
+      min_interested: period.default_min_interested, section_capacity: period.default_section_capacity
+    }
+  })]
+  const addable = catalog.filter(c => !tableRows.some(r => r.course_id === c.course_id))
+  const beforeFinal = !['cursos_confirmados', 'horario_publicado', 'cerrado'].includes(period.current_state)
+
   const opened    = rows.filter(r => r.course_status === 'confirmado').length
   const discarded = rows.filter(r => r.course_status === 'descartado').length
   const pending   = rows.filter(r => r.course_status !== 'confirmado' && r.course_status !== 'descartado')
@@ -213,7 +231,7 @@ export default function AdminSummer() {
         <div className="alert alert--warning">
           <strong>{waitingToOpen.length === 1 ? 'Un curso sin abrir ya llegó al mínimo:' : 'Hay cursos sin abrir que ya llegaron al mínimo:'}</strong>
           {' '}{waitingToOpen.map(r => `${prettyCourseName(r.name) || r.code} (${r.interested_count} alumnos)`).join(', ')}.
-          {' '}Ábrelo abajo y asigna docente, o descártalo. Si no lo abres antes del recuento, no se abre y sus alumnos tendrán que cambiar.
+          {' '}Ábrelo abajo y asigna docente, o descártalo. Si no lo abres antes de la decisión final, no se abre y sus alumnos tendrán que cambiar.
         </div>
       )}
       {rows.length > 0 && (
@@ -250,8 +268,22 @@ export default function AdminSummer() {
           Al abrir un curso propones 1 o 2 docentes. Si los alumnos pasan del tope, SICHA sugiere dos grupos: pueden ser
           del mismo docente o de dos distintos. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
+        <p className="admin__muted">
+          Puedes abrir, cambiar docente, poner precio o descartar en cualquier momento hasta la decisión final, también con el
+          sondeo 2 abierto. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
+        </p>
+        {beforeFinal && addable.length > 0 && (
+          <div className="form-row">
+            <label className="form-label" htmlFor="add-course">Abrir o descartar un curso que todavía no tiene votos</label>
+            <select id="add-course" className="form-select" style={{ maxWidth: 420 }} value=""
+              onChange={e => setAdded(a => [...a, e.target.value])}>
+              <option value="">Elige un curso…</option>
+              {addable.map(c => <option key={c.course_id} value={c.course_id}>{prettyCourseName(c.course_name) || c.course_code} ({c.course_code})</option>)}
+            </select>
+          </div>
+        )}
         {error && <div className="alert alert--error">{error}</div>}
-        {rows.length === 0 ? (
+        {tableRows.length === 0 ? (
           <EmptyState icon="📊" title="Todavía nadie respondió el sondeo" />
         ) : (
           <div className="admin__table">
@@ -260,7 +292,7 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Grupos</th><th>Docentes propuestos</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} teachers={teachers} docentes={docentes}
+                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} canRestore={beforeFinal} teachers={teachers} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
             </table>

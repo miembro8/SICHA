@@ -12,6 +12,8 @@ import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
 import { dayName } from '../../../../shared/schedule/days'
 import { prettyCourseName } from '../../../../shared/courseName'
+import CycleFilter, { matchesCycle, electiveLabel } from '../shared/CycleFilter'
+import DiscardedNotice from '../shared/DiscardedNotice'
 import PrereqList from '../shared/PrereqList'
 import CommitmentPicker from '../shared/CommitmentPicker'
 import CommitmentCharts from '../shared/CommitmentCharts'
@@ -35,11 +37,10 @@ const labelsOf = c => groupLabels(c.sections.map(s => s.teacher_name))
 
 const NOT_YET = 'todavía no disponible'
 
-// La lista viene ordenada: primero los abiertos, luego los que nadie ha abierto y al final los descartados
+// La lista viene ordenada: primero los abiertos. Los descartados por el admin no llegan
 const GROUPS = [
   { status: 'confirmado', title: 'Cursos abiertos' },
-  { status: 'en_sondeo',  title: 'Todavía no se abren', hint: 'También puedes elegirlos: tu voto cuenta. Si un curso llega al mínimo, el administrador decide si lo abre.' },
-  { status: 'descartado', title: 'No se abren este verano' }
+  { status: 'en_sondeo',  title: 'Todavía no se abren', hint: 'También puedes elegirlos: tu voto cuenta. Si un curso llega al mínimo, el administrador decide si lo abre.' }
 ]
 
 /* Precio y alumnos primero, luego el docente. Los días y horas van plegados;
@@ -85,6 +86,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const [answers, setAnswers]   = useState({})        // compromiso y prerrequisitos por curso
   const [notOpen, setNotOpen]   = useState([])        // elegidos antes que no se abren
   const [slots, setSlots]       = useState(0)
+  const [cycleFilter, setCycleFilter] = useState('')
   const [expanded, setExpanded] = useState([])        // cursos con los días y horas a la vista
   const [record, setRecord]     = useState(null)      // créditos oficiales
   const [survey, setSurvey]     = useState(null)      // mi registro del sondeo
@@ -110,8 +112,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       isChange ? getChangeSlots(period.id) : Promise.resolve(0)
     ])
     setOptions(opts)
-    // Un curso descartado ya no se puede elegir: sale en el aviso de arriba
-    setPicked(opts.filter(o => o.selected && o.course_status !== 'descartado').map(o => o.course_id))
+    setPicked(opts.filter(o => o.selected).map(o => o.course_id))
     setAnswers(Object.fromEntries(opts.map(o => [o.course_id, {
       prerequisites: o.prerequisites,
       commitment: sv?.summer_selections?.find(s => s.course_id === o.course_id)?.commitment ?? null
@@ -169,6 +170,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     setSaving(true)
     try {
       await saveRound2Credits(period.id, value)
+      setCycleFilter('')
       await load()
       setMsg('Créditos guardados. La lista ya corresponde a tu nuevo total.')
     } catch (e) { setError(e.message) } finally { setSaving(false) }
@@ -225,13 +227,13 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     const on = picked.includes(o.course_id)
     const isShown = expanded.includes(o.course_id)
     const hasSlots = o.sections.some(s => s.slots.length > 0)
-    const disabled = !isOpen || saving || o.locked || o.course_status === 'descartado' || (!on && picked.length >= limit)
+    const disabled = !isOpen || saving || o.locked || (!on && picked.length >= limit)
     return (
       <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
         <label className="round2-pick__main">
           <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
           <div className="round2-pick__body">
-            <CourseTitle name={o.course_name} code={o.course_code} extra={o.cycle != null && `Ciclo ${o.cycle}`} />
+            <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, electiveLabel(o)].filter(Boolean).join(' · ')} />
             <PickInfo option={o} live={liveOf(o)} expanded={isShown} />
           </div>
         </label>
@@ -270,14 +272,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         </div>
       )}
       {!isOpen && <div className="alert alert--warning">{isChange ? 'El plazo' : 'El sondeo 2'} ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}
-      {notOpen.length > 0 && (
-        <div className="alert alert--warning">
-          <strong>{notOpen.length === 1 ? 'Este curso que elegiste no se abre este verano:' : 'Estos cursos que elegiste no se abren este verano:'}</strong>
-          <ul style={{ margin: '6px 0 0 18px' }}>
-            {notOpen.map(c => <li key={c.course_id}>{nameOf(c)}{c.interested < c.min_interested && ` (${c.interested} de ${c.min_interested} alumnos necesarios)`}</li>)}
-          </ul>
-        </div>
-      )}
+      <DiscardedNotice courses={notOpen} hint={!isChange && isOpen ? 'Puedes elegir otro de la lista.' : undefined} />
       {error && <div className="alert alert--error" role="alert">{error}</div>}
       {msg && <div className="alert alert--success" role="status">{msg}</div>}
 
@@ -313,6 +308,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               <div className={`counter ${picked.length >= limit ? 'is-full' : ''}`} style={{ marginBottom: 12 }}>
                 Cursos elegidos: {picked.length}/{limit}
               </div>
+              {!isChange && options.length > 0 && (
+                <CycleFilter courses={options} value={cycleFilter} onChange={setCycleFilter} />
+              )}
               {!isChange && isOpen && survey && !survey.final_confirmed_at && options.length > 0 && (
                 <p className="u-muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
                   {picked.length > 0
@@ -325,7 +323,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                   description="Ningún curso de verano corresponde a tu ciclo o plan de estudios." />
               )}
               {GROUPS.map(group => {
-                const list = options.filter(o => o.course_status === group.status)
+                const list = options.filter(o => o.course_status === group.status && matchesCycle(o, cycleFilter))
                 if (list.length === 0) return null
                 return (
                   <section key={group.status} className="round2-group">

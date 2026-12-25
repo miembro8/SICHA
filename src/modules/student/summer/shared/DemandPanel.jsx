@@ -18,7 +18,7 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
         schoolId ? getPlanCourseIds(schoolId) : Promise.resolve(null),
         getInterestedStudents(periodId, schoolId).catch(() => null)   // sin este dato, la demanda por curso igual se muestra
       ])
-      setRows(data.filter(r => r.interested_count > 0 && (!planIds || planIds.has(r.course_id))))
+      setRows(data.filter(r => r.interested_count > 0 && r.course_status !== 'descartado' && (!planIds || planIds.has(r.course_id))))
       setStudents(interested)
     } finally {
       setBusy(false)
