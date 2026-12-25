@@ -72,7 +72,7 @@ export async function getProposalForReview(proposalId) {
       .select(`
         id, status, version, submitted_at, resolved_at, shared_at,
         teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
-        schools (name), academic_periods (type),
+        schools (name), academic_periods (type, state),
         proposal_slots (
           id, section_id, day_of_week, start_time, end_time, category, classroom_id,
           classrooms (id, name),
@@ -117,6 +117,7 @@ export async function getProposalForReview(proposalId) {
     proposal: {
       id: p.id,
       is_summer: isSummer,
+      is_final: isSummer && ['horario_publicado', 'cerrado'].includes(p.academic_periods?.state),   // publicado: ya no se devuelve
       status: PROPOSAL_STATUS[p.status] ?? p.status,
       version: p.version,
       submitted_at: p.submitted_at,

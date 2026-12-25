@@ -67,7 +67,7 @@ export default function ProposalReview() {
 
   // Solo el admin entra aquí. Puede devolver un horario enviado al docente.
   const isShared = data?.proposal?.status === 'draft' && !!data.proposal.shared_at   // verano: ya lo ven los alumnos
-  const canAct = data?.proposal?.status === 'approved' || isShared
+  const canAct = !data?.proposal?.is_final && (data?.proposal?.status === 'approved' || isShared)
 
   async function handleConfirm(comment) {
     await (isShared ? returnSharedSchedule : returnProposal)(id, comment)
@@ -153,7 +153,9 @@ export default function ProposalReview() {
             ) : (
               <div className="review__actions">
                 <div className="review__action-info is-warn">
-                  {proposal.status === 'draft'
+                  {proposal.is_final
+                    ? 'El horario guía ya se publicó y es definitivo: ya no se puede devolver. Si algo cambia, avisa por WhatsApp.'
+                    : proposal.status === 'draft'
                     ? 'El docente está corrigiendo este horario. Volverá a aparecer cuando lo envíe.'
                     : `Estado actual: ${STATUS_LABEL[proposal.status] ?? proposal.status}.`}
                 </div>

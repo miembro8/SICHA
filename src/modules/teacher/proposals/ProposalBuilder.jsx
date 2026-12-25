@@ -85,6 +85,7 @@ export default function ProposalBuilder() {
   const canShare = isSummer && (period?.state === 'cursos_en_evaluacion'
     || (['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados'].includes(period?.state)
         && (!proposal?.shared_at || missingSection)))
+  const isFinal = isSummer && ['horario_publicado', 'cerrado'].includes(period?.state)   // guía publicada: definitivo
   const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
 
   async function refreshChecks(id) {
@@ -382,7 +383,7 @@ export default function ProposalBuilder() {
             </Button>
           </div>
         )}
-        {isDraft && isSummer && (
+        {isDraft && isSummer && !isFinal && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {!summerLocked && (
               <Button variant="ghost" onClick={onSave} disabled={saving}>
@@ -406,7 +407,12 @@ export default function ProposalBuilder() {
       </div>
 
       {notOpening.length > 0 && <NotOpening courses={notOpening} />}
-      {isSummer && isDraft && (
+      {isFinal && (
+        <div className="alert alert--info">
+          El horario guía ya se publicó y es definitivo. Si algo cambia, avísale al administrador por WhatsApp.
+        </div>
+      )}
+      {isSummer && isDraft && !isFinal && (
         <div className="alert alert--info">
           {proposal.shared_at
             ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. {canShare ? 'Si cambias algo, vuelve a compartirlo.' : 'Ya lo están viendo; si necesitas cambiarlo, pide al administrador que te lo devuelva.'}</>
@@ -419,7 +425,7 @@ export default function ProposalBuilder() {
       {proposal.status === 'approved' && (
         <div className="alert alert--success">
           Ya enviaste este horario como final{proposal.submitted_at ? ` el ${new Date(proposal.submitted_at).toLocaleString()}` : ''}.
-          {' '}Si necesitas cambiarlo, pide al administrador que te lo devuelva.
+          {!isFinal && ' Si necesitas cambiarlo, pide al administrador que te lo devuelva.'}
         </div>
       )}
       {!isSummer && isDraft && pendingReqs > 0 && (
@@ -513,7 +519,7 @@ export default function ProposalBuilder() {
             />
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
-              {summerLocked && isDraft
+              {summerLocked && isDraft && !isFinal
                 ? (canSendSummer
                   ? 'Tu curso se abre. Los alumnos ya ven este horario, así que quedó fijo: solo falta enviarlo.'
                   : 'Los alumnos ya ven este horario en el sondeo 2, así que quedó fijo. Cuando termine, solo falta enviarlo.')

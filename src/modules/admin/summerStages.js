@@ -20,13 +20,16 @@ export const SUMMER_STAGES = [
     help: 'Falta decidir qué cursos se abren. Los docentes que faltan todavía pueden compartir su horario.',
     next: 'Aplicar la decisión final de cursos', ask: 'Se avisará a los alumnos y a los docentes qué cursos se abren. No se deshace.' },
   { state: 'cursos_confirmados', name: 'Decisión final aplicada',
-    help: 'Los alumnos de un curso que no se abre pueden cambiar hasta que venza el plazo, y los docentes envían su horario final. Después publicas el horario guía.',
+    help: 'Los alumnos de un curso que no se abre pueden cambiar hasta que venza el plazo, y los docentes envían su horario final. Si ves un error en un horario, devuélveselo al docente antes de publicar.',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
-    help: 'Los alumnos ya ven el horario guía. La matrícula oficial la abre la UNI en su propia página.',
-    next: 'Cerrar el ciclo de verano', ask: 'Los alumnos conservan su horario guía. Hazlo cuando ya no quede nada por cambiar.' },
+    help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página.',
+    next: 'Cerrar el ciclo de verano', ask: 'Los alumnos conservan su horario guía. No se puede deshacer.' },
   { state: 'cerrado', name: 'Ciclo de verano cerrado', help: 'No queda ningún paso pendiente.' }
 ]
+
+// Publicado el horario guía, el verano es definitivo: si algo cambia, se avisa por WhatsApp
+export const isSummerFinal = state => ['horario_publicado', 'cerrado'].includes(state)
 
 export const stageIndex = state => SUMMER_STAGES.findIndex(s => s.state === state)
 export const summerStageName = state => SUMMER_STAGES[stageIndex(state)]?.name ?? state

@@ -5,7 +5,7 @@ import {
 import Button from '../../components/Button'
 import FinalDecision from './FinalDecision'
 import { DEFAULT_ENROLLMENT_URL } from '../student/summer/official/OfficialEnrollment'
-import { SUMMER_STAGES, stageIndex } from './summerStages'
+import { SUMMER_STAGES, stageIndex, isSummerFinal } from './summerStages'
 import { toLocal, fromLocal, shortDate } from './localDate'
 
 const groups = n => (n === 1 ? 'grupo' : 'grupos')
@@ -95,8 +95,8 @@ function EnrollmentField({ p, busy, run }) {
   )
 }
 
-/* Única forma de publicar: revisa el plazo y los docentes que faltan, y guarda una copia del horario */
-function Publish({ p, busy, run, again = false }) {
+/* Única forma de publicar: revisa el plazo y los docentes que faltan, y guarda una copia. Es definitivo */
+function Publish({ p, busy, run }) {
   const [readiness, setReadiness] = useState(null)
   const [error, setError] = useState(null)
   const [note, setNote] = useState('')
@@ -111,17 +111,15 @@ function Publish({ p, busy, run, again = false }) {
   if (!readiness) return <span className="admin__muted">Revisando qué docentes ya enviaron…</span>
 
   const { pending, unlinked } = readiness
-  const windowOpen = !again && isFuture(p.change_closes_at)
+  const windowOpen = isFuture(p.change_closes_at)
   return (
     <>
       <ul className="stage-checks">
-        {!again && (
-          <li className={windowOpen ? 'is-pending' : 'is-ok'}>
-            {windowOpen
-              ? `El plazo para cambiar de curso sigue abierto hasta el ${shortDate(p.change_closes_at)}`
-              : 'El plazo para cambiar de curso ya cerró'}
-          </li>
-        )}
+        <li className={windowOpen ? 'is-pending' : 'is-ok'}>
+          {windowOpen
+            ? `El plazo para cambiar de curso sigue abierto hasta el ${shortDate(p.change_closes_at)}`
+            : 'El plazo para cambiar de curso ya cerró'}
+        </li>
         {pending.length === 0
           ? <li className="is-ok">Todos los docentes enviaron su horario final</li>
           : pending.map(t => (
@@ -139,11 +137,10 @@ function Publish({ p, busy, run, again = false }) {
             onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
         </>
       ) : (
-        <ConfirmButton variant={again ? 'ghost' : 'primary'} label={again ? 'Publicar de nuevo' : 'Publicar el horario guía'} disabled={busy}
+        <ConfirmButton label="Publicar el horario guía" disabled={busy}
           yes={pending.length > 0 ? 'Publicar aunque falten docentes' : 'Sí, publicar'}
-          ask={pending.length > 0
-            ? 'Los cursos de los docentes que faltan salen sin horario final. Se avisará a los alumnos y se guardará una copia.'
-            : 'Se avisará a los alumnos y se guardará una copia del horario.'}
+          ask={`Es definitivo: después ya no habrá cambios. No podrás devolver un horario ni volver a una etapa anterior.${
+            pending.length > 0 ? ' Los cursos de los docentes que faltan se quedan sin horario final.' : ''} Se avisará a los alumnos.`}
           onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null, pending.length > 0))}>
           <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
         </ConfirmButton>
@@ -155,14 +152,14 @@ function Publish({ p, busy, run, again = false }) {
 /* Panel del verano activo: en qué etapa está, el siguiente paso y solo lo que sirve ahora */
 export default function SummerPeriod({ p, busy, run }) {
   const [history, setHistory] = useState([])
-  const [versions, setVersions] = useState(null)
+  const [versions, setVersions] = useState([])
   const [finalReady, setFinalReady] = useState(false)
   const [backTo, setBackTo] = useState('')
 
   const index = stageIndex(p.state)
   const stage = SUMMER_STAGES[index]
   const next = SUMMER_STAGES[index + 1]
-  const published = ['horario_publicado', 'cerrado'].includes(p.state)
+  const published = isSummerFinal(p.state)
 
   useEffect(() => {
     let alive = true
@@ -190,12 +187,8 @@ export default function SummerPeriod({ p, busy, run }) {
         <span className="admin__muted">Etapa {index + 1} de {SUMMER_STAGES.length}</span>
         <h3>{stage.name}</h3>
         <p>{stage.help}</p>
-        {published && versions && (
-          <p className="admin__muted">
-            {versions.length > 0
-              ? `Última copia guardada: versión ${versions[0].version}, del ${shortDate(versions[0].published_at)}.`
-              : `Se publicó sin guardar una copia.${p.state === 'horario_publicado' ? ' Para guardarla usa «Publicar de nuevo», en «Más opciones».' : ''}`}
-          </p>
+        {published && versions.length > 0 && (
+          <p className="admin__muted">Se guardó una copia del horario al publicarlo, el {shortDate(versions[0].published_at)}.</p>
         )}
       </div>
 
@@ -249,17 +242,10 @@ export default function SummerPeriod({ p, busy, run }) {
         </details>
       )}
 
-      {index > 0 && (
+      {index > 0 && !published && (
         <details>
           <summary>Más opciones</summary>
           <div className="stage__more">
-            {p.state === 'horario_publicado' && (
-              <div className="form-row">
-                <span className="form-label">Publicar de nuevo</span>
-                <span className="admin__muted">Si un docente corrigió su horario después de publicar, avisa otra vez a los alumnos y guarda una copia nueva.</span>
-                <Publish p={p} busy={busy} run={run} again />
-              </div>
-            )}
             <div className="form-row">
               <label className="form-label" htmlFor="stage-back">Volver a una etapa anterior</label>
               <select id="stage-back" className="form-select" value={backTo} disabled={busy} onChange={e => setBackTo(e.target.value)}>

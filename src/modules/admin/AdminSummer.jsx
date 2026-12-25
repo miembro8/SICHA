@@ -16,6 +16,7 @@ import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
 import { chartsCourse } from '../../shared/summerGroups'
 import SummerPrices from './SummerPrices'
 import ChangeAnswers from './ChangeAnswers'
+import { isSummerFinal } from './summerStages'
 import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
@@ -56,12 +57,13 @@ function TeacherSelect({ title, value, past, docentes, teachers, disabled, onCha
 // En verano se proponen 1 o 2 docentes por curso; la sección la designa la facultad
 const MAX_GROUPS = 2
 
-function Row({ r, periodId, canRestore, teachers, docentes, past, open, onDone }) {
+function Row({ r, periodId, locked, canRestore, teachers, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
   const [picks, setPicks] = useState({})        // cambios del admin, por grupo
-  const [busy, setBusy] = useState(false)
+  const [saving, setBusy] = useState(false)
+  const busy = saving || locked                 // publicado el horario guía, solo se mira
   const [error, setError] = useState(null)
 
   const isOpen = r.course_status === 'confirmado'
@@ -129,7 +131,7 @@ function Row({ r, periodId, canRestore, teachers, docentes, past, open, onDone }
       </td>
       <td className="admin__decision">
         <span className={`admin__state ${isOpen ? 'is-active' : ''}`}>{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</span>
-        <div className="admin__actions">
+        {!locked && <div className="admin__actions">
           {/* Abierto: un solo botón guarda mínimo, tope y docentes. Al docente que ya estaba no se le avisa otra vez. */}
           {isOpen ? (
             <Button size="sm" variant="primary" disabled={busy || missing || !(limitsChanged || teachersChanged)}
@@ -151,7 +153,7 @@ function Row({ r, periodId, canRestore, teachers, docentes, past, open, onDone }
             <button type="button" className="admin__discard" disabled={busy}
               onClick={() => run(() => restoreSummerCourse(periodId, r.course_id))}>Volver a la lista</button>
           )}
-        </div>
+        </div>}
         {error && <div className="alert alert--error">{error}</div>}
       </td>
     </tr>
@@ -214,6 +216,7 @@ export default function AdminSummer() {
     }
   })]
   const addable = catalog.filter(c => !tableRows.some(r => r.course_id === c.course_id))
+  const locked = isSummerFinal(period.current_state)
   const beforeFinal = !['cursos_confirmados', 'horario_publicado', 'cerrado'].includes(period.current_state)
 
   const opened    = rows.filter(r => r.course_status === 'confirmado').length
@@ -267,6 +270,9 @@ export default function AdminSummer() {
             Descargar reporte (Excel)
           </Button>
         )}>
+        {locked ? (
+          <p className="admin__muted">El horario guía ya se publicó y es definitivo: aquí solo puedes mirar cómo quedó.</p>
+        ) : (<>
         <p className="admin__muted">
           Al abrir un curso propones 1 o 2 docentes. Si los alumnos pasan del tope, SICHA sugiere dos grupos: pueden ser
           del mismo docente o de dos distintos. La sección (A, B…) la designa la facultad y sale con el horario oficial.
@@ -275,6 +281,7 @@ export default function AdminSummer() {
           Puedes abrir, cambiar docente, poner precio o descartar en cualquier momento hasta la decisión final, también con el
           sondeo 2 abierto. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
+        </>)}
         {beforeFinal && addable.length > 0 && (
           <div className="form-row">
             <label className="form-label" htmlFor="add-course">Abrir o descartar un curso que todavía no tiene votos</label>
@@ -295,7 +302,7 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Grupos</th><th>Docentes propuestos</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} canRestore={beforeFinal} teachers={teachers} docentes={docentes}
+                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} canRestore={beforeFinal} teachers={teachers} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
             </table>
