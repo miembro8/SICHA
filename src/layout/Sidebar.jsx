@@ -44,10 +44,6 @@ export default function Sidebar({ isOpen, onClose }) {
       </nav>
 
       <div className="sidebar__foot">
-        <NavLink to="/contrasena" onClick={onClose} className="sidebar__link">
-          <Icon name="key" />
-          <span>Cambiar contraseña</span>
-        </NavLink>
         <button type="button" className="sidebar__link sidebar__logout" onClick={() => signOut()}>
           <Icon name="logout" />
           <span>Cerrar sesión</span>

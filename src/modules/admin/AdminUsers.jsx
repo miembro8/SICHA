@@ -69,7 +69,7 @@ export default function AdminUsers() {
     <div className="admin">
       <Card title={`Usuarios (${users.length})`}>
         <p className="admin__muted">
-          Todas las cuentas empiezan como estudiante. Aquí les das su rol: estudiante, docente o
+          Cada persona entra con Google y recibe su rol según las listas. Aquí puedes cambiarlo a estudiante, docente o
           administrador. Al estudiante y al docente puedes ponerles su escuela.
         </p>
         <div className="admin__toolbar">

@@ -1,4 +1,4 @@
-import { supabase, createIsolatedClient } from './supabase'
+import { supabase, oauthError } from './supabase'
 
 export async function signIn({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -13,36 +13,27 @@ export async function signIn({ email, password }) {
   return data
 }
 
-// Las cuentas las crea el administrador (scripts/cuentas) con una contraseña temporal.
-export function hasTemporaryPassword(session) {
-  return session?.user?.user_metadata?.clave_temporal === true
-}
-
-/* Cambia la contraseña del usuario con sesión, solo si escribe bien la actual. */
-export async function changePassword({ email, current, next }) {
-  await verifyPassword(email, current)
-  const { error } = await supabase.auth.updateUser({
-    password: next,
-    // Supabase también la exige si «Require current password» está activo
-    current_password: current,
-    data: { clave_temporal: false }
+// La primera vez, la base busca el correo en la tabla accesos y le crea su perfil.
+export async function signInWithGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin + '/login',
+      // hd: solo cuentas de instituciones; select_account: deja elegir si hay varias abiertas
+      queryParams: { hd: '*', prompt: 'select_account' }
+    }
   })
-  if (!error) return
-  if (error.code === 'same_password') throw new Error('La contraseña nueva debe ser distinta de la actual.')
-  if (error.code === 'weak_password') throw new Error('Esa contraseña es muy fácil de adivinar. Prueba con otra más larga.')
-  throw error
+  if (error) throw error
 }
 
-// Se comprueba en un cliente aparte para no tocar la sesión abierta
-async function verifyPassword(email, password) {
-  const checker = createIsolatedClient()
-  const { error } = await checker.auth.signInWithPassword({ email, password })
-  if (error) {
-    if (error.code === 'invalid_credentials') throw new Error('La contraseña actual no es correcta.')
-    if (error.status === 429) throw new Error('Demasiados intentos. Espera unos minutos y vuelve a probar.')
-    throw error
+/* Mensaje si Google devolvió a la persona sin entrar (null si no hubo error) */
+export function googleErrorMessage() {
+  if (!oauthError) return null
+  if (oauthError.code === 'access_denied') return 'No se completó el ingreso con Google. Inténtalo de nuevo.'
+  if (/saving new user/i.test(oauthError.description)) {
+    return 'Ese correo no está en las listas de SICHA. Entra con tu correo UNI (@uni.pe o @uni.edu.pe). Si ya lo hiciste, avisa al administrador.'
   }
-  await checker.auth.signOut({ scope: 'local' })
+  return 'No se pudo entrar con Google. Inténtalo de nuevo en unos minutos.'
 }
 
 export async function signOut() {

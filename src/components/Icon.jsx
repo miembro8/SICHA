@@ -18,7 +18,6 @@ const PATHS = {
   logout: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />,
   home: <><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10M10 20v-6h4v6" /></>,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
-  key: <><circle cx="8" cy="15" r="4.5" /><path d="M11.2 11.8 20 3M16 7l3 3" /></>,
   close: <path d="M6 6l12 12M18 6 6 18" />
 }
 

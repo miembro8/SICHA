@@ -1,6 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './modules/auth/Login'
-import ChangePassword from './modules/auth/ChangePassword'
 import AppShell from './layout/AppShell'
 import { ProtectedRoute } from './guards/ProtectedRoute'
 import { RoleGate } from './guards/RoleGate'
@@ -46,7 +45,6 @@ export default function Router() {
     <Routes>
       {/* ---------- Auth ---------- */}
       <Route path="/login"    element={<Login />} />
-      <Route path="/contrasena" element={<ProtectedRoute><ChangePassword /></ProtectedRoute>} />
 
       {/* ---------- Entrada: redirige según el rol ---------- */}
       <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
