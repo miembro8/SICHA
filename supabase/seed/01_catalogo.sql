@@ -1,6 +1,6 @@
 -- =====================================================================
 -- SICHA · Datos base: escuelas, catálogo, planes EPIES/EPIEC, prerrequisitos,
--- rangos de ciclo relativo, rangos de promedio y tipos de examen.
+-- rangos de ciclo relativo y tipos de examen.
 -- Copiado de la base anterior (dic 2026) y verificado con suma de control.
 -- Se puede ejecutar varias veces: no duplica.
 -- =====================================================================
@@ -507,12 +507,6 @@ select s.id, v.cycle, v.min_c, v.max_c from (values
 ) as v(school, cycle, min_c, max_c)
 join public.schools s on s.code = v.school
 on conflict do nothing;
-
-insert into public.gpa_ranges (code, label, min_gpa, max_gpa, max_credits) values
-  ('R1','De 14 a 20',14.00,20.01,28),('R2','De 12 a menos de 14',12.00,14.00,26),
-  ('R3','De 10 a menos de 12',10.00,12.00,24),('R4','De 08 a menos de 10',8.00,10.00,18),
-  ('R5','De 00 a menos de 08',0.00,8.00,15)
-on conflict (code) do nothing;
 
 insert into public.exam_types (code, label, sort_order) values
   ('PC1','Práctica Calificada 1',10),('PC2','Práctica Calificada 2',20),('PC3','Práctica Calificada 3',30),

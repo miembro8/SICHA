@@ -7,11 +7,12 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 |---|---|
 | `0100_base_usuarios` | Roles, escuelas, departamentos y perfiles. Registro solo con correo @uni.pe y siempre como estudiante. |
 | `0200_plan_de_estudios` | Catálogo de cursos, planes EPIES y EPIEC, prerrequisitos por plan y rangos de ciclo relativo. |
-| `0300_periodos_y_alumnos` | Periodos con hora de cierre del sondeo, créditos del Excel, notas por periodo (para turnos), deudas y banco de exámenes. |
+| `0300_periodos_y_alumnos` | Periodos con hora de cierre del sondeo, créditos del Excel, deudas y banco de exámenes. |
 | `0400_ciclo_verano` | Sondeo (máx. 2 cursos), mínimo configurable por curso, 40 por sección, demanda en tiempo real. |
 | `0500_ciclo_regular_horarios` | Aulas, secciones, bloques de horario (histórico y vigente), versiones publicadas, propuestas del docente, solicitudes de cambio de alumnos y horarios guardados. |
 | `0600_avisos_y_auditoria` | Notificaciones dentro de la app, anuncios y registro de todos los cambios. |
 | `0700_funciones` | Funciones (RPC) que usa el frontend. |
+| `20261225180000_sin_notas` | Quita las notas por periodo y los rangos de promedio. SICHA solo guarda créditos aprobados. |
 
 ## Reglas que hace cumplir la base
 
@@ -41,7 +42,7 @@ Después de las migraciones se ejecutan, en orden:
 
 | Archivo | Contenido |
 |---|---|
-| `01_catalogo.sql` | Escuelas, 153 cursos, planes EPIES y EPIEC (167 filas), 136 prerrequisitos, rangos de ciclo relativo, rangos de promedio y tipos de examen. |
+| `01_catalogo.sql` | Escuelas, 153 cursos, planes EPIES y EPIEC (167 filas), 136 prerrequisitos, rangos de ciclo relativo y tipos de examen. |
 | `02_horarios_2026_1.sql` | Horario del ciclo 2026-1: 218 secciones y 495 bloques en 31 aulas. |
 
 Todo se copió de la base anterior y se verificó con una suma de control (md5) contra el
