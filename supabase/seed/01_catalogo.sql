@@ -514,10 +514,4 @@ insert into public.gpa_ranges (code, label, min_gpa, max_gpa, max_credits) value
   ('R5','De 00 a menos de 08',0.00,8.00,15)
 on conflict (code) do nothing;
 
-insert into public.exam_types (code, label, sort_order) values
-  ('PC1','Práctica Calificada 1',10),('PC2','Práctica Calificada 2',20),('PC3','Práctica Calificada 3',30),
-  ('PC4','Práctica Calificada 4',40),('PARCIAL','Examen Parcial',50),('FINAL','Examen Final',60),
-  ('SUSTITUTORIO','Examen Sustitutorio',70)
-on conflict (code) do nothing;
-
 commit;
