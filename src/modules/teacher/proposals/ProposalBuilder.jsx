@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useOutletContext, useSearchParams, useNavigate, Link } from 'react-router-dom'
 import {
   getProposalDetail, createDraft, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
-  shareSummerProposal, checkSummerProposal, getMySuggestionGroups
+  shareSummerProposal, checkSummerProposal, checkSummerSlot, getMySuggestionGroups
 } from '../../../services/teacher.service'
 import { useAuth } from '../../../hooks/useAuth'
 import Card from '../../../components/Card'
@@ -13,8 +13,14 @@ import EmptyState from '../../../components/EmptyState'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import SlotEditor from './SlotEditor'
+import SlotPopover from './SlotPopover'
 import ReferencePanel from './ReferencePanel'
 import CourseTitle from '../../../components/CourseTitle'
+import { prettyCourseName } from '../../../shared/courseName'
+
+const slotKey = s => s.id ?? `local-${s.section_id}-${s.day_of_week}-${s.start_time}`
+const overlap = (a, b) =>
+  a.day_of_week === b.day_of_week && a.start_time < b.end_time && a.end_time > b.start_time
 
 
 const STATUS_LABEL = {
@@ -50,6 +56,7 @@ export default function ProposalBuilder() {
   const [msg, setMsg] = useState(null)
   const [serverConflicts, setServerConflicts] = useState([])
   const [summerChecks, setSummerChecks] = useState([])   // verano: reglas y avisos
+  const [picked, setPicked] = useState(null)             // verano: bloque tocado en «Vista semanal»
   const [dirty, setDirty] = useState(false)              // hay cambios sin guardar
   const [pendingReqs, setPendingReqs] = useState(0)      // regular: pedidos de alumnos sin responder
 
@@ -126,6 +133,8 @@ export default function ProposalBuilder() {
     })()
   }, [period?.id, period?.state, proposalId, profile?.id])
 
+  const closePicked = useCallback(() => setPicked(null), [])
+
   // Secciones del proposal
   const sections = useMemo(() => {
     if (!proposal) return []
@@ -147,7 +156,7 @@ export default function ProposalBuilder() {
         slots: slots
           .filter(s => s.section_id === sec.id)
           .map(s => ({
-            id: s.id ?? `local-${s.section_id}-${s.day_of_week}-${s.start_time}`,
+            id: slotKey(s),
             day_of_week: s.day_of_week,
             start_time: s.start_time,
             end_time: s.end_time,
@@ -159,22 +168,22 @@ export default function ProposalBuilder() {
     })
   }, [proposal, slots, classrooms, isSummer])
 
-  // Detección de conflictos de aula (mismo día + misma aula + solapamiento)
+  // Cruces entre bloques propios. Regular: solo si es la misma aula. Verano: siempre,
+  // porque el docente no puede estar en dos lugares a la vez
   const conflictSectionIds = useMemo(() => {
     const conflictSet = new Set()
     for (let i = 0; i < slots.length; i++) {
       for (let j = i + 1; j < slots.length; j++) {
         const a = slots[i], b = slots[j]
-        if (a.day_of_week !== b.day_of_week) continue
-        if (!a.classroom_id || a.classroom_id !== b.classroom_id) continue
-        if (a.start_time < b.end_time && a.end_time > b.start_time) {
+        if (!isSummer && (!a.classroom_id || a.classroom_id !== b.classroom_id)) continue
+        if (overlap(a, b)) {
           conflictSet.add(a.section_id)
           conflictSet.add(b.section_id)
         }
       }
     }
     return conflictSet
-  }, [slots])
+  }, [slots, isSummer])
 
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
@@ -194,7 +203,7 @@ export default function ProposalBuilder() {
 
   async function onSubmit() {
     if (hasConflicts) {
-      setError('Corrige los conflictos de aula antes de enviar');
+      setError(isSummer ? 'Tienes dos clases a la misma hora. Corrígelo antes de enviar.' : 'Corrige los conflictos de aula antes de enviar');
       return
     }
     if (slots.length === 0) {
@@ -231,6 +240,8 @@ export default function ProposalBuilder() {
 
   // Cruce (mismo ciclo o misma aula) con un docente que aún no comparte: gana quien comparte primero
   const draftBreaks = dirty ? [] : summerChecks.filter(c => c.severity === 'regla_borrador')
+  // En verano el cruce del propio docente ya sale como regla, no se repite aquí
+  const shownConflicts = isSummer ? serverConflicts.filter(c => c.conflict_type !== 'docente_ocupado') : serverConflicts
   // El error al compartir repite la regla: se muestra una sola vez, en su recuadro
   const shownError = ruleBreaks.some(c => c.message === error) ? null : error
 
@@ -247,6 +258,19 @@ export default function ProposalBuilder() {
     finally { setSaving(false) }
   }
 
+  // Verano: se revisa antes de que el bloque entre a «Vista semanal»
+  async function checkSlot(slot) {
+    const own = slots.filter(s => overlap(s, slot)).map(s => {
+      const sec = sections.find(x => x.section_id === s.section_id)
+      const name = [prettyCourseName(sec?.course_name) || sec?.course_code, sec?.group_label].filter(Boolean).join(', ')
+      return `Ya dictas ${name} de ${s.start_time} a ${s.end_time}. Un docente no puede estar en dos lugares a la vez.`
+    })
+    const found = await checkSummerSlot(proposal.id, slot)
+    return {
+      blocks: [...own, ...found.filter(c => c.severity === 'regla').map(c => c.message)],
+      warnings: found.filter(c => c.severity !== 'regla').map(c => c.message)
+    }
+  }
   function addSlot(newSlot) {
     setSlots(s => [...s, newSlot]); setDirty(true)
   }
@@ -364,7 +388,7 @@ export default function ProposalBuilder() {
       )}
       {ruleBreaks.length > 0 && (
         <div className="alert alert--error">
-          <strong>Cruce no permitido.</strong> Dos cursos del mismo ciclo no pueden ir a la misma hora, ni dos cursos en la misma aula.
+          <strong>Cruce no permitido.</strong> Un docente no puede estar en dos lugares a la vez, y a la misma hora no pueden ir dos cursos del mismo ciclo ni usar la misma aula.
           <ul style={{ margin: '6px 0 0 18px' }}>
             {ruleBreaks.map((c, i) => (
               <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}
@@ -401,14 +425,16 @@ export default function ProposalBuilder() {
       )}
       {hasConflicts && (
         <div className="alert alert--warning">
-          Hay conflictos de aula en tu propuesta. Corrígelos antes de enviar.
+          {isSummer
+            ? 'Tienes dos clases a la misma hora. Un docente no puede estar en dos lugares a la vez: quita uno de los bloques.'
+            : 'Hay conflictos de aula en tu propuesta. Corrígelos antes de enviar.'}
         </div>
       )}
-      {serverConflicts.length > 0 && (
+      {shownConflicts.length > 0 && (
         <div className="alert alert--warning">
           <strong>Cruces con otros cursos (según el último guardado):</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
-            {serverConflicts.map((c, i) => (
+            {shownConflicts.map((c, i) => (
               <li key={i}>
                 {c.conflict_type === 'aula_ocupada' ? 'Aula ocupada'
                   : c.conflict_type === 'mismo_ciclo' ? 'Choca con un curso del mismo ciclo'
@@ -419,7 +445,7 @@ export default function ProposalBuilder() {
             ))}
           </ul>
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            Si el aula está ocupada o choca con un curso del mismo ciclo{!isSummer && ' y sección'}, no podrás enviar la propuesta. Si es un cruce de docente, solo es un aviso.
+            Si el aula está ocupada o choca con un curso del mismo ciclo{!isSummer && ' y sección'}, no podrás enviar la propuesta.{!isSummer && ' Si es un cruce de docente, solo es un aviso.'}
           </div>
         </div>
       )}
@@ -435,6 +461,7 @@ export default function ProposalBuilder() {
               sections={sections}
               classrooms={classrooms}
               onAdd={addSlot}
+              onCheck={isSummer ? checkSlot : undefined}
               disabled={saving}
             />
           ) : (
@@ -492,10 +519,31 @@ export default function ProposalBuilder() {
               )}
             </div>
           ) : (
-            <WeekGrid
-              sections={sections}
-              conflictKeys={conflictSectionIds}
-            />
+            <>
+              {isSummer && canEdit && (
+                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>Toca un bloque para quitarlo.</p>
+              )}
+              <div className={isSummer && canEdit ? 'week-pick' : undefined}>
+                <WeekGrid
+                  sections={sections}
+                  conflictKeys={conflictSectionIds}
+                  onBlockClick={isSummer && canEdit && !saving
+                    ? (block, e) => setPicked({ block, anchor: { x: e.clientX, y: e.clientY } })
+                    : undefined}
+                />
+              </div>
+              {picked && canEdit && (
+                <SlotPopover
+                  block={picked.block}
+                  anchor={picked.anchor}
+                  onClose={closePicked}
+                  onRemove={() => {
+                    setSlots(all => all.filter(s => slotKey(s) !== picked.block.slotId))
+                    setDirty(true); setMsg(null); setPicked(null)
+                  }}
+                />
+              )}
+            </>
           )}
 
           {slots.length > 0 && (

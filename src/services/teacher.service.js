@@ -210,3 +210,13 @@ export async function checkSummerProposal(proposalId) {
     ...c, day_of_week: dayName(c.day_of_week), start_time: hhmm(c.start_time), end_time: hhmm(c.end_time)
   }))
 }
+
+/* Verano: revisa un bloque antes de agregarlo. 'regla' impide agregarlo; lo demás solo advierte */
+export async function checkSummerSlot(proposalId, slot) {
+  const { data, error } = await supabase.rpc('summer_check_slot', {
+    p_proposal_id: proposalId, p_section_id: slot.section_id, p_day: dayNumber(slot.day_of_week),
+    p_start: slot.start_time, p_end: slot.end_time, p_classroom_id: slot.classroom_id
+  })
+  if (error) throw error
+  return data ?? []
+}
