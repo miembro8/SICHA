@@ -353,3 +353,14 @@
 .round2-pick__count { font-size: 15px; font-weight: 700; }
 .round2-pick__count small { font-size: 13px; font-weight: 500; color: var(--c-text-muted); }
 .round2-pick__count.is-ok { color: var(--c-success); }
+
+/* ---------- Cursos en evaluación: aviso compacto y demanda a todo el ancho ---------- */
+.waiting { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+.waiting p { margin: 0; }
+.waiting .alert { margin: 0; }
+.waiting__courses { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.waiting__course { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-size: 13px; }
+.waiting .demand-kpis { grid-template-columns: repeat(2, max-content); margin-bottom: var(--sp-4); }
+.waiting .demand-kpi { flex-direction: row; align-items: center; gap: 10px; padding: 8px 16px; }
+.waiting .demand-kpi__value { align-self: center; font-size: 24px; }
+@media (max-width: 700px) { .waiting .demand-kpis { grid-template-columns: minmax(0, 1fr); } }

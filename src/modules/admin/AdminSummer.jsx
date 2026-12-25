@@ -40,8 +40,8 @@ function TeacherSelect({ title, value, past, docentes, teachers, disabled, onCha
   const option = k => <option key={k} value={k}>{label.get(k) ?? k.slice(5)}</option>
   return (
     <label className="admin__section">
-      <span>{title}</span>
-      <select className="form-select" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
+      {title && <span>{title}</span>}
+      <select className="form-select" aria-label={title ?? 'Docente'} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
         <option value="">Elige docente…</option>
         {pastKeys.length > 0 && <optgroup label={`Dictó este curso en ${past[0].period_code}`}>{pastKeys.map(option)}</optgroup>}
         <optgroup label="Con cuenta">{others.filter(hasAccount).map(option)}</optgroup>
@@ -71,6 +71,10 @@ function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
   const chosen = Array.from({ length: groups }, (_, i) =>
     picks[i] ?? (isOpen && open[i] ? keyOf(open[i]) : likely[i] ?? likely[0] ?? ''))
   const withoutAccount = docentes.filter(d => !d.teacher_id && chosen.includes(keyOf(d))).map(d => d.teacher_name)
+
+  const limitsChanged = min !== r.min_interested || cap !== r.section_capacity
+  const teachersChanged = isOpen && (groups !== open.length || chosen.some((k, i) => k !== keyOf(open[i])))
+  const missing = chosen.includes('')
 
   async function decide(toOpen) {
     setBusy(true); setError(null)
@@ -103,37 +107,44 @@ function Row({ r, periodId, teachers, docentes, past, open, onDone }) {
         <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={cap}
           onChange={e => setCap(Number(e.target.value))} disabled={busy} />
       </td>
-      <td data-label="Situación">{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</td>
+      <td data-label="Grupos">
+        <select className="form-select admin__groups" aria-label="Grupos" value={groups} disabled={busy} onChange={e => setCount(Number(e.target.value))}>
+          <option value={1}>1</option>
+          <option value={2}>2</option>
+        </select>
+        {groups !== suggested && <div className="admin__muted">Sugerido: {suggested}</div>}
+      </td>
+      <td className="admin__teachers">
+        {chosen.map((k, i) => (
+          <TeacherSelect key={i} title={groups === 1 ? null : `Grupo ${i + 1}`} value={k} past={past} docentes={docentes} teachers={teachers}
+            disabled={busy} onChange={v => setPicks(p => ({ ...p, [i]: v }))} />
+        ))}
+        {withoutAccount.length > 0 && (
+          <p className="admin__muted">
+            Sin cuenta: {withoutAccount.join(', ')}. Para que arme su horario, vincúlalo en «Usuarios y roles».
+          </p>
+        )}
+      </td>
       <td className="admin__decision">
-        <Button size="sm" variant="ghost" disabled={busy}
-          onClick={() => save({ min_interested: min, section_capacity: cap })}>Guardar</Button>{' '}
-        <Button size="sm" variant="ghost" disabled={busy}
-          onClick={() => decide(false)}>Descartar</Button>
-        <div className="admin__sections">
-          <label className="admin__section">
-            <span>Grupos</span>
-            <select className="form-select" value={groups} disabled={busy} onChange={e => setCount(Number(e.target.value))}>
-              <option value={1}>1 grupo</option>
-              <option value={2}>2 grupos</option>
-            </select>
-            {groups !== suggested && (
-              <span className="admin__muted">Con {r.interested_count} {r.interested_count === 1 ? 'alumno' : 'alumnos'} y tope de {cap}: {suggested}</span>
-            )}
-          </label>
-          {chosen.map((k, i) => (
-            <TeacherSelect key={i} title={groups === 1 ? 'Docente' : `Docente, grupo ${i + 1}`} value={k} past={past} docentes={docentes} teachers={teachers}
-              disabled={busy} onChange={v => setPicks(p => ({ ...p, [i]: v }))} />
-          ))}
-          {withoutAccount.length > 0 && (
-            <p className="admin__muted">
-              Sin cuenta: {withoutAccount.join(', ')}. Para que arme su horario, vincúlalo en «Usuarios y roles».
-            </p>
+        <span className={`admin__state ${isOpen ? 'is-active' : ''}`}>{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</span>
+        <div className="admin__actions">
+          {/* Abierto: un solo botón guarda mínimo, tope y docentes. Al docente que ya estaba no se le avisa otra vez. */}
+          {isOpen ? (
+            <Button size="sm" variant="primary" disabled={busy || missing || !(limitsChanged || teachersChanged)}
+              onClick={() => decide(true)}>Guardar cambios</Button>
+          ) : (
+            <>
+              <Button size="sm" variant="primary" disabled={busy || missing}
+                title={missing ? 'Primero elige el docente' : undefined} onClick={() => decide(true)}>Abrir curso</Button>
+              {limitsChanged && (
+                <Button size="sm" variant="ghost" disabled={busy}
+                  onClick={() => save({ min_interested: min, section_capacity: cap })}>Guardar sin abrir</Button>
+              )}
+            </>
           )}
-          <Button size="sm" variant="primary" disabled={busy || chosen.includes('')}
-            title={chosen.includes('') ? 'Primero elige el docente' : undefined}
-            onClick={() => decide(true)}>
-            {isOpen ? 'Guardar docentes' : 'Abrir curso'}
-          </Button>
+          {r.course_status !== 'descartado' && (
+            <button type="button" className="admin__discard" disabled={busy} onClick={() => decide(false)}>Descartar curso</button>
+          )}
         </div>
         {error && <div className="alert alert--error">{error}</div>}
       </td>
@@ -238,7 +249,7 @@ export default function AdminSummer() {
           <div className="admin__table">
             <table className="tbl">
               <thead>
-                <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Situación</th><th>Decisión</th></tr>
+                <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Grupos</th><th>Docentes propuestos</th><th>Decisión</th></tr>
               </thead>
               <tbody>
                 {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} teachers={teachers} docentes={docentes}
