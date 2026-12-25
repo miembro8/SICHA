@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import ThemeToggle from '../components/ThemeToggle'
+import NotificationBell from '../components/NotificationBell'
 import Icon from '../components/Icon'
 import { pageTitle } from './nav'
 import { CHRISTMAS } from '../config/season'
@@ -28,6 +29,7 @@ export default function TopBar({ onMenuClick }) {
 
       <div className="topbar__right">
         {CHRISTMAS && <span className="topbar__season">🎄 Felices fiestas</span>}
+        <NotificationBell />
         <ThemeToggle />
         <div className="topbar__user">
           <span className="topbar__avatar" aria-hidden="true">{initials || '·'}</span>
