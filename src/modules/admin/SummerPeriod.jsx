@@ -3,6 +3,7 @@ import {
   setPeriodState, publishSchedule, updatePeriod, getPublishReadiness, getPeriodHistory, listScheduleVersions
 } from '../../services/admin.service'
 import Button from '../../components/Button'
+import { prettyCourseName } from '../../shared/courseName'
 import FinalDecision from './FinalDecision'
 import { DEFAULT_ENROLLMENT_URL } from '../student/summer/official/OfficialEnrollment'
 import { SUMMER_STAGES, stageIndex, isSummerFinal } from './summerStages'
@@ -110,7 +111,7 @@ function Publish({ p, busy, run }) {
   if (error) return <div className="alert alert--error">{error}</div>
   if (!readiness) return <span className="admin__muted">Revisando qué docentes ya enviaron…</span>
 
-  const { pending, unlinked } = readiness
+  const { pending, unlinked, unpriced } = readiness
   const windowOpen = isFuture(p.change_closes_at)
   return (
     <>
@@ -128,6 +129,9 @@ function Publish({ p, busy, run }) {
             </li>
           ))}
         {unlinked > 0 && <li className="is-pending">{unlinked} {groups(unlinked)} sin cuenta de docente: {unlinked === 1 ? 'saldrá' : 'saldrán'} sin horario</li>}
+        {unpriced.map(name => (
+          <li key={name} className="is-pending">Falta el precio de {prettyCourseName(name)}: complétalo en «Verano: demanda»</li>
+        ))}
       </ul>
       {windowOpen ? (
         <>
@@ -139,8 +143,9 @@ function Publish({ p, busy, run }) {
       ) : (
         <ConfirmButton label="Publicar el horario guía" disabled={busy}
           yes={pending.length > 0 ? 'Publicar aunque falten docentes' : 'Sí, publicar'}
-          ask={`Es definitivo: después ya no habrá cambios. No podrás devolver un horario ni volver a una etapa anterior.${
-            pending.length > 0 ? ' Los cursos de los docentes que faltan se quedan sin horario final.' : ''} Se avisará a los alumnos.`}
+          ask={`Es definitivo: después ya no habrá cambios. No podrás devolver un horario, cambiar el precio ni volver a una etapa anterior.${
+            pending.length > 0 ? ' Los cursos de los docentes que faltan se quedan sin horario final.' : ''}${
+            unpriced.length > 0 ? ' Los cursos sin precio se quedan así.' : ''} Se avisará a los alumnos.`}
           onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null, pending.length > 0))}>
           <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
         </ConfirmButton>

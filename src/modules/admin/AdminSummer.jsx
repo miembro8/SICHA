@@ -278,7 +278,7 @@ export default function AdminSummer() {
           del mismo docente o de dos distintos. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
         <p className="admin__muted">
-          Puedes abrir, cambiar docente, poner precio o descartar en cualquier momento hasta la decisión final, también con el
+          Puedes abrir, cambiar docente o descartar en cualquier momento hasta la decisión final, también con el
           sondeo 2 abierto. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
         </>)}
@@ -313,6 +313,7 @@ export default function AdminSummer() {
       <SummerPrices
         rows={rows.filter(r => r.course_status === 'confirmado')}
         hourCost={period.hour_cost}
+        locked={locked}
         onHourCost={async v => { await updatePeriod(period.id, { hour_cost: v }); setPeriod(p => ({ ...p, hour_cost: v })); await load() }}
         onHours={async (courseId, v) => { await upsertSummerCourse(period.id, courseId, { weekly_hours: v }); await load() }}
       />

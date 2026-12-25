@@ -179,13 +179,16 @@ export async function upsertSummerCourse(periodId, courseId, fields) {
   if (error) throw error
 }
 
-/* Antes de publicar: docentes que aún no envían su horario final y secciones sin docente vinculado */
+/* Antes de publicar: docentes que aún no envían su horario final, secciones sin docente vinculado y cursos abiertos sin precio */
 export async function getPublishReadiness(periodId) {
-  const [pend, unl] = await Promise.all([
+  const [pend, unl, unpriced] = await Promise.all([
     supabase.rpc('period_pending_teachers', { p_period_id: periodId }),
-    supabase.rpc('period_unlinked_sections', { p_period_id: periodId })
+    supabase.rpc('period_unlinked_sections', { p_period_id: periodId }),
+    supabase.from('v_summer_demand').select('course_name')
+      .eq('period_id', periodId).eq('course_status', 'confirmado').is('price_total', null)
   ])
   if (pend.error) throw pend.error
   if (unl.error) throw unl.error
-  return { pending: pend.data ?? [], unlinked: unl.data ?? 0 }
+  if (unpriced.error) throw unpriced.error
+  return { pending: pend.data ?? [], unlinked: unl.data ?? 0, unpriced: (unpriced.data ?? []).map(c => c.course_name) }
 }
