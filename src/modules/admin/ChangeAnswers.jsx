@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getChangeAnswers } from '../../services/admin.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
+import { shortDate } from './localDate'
 
 const ANSWERS = [
   { key: 'cambio',        title: 'Pasaron a otro curso' },
@@ -9,7 +10,6 @@ const ANSWERS = [
   { key: 'sin_respuesta', title: 'Todavía no responden', closedTitle: 'No respondieron' }
 ]
 
-const fmt = iso => new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }).replace(/\.$/, '')   // sin el punto de «p. m.»: lo pone la frase
 
 /* Plazo para cambiar: qué decidió cada alumno de un curso que no se abrió.
    `refreshKey` cambia con la demanda, para volver a consultar. */
@@ -30,35 +30,50 @@ export default function ChangeAnswers({ period, refreshKey }) {
   if (rows.length === 0) return null
 
   const isOpen = period.current_state === 'cursos_confirmados' && period.change_closes_at && new Date(period.change_closes_at) > new Date()
+  const lists = ANSWERS.map(a => ({ ...a, list: rows.filter(r => r.answer === a.key) }))
+  const detail = (
+    <div className="change-answers">
+      {lists.map(({ key, title, closedTitle, list }) => (
+        <details key={key}>
+          <summary><strong>{list.length}</strong> {isOpen ? title : closedTitle ?? title}</summary>
+          {list.length === 0 ? <p className="admin__muted">Ninguno.</p> : (
+            <ul>
+              {list.map(r => (
+                <li key={r.student_id}>
+                  <strong>{r.student_name}</strong> <span className="admin__muted">{r.student_code}</span>
+                  <div className="admin__muted">
+                    No se abre: {r.dropped}.{r.new_courses && ` Pasó a: ${r.new_courses}.`}{r.answered_at && ` Respondió el ${shortDate(r.answered_at)}.`}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      ))}
+    </div>
+  )
+
+  // Cerrado el plazo ya no hay nada que hacer aquí: queda en una línea
+  if (!isOpen) {
+    const count = key => lists.find(l => l.key === key).list.length
+    return (
+      <details className="change-closed">
+        <summary>
+          <strong>Plazo para cambiar de curso, cerrado:</strong> pasaron a otro curso {count('cambio')}, decidieron no llevar otro {count('no_lleva')}, no respondieron {count('sin_respuesta')}.
+        </summary>
+        {detail}
+      </details>
+    )
+  }
+
   return (
-    <Card title="Alumnos de cursos que no se abren"
+    <Card title="Plazo para cambiar de curso: quién falta responder"
       actions={<Button size="sm" variant="ghost" onClick={() => setTick(t => t + 1)}>Actualizar</Button>}>
       <p className="admin__muted">
-        {isOpen ? `Pueden responder hasta el ${fmt(period.change_closes_at)}.` : 'El plazo para cambiar de curso ya cerró.'}
-        {' '}Quien no responde se queda sin el curso que no se abrió.
+        Son los alumnos de cursos que no se abren. Pueden responder hasta el {shortDate(period.change_closes_at)}. Si faltan muchos,
+        puedes alargar el plazo en «Periodos y publicación». Quien no responde se queda sin ese curso.
       </p>
-      <div className="change-answers">
-        {ANSWERS.map(a => {
-          const list = rows.filter(r => r.answer === a.key)
-          return (
-            <details key={a.key}>
-              <summary><strong>{list.length}</strong> {isOpen ? a.title : a.closedTitle ?? a.title}</summary>
-              {list.length === 0 ? <p className="admin__muted">Ninguno.</p> : (
-                <ul>
-                  {list.map(r => (
-                    <li key={r.student_id}>
-                      <strong>{r.student_name}</strong> <span className="admin__muted">{r.student_code}</span>
-                      <div className="admin__muted">
-                        No se abre: {r.dropped}.{r.new_courses && ` Pasó a: ${r.new_courses}.`}{r.answered_at && ` Respondió el ${fmt(r.answered_at)}.`}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </details>
-          )
-        })}
-      </div>
+      {detail}
     </Card>
   )
 }

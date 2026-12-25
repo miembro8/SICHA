@@ -42,7 +42,7 @@ export default function FinalDecision({ period, onReady }) {
           <ul>
             {of(g.outcome).map(r => (
               <li key={r.course_id}>
-                <strong>{r.course_name}</strong> · {r.interested} de {r.min_interested} alumnos
+                <strong>{r.course_name}</strong> · {g.outcome === 'no_se_abre' ? `${r.interested} de ${r.min_interested} alumnos` : `${r.interested} alumnos (mínimo ${r.min_interested})`}
                 <div className="admin__muted">{r.reason}{r.teachers && g.outcome === 'se_abre' && `. Docente: ${r.teachers}`}</div>
               </li>
             ))}

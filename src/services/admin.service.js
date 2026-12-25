@@ -76,10 +76,29 @@ export async function setPeriodState(periodId, state, comment = null) {
   if (error) throw error
 }
 
-export async function publishSchedule(periodId, note = null) {
-  const { data, error } = await supabase.rpc('publish_schedule', { p_period_id: periodId, p_note: note })
+/* `allowPending`: en verano, publicar aunque falten docentes por enviar su horario final */
+export async function publishSchedule(periodId, note = null, allowPending = false) {
+  const { data, error } = await supabase.rpc('publish_schedule', {
+    p_period_id: periodId, p_note: note, p_allow_pending: allowPending
+  })
   if (error) throw error
   return data
+}
+
+/* Etapas por las que pasó el periodo, de la primera a la última */
+export async function getPeriodHistory(periodId) {
+  const { data, error } = await supabase
+    .from('period_state_history').select('to_state, created_at').eq('period_id', periodId).order('id')
+  if (error) throw error
+  return data ?? []
+}
+
+/* Copias guardadas al publicar, la última primero */
+export async function listScheduleVersions(periodId) {
+  const { data, error } = await supabase
+    .from('schedule_versions').select('version, published_at').eq('period_id', periodId).order('version', { ascending: false })
+  if (error) throw error
+  return data ?? []
 }
 
 /* ---------- Verano: abrir (1 o 2 docentes) o descartar un curso ---------- */
