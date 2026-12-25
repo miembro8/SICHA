@@ -342,11 +342,11 @@ export async function submitRound2(periodId, courses) {
   return data
 }
 
-/* Mi registro del sondeo: créditos declarados y cuándo respondí el sondeo 2 (null si no participé) */
+/* Mi registro del sondeo: créditos declarados y cuándo respondí el sondeo 2 y el plazo de cambio (null si no participé) */
 export async function getMySurveyRecord(periodId, studentId) {
   const { data, error } = await supabase
     .from('summer_surveys')
-    .select('declared_recent_credits, final_confirmed_at, summer_selections (course_id, commitment)')
+    .select('declared_recent_credits, final_confirmed_at, change_confirmed_at, summer_selections (course_id, commitment)')
     .eq('period_id', periodId)
     .eq('student_id', studentId)
     .maybeSingle()

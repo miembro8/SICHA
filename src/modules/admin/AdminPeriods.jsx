@@ -151,7 +151,7 @@ function PeriodRow({ p, onDone }) {
                 onClick={() => run(() => updatePeriod(p.id, { change_closes_at: fromLocal(changeCloses) }))}>Guardar</Button>
             </div>
             <span className="admin__muted">
-              Solo para los alumnos de un curso que al final no se abre: pueden pasar a otro que sí se abre hasta esta fecha.
+              Solo para los alumnos de un curso que al final no se abre: pueden pasar a otro que sí se abre, o decidir no llevar ninguno, hasta esta fecha.
               Tú eliges cuánto dura. Ponla antes de aplicar la decisión final.
             </span>
           </div>

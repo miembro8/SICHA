@@ -201,3 +201,7 @@
   .slot-pop { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto; max-width: none; }
   .slot-pop__actions > * { flex: 1; min-height: 44px; }
 }
+
+/* Verano: curso del docente que no se abre, en «Tus cursos» */
+.course-off { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: 8px 0; font-size: 13px; color: var(--c-text-muted); }
+.course-off__tag { flex: none; padding: 2px 8px; border: 1px solid var(--c-border); border-radius: 999px; font-size: 12px; font-weight: 600; }

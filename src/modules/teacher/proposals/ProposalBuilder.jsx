@@ -3,7 +3,7 @@ import { useOutletContext, useSearchParams, useNavigate, Link } from 'react-rout
 import {
   getProposalDetail, createDraft, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
-  shareSummerProposal, checkSummerProposal, checkSummerSlot, getMySuggestionGroups
+  shareSummerProposal, checkSummerProposal, checkSummerSlot, getMySuggestionGroups, getDiscardedSummerCourses
 } from '../../../services/teacher.service'
 import { useAuth } from '../../../hooks/useAuth'
 import Card from '../../../components/Card'
@@ -40,6 +40,19 @@ const SUMMER_WAIT = {
   sondeo_2_cerrado: 'El sondeo 2 ya cerró. Te avisaremos si el administrador te asigna un curso.'
 }
 
+/* Verano: cursos del docente que no se abren y por qué */
+function NotOpening({ courses }) {
+  return (
+    <div className="alert alert--warning">
+      {courses.map(c => (
+        <div key={c.course_id}>
+          <strong>{prettyCourseName(c.course_name) || c.course_code} no se abre este verano.</strong> {c.reason}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function ProposalBuilder() {
   const { period } = useOutletContext()
   const { profile } = useAuth()
@@ -61,6 +74,7 @@ export default function ProposalBuilder() {
   const [pendingReqs, setPendingReqs] = useState(0)      // regular: pedidos de alumnos sin responder
 
   const [waiting, setWaiting] = useState(false)          // verano: aún no tiene cursos que armar
+  const [discarded, setDiscarded] = useState([])         // verano: cursos que no se abren, con el motivo
 
   // Le asignaron otra sección después de compartir: puede agregar su horario
   const savedSections = new Set((proposal?.proposal_slots ?? []).map(s => s.section_id))
@@ -112,8 +126,12 @@ export default function ProposalBuilder() {
           return
         }
         if (proposalId) {
-          const detail = await getProposalDetail(proposalId)
+          const [detail, off] = await Promise.all([
+            getProposalDetail(proposalId),
+            period.type === 'verano' ? getDiscardedSummerCourses(period.id) : Promise.resolve([])
+          ])
           setProposal(detail)
+          setDiscarded(off)
           setSlots(detail.proposal_slots.map(s => ({
             id: s.id,
             section_id: s.section_id,
@@ -139,11 +157,13 @@ export default function ProposalBuilder() {
   const sections = useMemo(() => {
     if (!proposal) return []
     const courseOf = ps => ps.sections.course_offerings.course_id
-    return proposal.proposal_sections.map(ps => {
+    // Verano: solo los grupos que siguen abiertos; los cursos que no se abren van aparte
+    const active = proposal.proposal_sections.filter(ps => !isSummer || ps.sections.is_open)
+    return active.map(ps => {
       const sec = ps.sections
       const co = sec.course_offerings
       const course = co.courses
-      const siblings = proposal.proposal_sections.filter(x => courseOf(x) === courseOf(ps))
+      const siblings = active.filter(x => courseOf(x) === courseOf(ps))
       return {
         section_id: sec.id,
         // Verano: sin letra. Si dicta dos grupos del mismo curso, «Grupo 1» y «Grupo 2»
@@ -167,6 +187,12 @@ export default function ProposalBuilder() {
       }
     })
   }, [proposal, slots, classrooms, isSummer])
+
+  // Verano: cursos que tenía a su cargo y no se abren
+  const notOpening = useMemo(() => {
+    const mine = new Set((proposal?.proposal_sections ?? []).map(ps => ps.sections.course_offerings.course_id))
+    return discarded.filter(c => mine.has(c.course_id))
+  }, [proposal, discarded])
 
   // Cruces entre bloques propios. Regular: solo si es la misma aula. Verano: siempre,
   // porque el docente no puede estar en dos lugares a la vez
@@ -317,6 +343,26 @@ export default function ProposalBuilder() {
     )
   }
 
+  // Ningún curso suyo se abre: no hay horario que armar, compartir ni enviar
+  if (isSummer && sections.length === 0) {
+    return (
+      <Card title="Mi propuesta de horario">
+        {notOpening.length > 0 ? (
+          <>
+            <NotOpening courses={notOpening} />
+            <p style={{ margin: '12px 0 0' }}>No tienes que compartir ni enviar ningún horario.</p>
+          </>
+        ) : (
+          <EmptyState icon="☀️" title="No tienes cursos de verano a tu cargo"
+            description="El administrador cambió los docentes propuestos. Si crees que es un error, avísale." />
+        )}
+        <div style={{ marginTop: 16 }}>
+          <Link to="/demanda-verano"><Button variant="ghost">Ver la demanda de verano</Button></Link>
+        </div>
+      </Card>
+    )
+  }
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -359,6 +405,7 @@ export default function ProposalBuilder() {
         )}
       </div>
 
+      {notOpening.length > 0 && <NotOpening courses={notOpening} />}
       {isSummer && isDraft && (
         <div className="alert alert--info">
           {proposal.shared_at
@@ -467,7 +514,9 @@ export default function ProposalBuilder() {
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
               {summerLocked && isDraft
-                ? 'Los alumnos ya ven este horario en el sondeo 2, así que quedó fijo. Cuando termine, solo falta enviarlo.'
+                ? (canSendSummer
+                  ? 'Tu curso se abre. Los alumnos ya ven este horario, así que quedó fijo: solo falta enviarlo.'
+                  : 'Los alumnos ya ven este horario en el sondeo 2, así que quedó fijo. Cuando termine, solo falta enviarlo.')
                 : 'Esta propuesta ya no es editable.'}
             </p>
           )}
@@ -598,6 +647,12 @@ export default function ProposalBuilder() {
                   <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code} extra={sec.group_label} />
                 </div>
               </div>
+            </div>
+          ))}
+          {notOpening.map(c => (
+            <div key={c.course_id} className="course-off">
+              <CourseTitle name={c.course_name} code={c.course_code} />
+              <span className="course-off__tag">No se abre</span>
             </div>
           ))}
         </div>

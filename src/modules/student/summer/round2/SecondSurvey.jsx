@@ -86,6 +86,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const [answers, setAnswers]   = useState({})        // compromiso y prerrequisitos por curso
   const [notOpen, setNotOpen]   = useState([])        // elegidos antes que no se abren
   const [slots, setSlots]       = useState(0)
+  const [noOther, setNoOther]   = useState(false)     // plazo de cambio: decidió no llevar otro curso
   const [cycleFilter, setCycleFilter] = useState('')
   const [expanded, setExpanded] = useState([])        // cursos con los días y horas a la vista
   const [record, setRecord]     = useState(null)      // créditos oficiales
@@ -118,6 +119,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       commitment: sv?.summer_selections?.find(s => s.course_id === o.course_id)?.commitment ?? null
     }])))
     setNotOpen(plan.filter(c => !c.withdrawn && c.course_status === 'descartado'))
+    setNoOther(Boolean(sv?.change_confirmed_at) && !opts.some(o => o.selected && !o.locked))
     setRecord(rec); setSurvey(sv); setSlots(n)
     setCredits(sv ? String(sv.declared_recent_credits) : '')
   }
@@ -133,6 +135,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     () => picked.map(id => options.find(o => o.course_id === id)).filter(Boolean), [picked, options])
   const locked = options.filter(o => o.locked)
   const limit = isChange ? Math.min(MAX, locked.length + slots) : MAX
+  // Plazo de cambio: «no llevar» es una decisión que se marca; sin marcar nada, todavía no decide
+  const noOtherLabel = locked.length > 0 ? 'No llevar otro curso' : 'No llevar ningún curso'
+  const undecided = isChange && !noOther && chosen.length === locked.length
 
   const clash = chosen.length === 2 && coursesClash(chosen[0], chosen[1])
   const gridSections = useMemo(() => chosen.flatMap(c => c.sections.map((sec, g) => ({
@@ -152,7 +157,14 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       setError(`No puedes llevar ${nameOf(o)} junto con ${prereqOf ? nameOf(prereqOf) : prettyCourseName(own.prerequisite_name)}: uno es prerrequisito del otro.`)
       return
     }
+    setNoOther(false)
     setPicked(p => [...p, o.course_id])
+  }
+
+  function toggleNoOther() {
+    setError(null); setMsg(null)
+    if (!noOther) setPicked(locked.map(o => o.course_id))
+    setNoOther(!noOther)
   }
 
   const setAnswer = (id, change) => {
@@ -194,7 +206,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       await submitRound2(period.id, chosen.map(c => ({ course_id: c.course_id, ...answers[c.course_id] })))
       await load()
       setMsg(chosen.length === 0
-        ? 'Decisión guardada: no llevarás ninguno de estos cursos.'
+        ? 'Decisión guardada: no llevarás ningún curso.'
+        : isChange && noOther ? `Decisión guardada: te quedas solo con ${chosen.map(nameOf).join(' y ')}.`
         : `Decisión guardada: ${chosen.map(nameOf).join(' y ')}.`)
     } catch (e) { setError(e.message) } finally { setSaving(false) }
   }
@@ -262,7 +275,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       {isChange ? (
         <div className="alert alert--info">
           <strong>Plazo para cambiar de curso.</strong> Un curso que elegiste no se abre este verano.
-          Puedes pasar a otro que sí se abre{closesAt && <> hasta el <strong>{fmt(closesAt)}</strong></>}. Tus demás cursos se mantienen.
+          Puedes pasar a otro que sí se abre o decidir que no llevas {locked.length > 0 ? 'otro' : 'ninguno'}{closesAt && <>, hasta el <strong>{fmt(closesAt)}</strong></>}.
+          {locked.length > 0 && ' Tu otro curso se mantiene.'}
         </div>
       ) : (
         <div className="alert alert--info">
@@ -281,18 +295,28 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       ) : (
         <div className="round2__grid">
           <div className="plan__side">
-            {options.length > 0 && (
+            {(isChange || options.length > 0) && (
               <Card title="Tu decisión">
                 <p style={{ margin: '0 0 10px' }}>
-                  {chosen.length === 0 ? 'No llevarás ninguno de estos cursos.' : chosen.map(c => (
+                  {chosen.length === 0 && (undecided ? 'Elige otro curso o marca que no llevarás ninguno.' : 'No llevarás ningún curso.')}
+                  {chosen.map(c => (
                     <span key={c.course_id} style={{ display: 'block' }}>
                       <strong>{nameOf(c)}</strong>: {{ seguro: 'sí o sí', opcional: 'opcional' }[answers[c.course_id].commitment] ?? 'falta marcar si es sí o sí u opcional'}
                     </span>
                   ))}
+                  {isChange && chosen.length > 0 && noOther && 'No llevarás otro curso.'}
+                  {chosen.length > 0 && undecided && 'Elige otro curso o marca que no llevarás otro.'}
                 </p>
-                <Button variant="primary" disabled={!isOpen || saving} onClick={save} style={{ width: '100%' }}>
+                <Button variant="primary" disabled={!isOpen || saving || undecided} onClick={save} style={{ width: '100%' }}>
                   {saving ? 'Guardando…' : 'Guardar mi decisión'}
                 </Button>
+                {isChange && (
+                  <p className="u-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
+                    {survey?.change_confirmed_at
+                      ? `Respondiste el ${fmt(survey.change_confirmed_at)}. ${isOpen ? 'Puedes cambiar de idea hasta el cierre del plazo.' : ''}`
+                      : isOpen && `Si no respondes, te quedas ${locked.length > 0 ? 'solo con tu otro curso' : 'sin ningún curso'}.`}
+                  </p>
+                )}
                 {!isChange && (
                   <p className="u-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
                     {survey?.final_confirmed_at
@@ -318,7 +342,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                     : notOpen.length > 0 && 'No tienes ninguno marcado porque lo que elegiste en el sondeo 1 no se abre.'}
                 </p>
               )}
-              {options.length === 0 && (
+              {!isChange && options.length === 0 && (
                 <EmptyState icon="☀️" title="No hay cursos para tu ciclo"
                   description="Ningún curso de verano corresponde a tu ciclo o plan de estudios." />
               )}
@@ -333,6 +357,19 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                   </section>
                 )
               })}
+              {isChange && (
+                <div className={`round2-pick ${noOther ? 'is-on' : ''}`}>
+                  <label className="round2-pick__main">
+                    <input type="checkbox" checked={noOther} disabled={!isOpen || saving} onChange={toggleNoOther} />
+                    <div className="round2-pick__body">
+                      <strong>{noOtherLabel}</strong>
+                      <span className="u-muted">{locked.length > 0
+                        ? `Te quedas solo con ${locked.map(nameOf).join(' y ')}.`
+                        : 'Este verano no llevarás cursos.'}</span>
+                    </div>
+                  </label>
+                </div>
+              )}
               {options.some(o => o.course_status === 'confirmado' && liveOf(o).price_per_student != null) && (
                 <p className="u-muted" style={{ fontSize: 12, margin: 0 }}>
                   El precio se calcula con los alumnos que hay ahora: baja si se suman más y sube si alguno se va.

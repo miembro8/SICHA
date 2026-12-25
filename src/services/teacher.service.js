@@ -220,3 +220,22 @@ export async function checkSummerSlot(proposalId, slot) {
   if (error) throw error
   return data ?? []
 }
+
+/* Verano: cursos que no se abren y el motivo, dicho para el docente */
+export async function getDiscardedSummerCourses(periodId) {
+  const { data, error } = await supabase
+    .from('summer_course_settings')
+    .select('course_id, note, courses (code, name)')
+    .eq('period_id', periodId)
+    .eq('status', 'descartado')
+  if (error) throw error
+  return (data ?? []).map(r => {
+    const count = r.note?.match(/\((\d+) de (\d+)\)/)      // nota que deja la decisión final
+    return {
+      course_id: r.course_id, course_code: r.courses.code, course_name: r.courses.name,
+      reason: count
+        ? `En el sondeo 2 quedaron ${count[1]} de los ${count[2]} alumnos que hacían falta.`
+        : 'El administrador decidió no abrirlo.'
+    }
+  })
+}

@@ -86,8 +86,9 @@ function TeacherCourses({ profile }) {
       <h3 className="dash__section">Mis cursos{state.period ? ` · ${state.period.name}` : ''}</h3>
       {state.offerings.length === 0 ? (
         <p className="u-muted">
-          Aún no tienes cursos en este periodo. Entra a «Mi propuesta»: SICHA copia tus cursos y tu horario del ciclo
-          anterior. Si no aparecen, pide al administrador que vincule tu nombre.
+          {state.period?.type === 'verano'
+            ? 'No tienes cursos de verano a tu cargo por ahora. En «Mi propuesta» ves el detalle.'
+            : 'Aún no tienes cursos en este periodo. Entra a «Mi propuesta»: SICHA copia tus cursos y tu horario del ciclo anterior. Si no aparecen, pide al administrador que vincule tu nombre.'}
         </p>
       ) : (
         <div className="dash__courses">

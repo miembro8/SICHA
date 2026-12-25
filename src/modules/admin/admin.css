@@ -43,3 +43,10 @@
 .final-decision ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .final-decision p { margin: 8px 0 0; }
 .final-decision .alert { margin: 8px 0 0; }
+
+/* Plazo para cambiar de curso: qué decidió cada alumno */
+.change-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-3); align-items: start; }
+.change-answers details { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); }
+.change-answers summary { cursor: pointer; font-size: var(--fs-sm); }
+.change-answers summary strong { font-size: 20px; }
+.change-answers ul { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: var(--fs-sm); max-height: 320px; overflow-y: auto; }

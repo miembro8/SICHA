@@ -108,6 +108,13 @@ export async function getFinalPreview(periodId) {
   return data ?? []
 }
 
+/* Después de la decisión final: alumnos de cursos que no se abrieron y qué respondió cada uno */
+export async function getChangeAnswers(periodId) {
+  const { data, error } = await supabase.rpc('summer_change_answers', { p_period_id: periodId })
+  if (error) throw error
+  return data ?? []
+}
+
 /* Abre el curso con un grupo por docente propuesto (1 o 2; puede repetirse), en el orden de `teachers`:
    { teacher_name } si figura en el registro, { teacher_id } si es una cuenta que aún no figura. */
 export async function openSummerCourse({ periodId, courseId, teachers, min = null, capacity = null }) {

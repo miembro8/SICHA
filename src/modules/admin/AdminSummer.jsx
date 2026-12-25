@@ -15,6 +15,7 @@ import './admin.css'
 import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
 import { chartsCourse } from '../../shared/summerGroups'
 import SummerPrices from './SummerPrices'
+import ChangeAnswers from './ChangeAnswers'
 import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
@@ -255,6 +256,8 @@ export default function AdminSummer() {
           </Card>
         </div>
       )}
+
+      {!beforeFinal && <ChangeAnswers period={period} refreshKey={rows} />}
 
       <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
 

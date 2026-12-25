@@ -93,7 +93,7 @@ export default function SummerPlan({ period, mode }) {
       {visible.length === 0 ? (
         <Card title="Tus cursos de verano">
           <EmptyState icon="☀️" title="No tienes cursos que se abran este verano"
-            description="Ninguno de los cursos que elegiste sigue en pie, así que no tienes horario guía." />
+            description="No tienes horario guía porque no llevas ningún curso que se abra." />
         </Card>
       ) : (
       <div className="plan__grid">
