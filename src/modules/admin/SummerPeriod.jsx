@@ -4,6 +4,7 @@ import {
 } from '../../services/admin.service'
 import Button from '../../components/Button'
 import FinalDecision from './FinalDecision'
+import { DEFAULT_ENROLLMENT_URL } from '../student/summer/official/OfficialEnrollment'
 import { SUMMER_STAGES, stageIndex } from './summerStages'
 import { toLocal, fromLocal, shortDate } from './localDate'
 
@@ -75,20 +76,21 @@ function AdvanceField({ p, busy, run }) {
   )
 }
 
+/* Solo el enlace: la UNI no anuncia la fecha con anticipación */
 function EnrollmentField({ p, busy, run }) {
-  const [at, setAt] = useState(toLocal(p.enrollment_opens_at))
   const [url, setUrl] = useState(p.enrollment_url ?? '')
   return (
     <div className="form-row">
-      <label className="form-label" htmlFor="enroll-at">Matrícula oficial UNI: fecha y enlace</label>
-      <input id="enroll-at" className="form-input" type="datetime-local" value={at} disabled={busy} onChange={e => setAt(e.target.value)} />
-      <div className="admin__row" style={{ marginTop: 6 }}>
-        <input className="form-input" aria-label="Enlace de la matrícula" placeholder="https://matricula-alumno.uni.edu.pe/login" value={url} disabled={busy}
+      <label className="form-label" htmlFor="enroll-url">Enlace de la matrícula oficial UNI (opcional)</label>
+      <div className="admin__row">
+        <input id="enroll-url" className="form-input" type="url" placeholder={DEFAULT_ENROLLMENT_URL} value={url} disabled={busy}
           onChange={e => setUrl(e.target.value)} />
-        <Button size="sm" variant="ghost" disabled={busy}
-          onClick={() => run(() => updatePeriod(p.id, { enrollment_opens_at: fromLocal(at), enrollment_url: url.trim() || null }))}>Guardar</Button>
+        <Button size="sm" variant="ghost" disabled={busy || url.trim() === (p.enrollment_url ?? '')}
+          onClick={() => run(() => updatePeriod(p.id, { enrollment_url: url.trim() || null }))}>Guardar</Button>
       </div>
-      <span className="admin__muted">Los alumnos lo ven junto a su horario guía, con un botón a la página oficial.</span>
+      <span className="admin__muted">
+        Los alumnos ven un botón a esa página junto a su horario guía. Si lo dejas vacío, el botón lleva a {DEFAULT_ENROLLMENT_URL}.
+      </span>
     </div>
   )
 }

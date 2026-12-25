@@ -23,7 +23,7 @@ export const SUMMER_STAGES = [
     help: 'Los alumnos de un curso que no se abre pueden cambiar hasta que venza el plazo, y los docentes envían su horario final. Después publicas el horario guía.',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
-    help: 'Los alumnos ya ven el horario guía. Pon la fecha y el enlace de la matrícula oficial cuando la UNI los anuncie.',
+    help: 'Los alumnos ya ven el horario guía. La matrícula oficial la abre la UNI en su propia página.',
     next: 'Cerrar el ciclo de verano', ask: 'Los alumnos conservan su horario guía. Hazlo cuando ya no quede nada por cambiar.' },
   { state: 'cerrado', name: 'Ciclo de verano cerrado', help: 'No queda ningún paso pendiente.' }
 ]
