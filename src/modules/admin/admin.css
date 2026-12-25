@@ -23,3 +23,61 @@
 .admin__row { display: flex; gap: 6px; align-items: center; }
 .admin__row > .form-input, .admin__row > .form-select { flex: 1 1 160px; min-width: 0; }
 @media (max-width: 640px) { .admin__row { flex-wrap: wrap; } .admin__row > .btn { flex: 1 1 auto; } }
+
+/* Verano: docentes propuestos y decisión de cada curso, en una sola fila */
+.admin__groups { width: 68px; }
+.admin__teachers { min-width: 230px; }
+.admin__teachers p { margin: 6px 0 0; }
+.admin__section { display: flex; align-items: center; gap: 8px; }
+.admin__section + .admin__section { margin-top: 6px; }
+.admin__section > span { flex: none; font-size: 13px; }
+.admin__section .form-select { flex: 1; min-width: 0; width: 100%; }
+.admin__actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.admin__discard { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; color: var(--c-text-muted); text-decoration: underline; cursor: pointer; }
+.admin__discard:hover { color: var(--c-danger); }
+@media (max-width: 640px) { .admin__actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 0; } }
+
+/* Verano: vista previa de la decisión final de cursos */
+.final-decision { padding: var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); font-size: var(--fs-sm); }
+.final-decision h4 { margin: var(--sp-3) 0 4px; font-size: var(--fs-sm); }
+.final-decision ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.final-decision p { margin: 8px 0 0; }
+.final-decision .alert { margin: 8px 0 0; }
+
+/* Plazo para cambiar de curso: qué decidió cada alumno */
+.change-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-3); align-items: start; }
+.change-answers details { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); }
+.change-answers summary { cursor: pointer; font-size: var(--fs-sm); }
+.change-answers summary strong { font-size: 20px; }
+.change-answers ul { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: var(--fs-sm); max-height: 320px; overflow-y: auto; }
+
+.change-closed { border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); padding: var(--sp-3) var(--sp-4); }
+.change-closed > summary { cursor: pointer; font-size: var(--fs-sm); }
+.change-closed .change-answers { margin-top: var(--sp-3); }
+
+/* Periodo de verano por etapas */
+.stage { display: grid; gap: var(--sp-5); margin-top: var(--sp-4); }
+.stage h3 { margin: 2px 0 6px; font-size: 24px; line-height: 1.2; }
+.stage > section > h4 { margin: 0 0 var(--sp-3); font-size: 15px; }
+.stage__now p, .stage-confirm p { margin: 0; }
+.stage__next > p, .stage__more .admin__muted { margin: 0; }
+.stage__now { display: grid; gap: 2px; max-width: 70ch; }
+.stage__next { display: grid; gap: var(--sp-3); justify-items: start; padding: var(--sp-4); border: 1px solid var(--c-primary); border-radius: var(--r-lg); }
+.stage > .stage__next > h4 { margin: 0; }
+.stage__next > .form-row { width: min(100%, 460px); margin: 0; }
+.stage__next > .final-decision { width: min(100%, 720px); box-sizing: border-box; }
+.stage__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 460px)); gap: var(--sp-4) var(--sp-5); }
+.stage > details > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); }
+.stage__past { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-sm); }
+.stage__past li { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.stage__past strong { min-width: 220px; font-weight: 600; }
+.stage__more { display: grid; gap: var(--sp-4); margin-top: var(--sp-3); max-width: 460px; }
+.stage__more .form-row { display: grid; gap: var(--sp-2); justify-items: start; }
+.stage__more .form-select, .stage__more .form-row .form-row { width: 100%; }
+.stage-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-sm); }
+.stage-checks li { padding-left: 24px; position: relative; }
+.stage-checks li::before { position: absolute; left: 0; font-weight: 700; }
+.stage-checks .is-ok::before { content: '✓'; color: var(--c-success); }
+.stage-checks .is-pending::before { content: '!'; left: 5px; color: var(--c-warning); }
+.stage-confirm { display: grid; gap: var(--sp-2); width: min(100%, 460px); box-sizing: border-box; padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-primary-soft); font-size: var(--fs-sm); }
+.stage-confirm__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

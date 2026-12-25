@@ -17,15 +17,13 @@ const safe = p => p.then(v => v, () => null)
 async function loadStats(role, profile) {
   if (role === 'student') {
     const [summer, regular] = await Promise.all([safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod())])
-    const [survey, requests, demand] = await Promise.all([
+    const [survey, requests] = await Promise.all([
       summer ? safe(getSurvey(profile.id, summer.id)) : null,
-      regular ? safe(getMyChangeRequests(regular.id)) : null,
-      summer ? safe(getDemand(summer.id)) : null
+      regular ? safe(getMyChangeRequests(regular.id)) : null
     ])
     const mine = survey?.survey_courses ?? []
-    const myDemand = mine.map(c => demand?.find(d => d.course_id === c.course_id)).filter(Boolean)
     return [
-      { label: 'Cursos en tu sondeo de verano', value: summer ? `${mine.length}/2` : '—', hint: summer ? (myDemand.some(d => d.is_low) ? 'Alguno aún no llega al mínimo' : mine.length ? 'Tus cursos van bien' : 'Aún no eliges') : 'No hay sondeo activo' },
+      { label: 'Cursos en tu sondeo de verano', value: summer ? `${mine.length}/2` : '—', hint: summer ? (mine.length ? '' : 'Aún no eliges') : 'No hay sondeo activo' },
       { label: 'Solicitudes de cambio pendientes', value: requests ? requests.filter(r => r.status === 'pendiente' || r.status === 'en_revision').length : '—', hint: requests ? `${requests.length} en total` : '' }
     ]
   }
@@ -36,7 +34,8 @@ async function loadStats(role, profile) {
     return [
       { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: groups ? `${groups.length} cambio(s) distintos` : '' },
       { label: 'Cambio más pedido', value: top ? top.demand_count : '—', hint: top ? `${prettyCourseName(top.course_name) || top.course_code} (${top.section_code}): ${top.from_day ? `${top.from_day} ${top.from_start} → ` : ''}${top.proposed_day ?? 'otro'} ${top.proposed_start ?? ''}` : 'Sin pedidos' },
-      { label: 'Secciones a tu cargo', value: offerings ? offerings.reduce((a, o) => a + o.sections.length, 0) : '—', hint: period?.name ?? '' }
+      { label: period?.type === 'verano' ? 'Cursos a tu cargo' : 'Secciones a tu cargo',
+        value: !offerings ? '—' : period.type === 'verano' ? offerings.length : offerings.reduce((a, o) => a + o.sections.length, 0), hint: period?.name ?? '' }
     ]
   }
   if (role === 'admin') {
@@ -87,8 +86,9 @@ function TeacherCourses({ profile }) {
       <h3 className="dash__section">Mis cursos{state.period ? ` · ${state.period.name}` : ''}</h3>
       {state.offerings.length === 0 ? (
         <p className="u-muted">
-          Aún no tienes cursos en este periodo. Entra a «Mi propuesta»: SICHA copia tus cursos y tu horario del ciclo
-          anterior. Si no aparecen, pide al administrador que vincule tu nombre.
+          {state.period?.type === 'verano'
+            ? 'No tienes cursos de verano a tu cargo por ahora. En «Mi propuesta» ves el detalle.'
+            : 'Aún no tienes cursos en este periodo. Entra a «Mi propuesta»: SICHA copia tus cursos y tu horario del ciclo anterior. Si no aparecen, pide al administrador que vincule tu nombre.'}
         </p>
       ) : (
         <div className="dash__courses">
@@ -96,7 +96,8 @@ function TeacherCourses({ profile }) {
             <div key={o.offering_id} className="dash__course">
               <CourseTitle name={o.course_name} code={o.course_code} />
               <span className="u-muted" style={{ fontSize: 13 }}>
-                {o.cycle ? `Ciclo ${o.cycle} · ` : ''}{o.sections.length} {o.sections.length === 1 ? 'sección' : 'secciones'}
+                {o.cycle ? `Ciclo ${o.cycle} · ` : ''}{o.sections.length}{' '}
+                {state.period?.type === 'verano' ? (o.sections.length === 1 ? 'grupo' : 'grupos') : o.sections.length === 1 ? 'sección' : 'secciones'}
               </span>
             </div>
           ))}

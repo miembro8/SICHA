@@ -3,6 +3,7 @@ import {
   getCoursesForStudent,
   getStudentCreditsRecord,
   getSurvey,
+  getMyDiscardedCourses,
   saveSurveyCredits,
   submitSurvey,
   removeSurveyCourse
@@ -11,21 +12,12 @@ import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import SurveyCourseCard from './SurveyCourseCard'
+import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
+import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
-
-
-/**
- * Ciclo regular en curso. Si student_records.last_period_code aún no lo incluye
- * (faltan exámenes), se pregunta cuántos créditos espera aprobar el alumno en él
- * y se suman a su historial.
- * Ajustar cuando cambie el ciclo en curso.
- */
-const EXPECTED_LAST_PERIOD_CODE = '2026-2'
-
-/** Máximo de créditos que se pueden aprobar en un ciclo (la base aplica el mismo límite). */
-const MAX_PERIOD_CREDITS = 28
+import { EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 export default function Survey({ period, profile }) {
   const [loading, setLoading] = useState(true)
@@ -42,6 +34,7 @@ export default function Survey({ period, profile }) {
 
   // Estado del formulario de cursos
   const [allCourses, setAllCourses]                 = useState([])
+  const [discarded, setDiscarded]                   = useState([])   // elegidos que el admin descartó
   const [cycleFilter, setCycleFilter]               = useState('')
   const [selected, setSelected]                     = useState([])
   const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
@@ -65,14 +58,16 @@ export default function Survey({ period, profile }) {
           throw new Error('Tu perfil no tiene una escuela asignada. Pide al administrador que la registre.')
         }
 
-        const [baseRecord, existing] = await Promise.all([
+        const [baseRecord, existing, dropped] = await Promise.all([
           getStudentCreditsRecord(profile.code),
-          getSurvey(profile.id, period.id)
+          getSurvey(profile.id, period.id),
+          getMyDiscardedCourses(period.id)
         ])
 
         if (!mounted) return
 
         setCreditsRecord(baseRecord)
+        setDiscarded(dropped)
 
         const hasSavedCredits     = existing != null
         const lastMatchesCurrent  = baseRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
@@ -95,7 +90,7 @@ export default function Survey({ period, profile }) {
 
           if (existing?.survey_courses?.length) {
             const cycleOf = new Map(courses.map(c => [c.course_id, c.cycle_in_plan]))
-            const mapped = existing.survey_courses.map(sc => ({
+            const mapped = existing.survey_courses.filter(sc => !dropped.some(d => d.course_id === sc.course_id)).map(sc => ({
               course: {
                 course_id:     sc.courses.id,
                 course_code:   sc.courses.code,
@@ -103,8 +98,7 @@ export default function Survey({ period, profile }) {
                 credits:       sc.courses.credits,
                 cycle_in_plan: cycleOf.get(sc.courses.id) ?? null
               },
-              has_failed:   sc.has_failed,
-              failed_count: sc.failed_count,
+              commitment: sc.commitment,
               prerequisites: (sc.survey_course_prerequisites ?? []).map(p => ({
                 prerequisite_id:   p.prerequisite_id,
                 prerequisite_code: p.prerequisite?.code ?? '',
@@ -113,7 +107,7 @@ export default function Survey({ period, profile }) {
               }))
             }))
             setSelected(mapped)
-            setLocked(true)
+            setLocked(mapped.length > 0)
           }
 
           if (existing) setHasPersistedSurvey(true)
@@ -194,24 +188,7 @@ export default function Survey({ period, profile }) {
   /* -----------------------------------------------------------
    * Filtros y helpers
    * ----------------------------------------------------------- */
-  const cycles = useMemo(
-    () => [...new Set(allCourses.map(c => c.cycle_in_plan))]
-      .filter(x => x != null)
-      .sort((a, b) => a - b),
-    [allCourses]
-  )
-
-  // Tipos de electivo presentes (solo llegan desde 6.º ciclo relativo)
-  const electiveTypes = useMemo(
-    () => ['electivo', 'electivo_complementario'].filter(t => allCourses.some(c => c.course_type === t)),
-    [allCourses]
-  )
-
-  const filteredCourses = useMemo(() => allCourses.filter(c => {
-    if (!cycleFilter) return true
-    if (cycleFilter === 'electivo' || cycleFilter === 'electivo_complementario') return c.course_type === cycleFilter
-    return String(c.cycle_in_plan) === String(cycleFilter)
-  }), [allCourses, cycleFilter])
+  const filteredCourses = useMemo(() => allCourses.filter(c => matchesCycle(c, cycleFilter)), [allCourses, cycleFilter])
 
   const isSelected = (courseId) =>
     selected.some(s => s.course.course_id === courseId)
@@ -284,8 +261,7 @@ export default function Survey({ period, profile }) {
       setSaved(false)
       setSelected(sel => [...sel, {
         course,
-        has_failed: false,
-        failed_count: 0,
+        commitment: null,
         prerequisites: prereqs.map(p => ({
           prerequisite_id:   p.prerequisite_id,
           prerequisite_code: p.prerequisite_code,
@@ -304,11 +280,12 @@ export default function Survey({ period, profile }) {
     }
   }
 
-  function updateField(courseId, field, value) {
-    if (locked) return
-    setSelected(sel => sel.map(s =>
-      s.course.course_id === courseId ? { ...s, [field]: value } : s
-    ))
+  // Se puede cambiar aunque el sondeo ya esté guardado: solo hay que volver a guardar
+  function updateCommitment(courseId, commitment) {
+    setError(null)
+    setLocked(false)
+    setSaved(false)
+    setSelected(sel => sel.map(s => (s.course.course_id === courseId ? { ...s, commitment } : s)))
   }
 
   function updatePrerequisite(courseId, prereqId, approved) {
@@ -370,6 +347,9 @@ export default function Survey({ period, profile }) {
       }
 
       for (const s of selected) {
+        if (!s.commitment) {
+          throw new Error(`Marca si llevarás ${prettyCourseName(s.course.course_name)} sí o sí o si es opcional.`)
+        }
         const pending = s.prerequisites.filter(p => p.declared_approved !== true)
         if (pending.length > 0) {
           throw new Error(
@@ -393,8 +373,7 @@ export default function Survey({ period, profile }) {
       const payload = selected.map((s, i) => ({
         course_id:    s.course.course_id,
         position:     i + 1,
-        has_failed:   s.has_failed,
-        failed_count: s.has_failed ? s.failed_count : 0,
+        commitment:   s.commitment,
         prerequisites: s.prerequisites.map(p => ({
           prerequisite_id:   p.prerequisite_id,
           declared_approved: p.declared_approved === true
@@ -425,7 +404,7 @@ export default function Survey({ period, profile }) {
     return (
       <div className="summer__grid summer__grid--single">
         <div>
-          <Card title="1. Sondeo del ciclo verano">
+          <Card title="Sondeo 1 del ciclo de verano">
           {isOpen && period.survey_closes_at && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
@@ -501,7 +480,7 @@ export default function Survey({ period, profile }) {
   return (
     <div className="summer__grid">
       <div>
-        <Card title="1. Sondeo del ciclo verano">
+        <Card title="Sondeo 1 del ciclo de verano">
           {isOpen && period.survey_closes_at && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
@@ -546,25 +525,9 @@ export default function Survey({ period, profile }) {
             {creditsNotice && <div className="alert alert--info" role="status">{creditsNotice}</div>}
           </div>
 
-          {/* Filtro por ciclo */}
-          <div className="form-row">
-            <label className="form-label">Filtrar por ciclo</label>
-            <select
-              className="form-select"
-              value={cycleFilter}
-              onChange={e => setCycleFilter(e.target.value)}
-              disabled={locked && selected.length >= MAX}
-            >
-              <option value="">Todos los ciclos</option>
-              {cycles.map(c => (
-                <option key={c} value={c}>Ciclo {c}</option>
-              ))}
-              {electiveTypes.includes('electivo') && <option value="electivo">Electivo</option>}
-              {electiveTypes.includes('electivo_complementario') && (
-                <option value="electivo_complementario">Electivo complementario</option>
-              )}
-            </select>
-          </div>
+          <DiscardedNotice courses={discarded} hint={isOpen ? 'Puedes elegir otro de la lista.' : 'Podrás elegir otro en el sondeo 2.'} />
+
+          <CycleFilter courses={allCourses} value={cycleFilter} onChange={setCycleFilter} disabled={locked && selected.length >= MAX} />
 
           {/* Contador */}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
@@ -574,7 +537,7 @@ export default function Survey({ period, profile }) {
             {locked && (
               <span className="u-muted" style={{ fontSize: 12 }}>
                 {selected.length >= MAX
-                  ? 'Sondeo guardado. Quita un curso para cambiarlo.'
+                  ? 'Sondeo guardado. Quita un curso para elegir otro.'
                   : 'Sondeo guardado. Puedes agregar otro curso o quitar uno para cambiarlo.'}
               </span>
             )}
@@ -648,10 +611,10 @@ export default function Survey({ period, profile }) {
 
       {/* Panel derecho */}
       <aside>
-        <Card title="Validaciones por curso">
+        <Card title="Tus cursos elegidos">
           {selected.length === 0 && (
             <div className="u-muted" style={{ fontSize: 13 }}>
-              Selecciona cursos para completar las validaciones.
+              Elige tus cursos y marca si cada uno lo llevas sí o sí o si es opcional. Los dos cuentan para el mínimo.
             </div>
           )}
 
@@ -662,12 +625,10 @@ export default function Survey({ period, profile }) {
               isOpen={isOpen && !locked}   // campos editables
               canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
               selectedCourseIds={selectedCourseIds}
-              onChange={(field, value) =>
-                updateField(s.course.course_id, field, value)
-              }
               onChangePrereq={(prereqId, approved) =>
                 updatePrerequisite(s.course.course_id, prereqId, approved)
               }
+              onCommit={value => updateCommitment(s.course.course_id, value)}
               onRemove={() => handleRemoveCourse(s.course)}
             />
           ))}

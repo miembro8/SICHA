@@ -1,6 +1,6 @@
 const STEPS = [
-  { key: 'survey',       short: '1', label: 'Sondeo' },
-  { key: 'confirmation', short: '2', label: 'Confirmación final' },
+  { key: 'survey',       short: '1', label: 'Sondeo 1' },
+  { key: 'confirmation', short: '2', label: 'Sondeo 2' },
   { key: 'guide',        short: '3', label: 'Horario guía' },
   { key: 'official',     short: '↗', label: 'Matrícula UNI' }
 ]
@@ -11,6 +11,7 @@ const STATE_TO_STEP = {
   sondeo_cerrado:          0,
   cursos_en_evaluacion:    0,
   confirmacion_final:      1,
+  sondeo_2_cerrado:        1,
   cursos_confirmados:      2,
   horarios_en_elaboracion: 2,
   horario_publicado:       2,

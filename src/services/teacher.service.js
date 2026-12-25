@@ -56,7 +56,7 @@ export async function getProposalDetail(proposalId) {
   const { data, error } = await supabase
     .from('schedule_proposals')
     .select(`
-      id, period_id, teacher_id, status, version, submitted_at, resolved_at, shared_at,
+      id, period_id, teacher_id, status, version, submitted_at, resolved_at, shared_at, returned_at,
       proposal_slots (
         id, section_id, day_of_week, start_time, end_time, category, classroom_id,
         classrooms (id, name, type)
@@ -70,16 +70,17 @@ export async function getProposalDetail(proposalId) {
   const slotSectionIds = [...new Set(data.proposal_slots.map(s => s.section_id))]
   const { data: secs, error: e2 } = await supabase
     .from('sections')
-    .select('id, code, teacher_id, courses (id, code, name)')
+    .select('id, code, teacher_id, is_open, courses (id, code, name)')
     .eq('period_id', data.period_id)
     .or(`teacher_id.eq.${data.teacher_id}${slotSectionIds.length ? `,id.in.(${slotSectionIds.join(',')})` : ''}`)
+    .order('code')
   if (e2) throw e2
 
   return {
     ...mapStatus(data),
     proposal_sections: (secs ?? []).map(s => ({
       section_id: s.id,
-      sections: { id: s.id, code: s.code, course_offerings: { course_id: s.courses.id, courses: s.courses } }
+      sections: { id: s.id, code: s.code, is_open: s.is_open, course_offerings: { course_id: s.courses.id, courses: s.courses } }
     })),
     proposal_slots: data.proposal_slots.map(s => ({
       ...s,
@@ -208,4 +209,33 @@ export async function checkSummerProposal(proposalId) {
   return (data ?? []).map(c => ({
     ...c, day_of_week: dayName(c.day_of_week), start_time: hhmm(c.start_time), end_time: hhmm(c.end_time)
   }))
+}
+
+/* Verano: revisa un bloque antes de agregarlo. 'regla' impide agregarlo; lo demás solo advierte */
+export async function checkSummerSlot(proposalId, slot) {
+  const { data, error } = await supabase.rpc('summer_check_slot', {
+    p_proposal_id: proposalId, p_section_id: slot.section_id, p_day: dayNumber(slot.day_of_week),
+    p_start: slot.start_time, p_end: slot.end_time, p_classroom_id: slot.classroom_id
+  })
+  if (error) throw error
+  return data ?? []
+}
+
+/* Verano: cursos que no se abren y el motivo, dicho para el docente */
+export async function getDiscardedSummerCourses(periodId) {
+  const { data, error } = await supabase
+    .from('summer_course_settings')
+    .select('course_id, note, courses (code, name)')
+    .eq('period_id', periodId)
+    .eq('status', 'descartado')
+  if (error) throw error
+  return (data ?? []).map(r => {
+    const count = r.note?.match(/\((\d+) de (\d+)\)/)      // nota que deja la decisión final
+    return {
+      course_id: r.course_id, course_code: r.courses.code, course_name: r.courses.name,
+      reason: count
+        ? `En el sondeo 2 quedaron ${count[1]} de los ${count[2]} alumnos que hacían falta.`
+        : 'El administrador decidió no abrirlo.'
+    }
+  })
 }

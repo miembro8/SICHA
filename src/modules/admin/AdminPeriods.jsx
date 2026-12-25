@@ -6,48 +6,115 @@ import {
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
+import SummerPeriod from './SummerPeriod'
+import { summerStageName } from './summerStages'
+import { toLocal, fromLocal } from './localDate'
 import './admin.css'
 
-const STATES = {
-  verano: [
-    ['configuracion',           'En configuración'],
-    ['sondeo_abierto',          'Sondeo abierto'],
-    ['sondeo_cerrado',          'Sondeo cerrado'],
-    ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
-    ['confirmacion_final',      'Confirmación final de los alumnos'],
-    ['cursos_confirmados',      'Recuento final y horario final'],
-    ['horario_publicado',       'Horario guía publicado'],
-    ['cerrado',                 'Cerrado']
-  ],
-  regular: [
-    ['configuracion',           'En configuración'],
-    ['horarios_en_elaboracion', 'Horarios en elaboración'],
-    ['horario_publicado',       'Horario publicado']
-  ]
-}
+const STATES = [
+  ['configuracion',           'En configuración'],
+  ['horarios_en_elaboracion', 'Horarios en elaboración'],
+  ['horario_publicado',       'Horario publicado']
+]
 // Helfer, 23 dic: en el regular no hay «Cerrado»; el alumno siempre puede editar su horario.
 // Solo se muestra si un periodo antiguo ya está en ese estado (p. ej. 2026-1).
-const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
+const REGULAR_LABEL = { ...Object.fromEntries(STATES), cerrado: 'Cerrado' }
+const stateLabel = p => (p.type === 'verano' ? summerStageName(p.state) : REGULAR_LABEL[p.state] ?? p.state)
 
-const STATE_HELP = {
-  cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
-  confirmacion_final: 'Los alumnos ven el horario que compartió cada docente y deciden si se quedan o se retiran. No pueden agregar cursos. Antes, todos los docentes deben haber compartido su horario.',
-  cursos_confirmados: 'Al pasar aquí desde la confirmación final, SICHA recuenta: el curso bajo el mínimo no se abre. Luego cada docente envía su horario final y tú publicas el horario guía.'
-}
+const sections = n => (n === 1 ? 'sección' : 'secciones')
 
-// datetime-local <-> ISO
-const toLocal = iso => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
-const fromLocal = v => (v ? new Date(v).toISOString() : null)
-
-function PeriodRow({ p, onDone }) {
+/* Controles del ciclo regular activo */
+function RegularPeriod({ p, busy, run }) {
   const [state, setState] = useState(p.state)
-  const [closes, setCloses] = useState(toLocal(p.survey_closes_at))
-  const [confCloses, setConfCloses] = useState(toLocal(p.confirmation_closes_at))
   const [confirmPublish, setConfirmPublish] = useState(false)
   const [readiness, setReadiness] = useState(null)
   const [enrollAt, setEnrollAt] = useState(toLocal(p.enrollment_opens_at))
   const [enrollUrl, setEnrollUrl] = useState(p.enrollment_url ?? '')
   const [note, setNote] = useState('')
+
+  return (
+    <div className="admin__period-grid" style={{ marginTop: 10 }}>
+      <div className="form-row">
+        <label className="form-label">Cambiar etapa</label>
+        <div className="admin__row">
+          <select className="form-select" value={state} onChange={e => setState(e.target.value)} disabled={busy}>
+            {[...STATES, ...(p.state === 'cerrado' ? [['cerrado', 'Cerrado']] : [])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <Button size="sm" variant="primary" disabled={busy || state === p.state}
+            onClick={() => run(() => setPeriodState(p.id, state))}>Aplicar</Button>
+        </div>
+        <span className="admin__muted">
+          Al abrir o cerrar el sondeo y al publicar, se avisa a los alumnos.
+        </span>
+      </div>
+
+      <div className="form-row">
+        <label className="form-label">Matrícula oficial UNI: fecha y enlace</label>
+        <div className="admin__row">
+          <input className="form-input" type="datetime-local" value={enrollAt}
+            onChange={e => setEnrollAt(e.target.value)} disabled={busy} />
+        </div>
+        <div className="admin__row" style={{ marginTop: 6 }}>
+          <input className="form-input" placeholder="https://matricula-alumno.uni.edu.pe/login" value={enrollUrl}
+            onChange={e => setEnrollUrl(e.target.value)} disabled={busy} />
+          <Button size="sm" variant="ghost" disabled={busy}
+            onClick={() => run(() => updatePeriod(p.id, {
+              enrollment_opens_at: fromLocal(enrollAt), enrollment_url: enrollUrl.trim() || null
+            }))}>Guardar</Button>
+        </div>
+        <span className="admin__muted">Los alumnos lo ven en «Tu horario final y matrícula» cuando publiques el horario, con un botón a la página oficial.</span>
+      </div>
+      <div className="form-row">
+        <label className="form-label">Publicar horario definitivo</label>
+        <div className="admin__row">
+          <input className="form-input" placeholder="Nota (opcional)" value={note}
+            onChange={e => setNote(e.target.value)} disabled={busy} />
+          {!confirmPublish ? (
+            <Button size="sm" variant="accent" disabled={busy} onClick={() => {
+              setConfirmPublish(true); setReadiness(null)
+              getPublishReadiness(p.id).then(setReadiness).catch(() => setReadiness({ pending: [], unlinked: 0 }))
+            }}>Publicar</Button>
+          ) : (
+            <>
+              <Button size="sm" variant="accent" disabled={busy}
+                onClick={() => { setConfirmPublish(false); run(() => publishSchedule(p.id, note || null)) }}>
+                {readiness?.pending?.length ? 'Publicar igual' : 'Sí, publicar'}
+              </Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmPublish(false)}>Cancelar</Button>
+            </>
+          )}
+        </div>
+        {confirmPublish && !readiness && <span className="admin__muted">Revisando qué docentes ya enviaron…</span>}
+        {confirmPublish && readiness && (
+          readiness.pending.length > 0 ? (
+            <div className="alert alert--warning" style={{ marginTop: 6, display: 'block' }}>
+              Faltan {readiness.pending.length} {readiness.pending.length === 1 ? 'docente' : 'docentes'} por enviar su horario final:
+              <ul style={{ margin: '4px 0 4px 18px' }}>
+                {readiness.pending.map(t => (
+                  <li key={t.teacher_id}>
+                    {t.teacher_name} · {t.sections} {sections(t.sections)}
+                    {t.has_draft ? ' (tiene un borrador sin enviar)' : ' (no ha empezado)'}
+                  </li>
+                ))}
+              </ul>
+              <div>Si publicas ahora, sus cursos salen con el horario que tienen hoy. Se avisará a los alumnos.</div>
+            </div>
+          ) : (
+            <span className="admin__muted">Todos los docentes vinculados ya enviaron su horario. ¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>
+          )
+        )}
+        {confirmPublish && readiness?.unlinked > 0 && (
+          <span className="admin__muted">
+            Además hay {readiness.unlinked} {sections(readiness.unlinked)} sin cuenta de docente vinculada; salen con el horario que tienen hoy.
+          </span>
+        )}
+        <span className="admin__muted">Guarda una copia del horario y pasa el periodo a «Horario publicado».</span>
+      </div>
+    </div>
+  )
+}
+
+function PeriodRow({ p, onDone }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -64,7 +131,8 @@ function PeriodRow({ p, onDone }) {
           <span className={`admin__state ${p.is_active ? 'is-active' : ''}`}>
             {p.is_active ? 'Activo' : 'Inactivo'}
           </span>
-          <div className="admin__muted">Estado: <strong>{STATE_LABEL[p.state] ?? p.state}</strong></div>
+          {/* El verano activo muestra su etapa en su propio panel */}
+          {!(p.is_active && p.type === 'verano') && <div className="admin__muted">Estado: <strong>{stateLabel(p)}</strong></div>}
         </div>
         {!p.is_active && (
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => activatePeriod(p))}>
@@ -78,145 +146,10 @@ function PeriodRow({ p, onDone }) {
           Periodo inactivo: solo se puede editar el periodo activo. Actívalo si necesitas cambiar algo.
         </div>
       )}
-      {p.is_active && (<>
-      <div className="admin__period-grid" style={{ marginTop: 10 }}>
-        <div className="form-row">
-          <label className="form-label">Cambiar etapa</label>
-          <div className="admin__row">
-            <select className="form-select" value={state} onChange={e => setState(e.target.value)} disabled={busy}>
-              {[...(STATES[p.type] ?? STATES.regular), ...(p.type !== 'verano' && p.state === 'cerrado' ? [['cerrado', 'Cerrado']] : [])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-            <Button size="sm" variant="primary" disabled={busy || state === p.state}
-              onClick={() => run(() => setPeriodState(p.id, state))}>Aplicar</Button>
-          </div>
-          <span className="admin__muted">
-            {STATE_HELP[state] ?? 'Al abrir o cerrar el sondeo y al publicar, se avisa a los alumnos.'}
-            {p.type === 'verano' && p.state === 'confirmacion_final' && state === 'cursos_confirmados' &&
-              ' Ojo: este paso hace el recuento final y no se deshace.'}
-          </span>
-          {(() => {
-            const until = p.state === 'confirmacion_final' ? p.confirmation_closes_at : null
-            if (!until || state === p.state || new Date(until) <= new Date()) return null
-            return (
-              <div className="alert alert--warning" style={{ marginTop: 6 }}>
-                Esta etapa cierra el {new Date(until).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
-                Si aplicas el cambio ahora, termina antes de esa hora.
-              </div>
-            )
-          })()}
-        </div>
-
-        {p.type === 'verano' && (
-          <div className="form-row">
-            <label className="form-label">Cierre del sondeo</label>
-            <div className="admin__row">
-              <input className="form-input" type="datetime-local" value={closes}
-                onChange={e => setCloses(e.target.value)} disabled={busy} />
-              <Button size="sm" variant="ghost" disabled={busy}
-                onClick={() => run(() => updatePeriod(p.id, { survey_closes_at: fromLocal(closes) }))}>Guardar</Button>
-            </div>
-          </div>
-        )}
-        {p.type === 'verano' && (
-          <div className="form-row">
-            <label className="form-label">Cierre de la confirmación final</label>
-            <div className="admin__row">
-              <input className="form-input" type="datetime-local" value={confCloses}
-                onChange={e => setConfCloses(e.target.value)} disabled={busy} />
-              <Button size="sm" variant="ghost" disabled={busy}
-                onClick={() => run(() => updatePeriod(p.id, { confirmation_closes_at: fromLocal(confCloses) }))}>Guardar</Button>
-            </div>
-          </div>
-        )}
-
-        {p.type === 'verano' && (
-          <div className="form-row">
-            <label className="form-label">Adelantar cursos</label>
-            <div className="admin__row">
-              <span className={`admin__state ${p.allow_advance ? 'is-active' : ''}`}>
-                {p.allow_advance ? 'Habilitado' : 'Deshabilitado'}
-              </span>
-              <Button size="sm" variant="ghost" disabled={busy}
-                onClick={() => run(() => updatePeriod(p.id, { allow_advance: !p.allow_advance }))}>
-                {p.allow_advance ? 'Deshabilitar' : 'Habilitar'}
-              </Button>
-            </div>
-            <span className="admin__muted">
-              {p.allow_advance
-                ? 'En el sondeo, cada alumno ve cursos hasta un ciclo más que su ciclo relativo actual. Si lo deshabilitas, los cursos ya elegidos se conservan.'
-                : 'En el sondeo, cada alumno ve cursos solo hasta su ciclo relativo actual.'}
-            </span>
-          </div>
-        )}
-
-        {(
-          <div className="form-row">
-            <label className="form-label">Matrícula oficial UNI: fecha y enlace</label>
-            <div className="admin__row">
-              <input className="form-input" type="datetime-local" value={enrollAt}
-                onChange={e => setEnrollAt(e.target.value)} disabled={busy} />
-            </div>
-            <div className="admin__row" style={{ marginTop: 6 }}>
-              <input className="form-input" placeholder="https://matricula-alumno.uni.edu.pe/login" value={enrollUrl}
-                onChange={e => setEnrollUrl(e.target.value)} disabled={busy} />
-              <Button size="sm" variant="ghost" disabled={busy}
-                onClick={() => run(() => updatePeriod(p.id, {
-                  enrollment_opens_at: fromLocal(enrollAt), enrollment_url: enrollUrl.trim() || null
-                }))}>Guardar</Button>
-            </div>
-            <span className="admin__muted">{p.type === 'verano'
-              ? 'Los alumnos lo ven junto a su horario guía, con un botón a la página oficial.'
-              : 'Los alumnos lo ven en «Tu horario final y matrícula» cuando publiques el horario, con un botón a la página oficial.'}</span>
-          </div>
-        )}
-        <div className="form-row">
-          <label className="form-label">{p.type === 'verano' ? 'Publicar horario guía' : 'Publicar horario definitivo'}</label>
-          <div className="admin__row">
-            <input className="form-input" placeholder="Nota (opcional)" value={note}
-              onChange={e => setNote(e.target.value)} disabled={busy} />
-            {!confirmPublish ? (
-              <Button size="sm" variant="accent" disabled={busy} onClick={() => {
-                setConfirmPublish(true); setReadiness(null)
-                getPublishReadiness(p.id).then(setReadiness).catch(() => setReadiness({ pending: [], unlinked: 0 }))
-              }}>Publicar</Button>
-            ) : (
-              <>
-                <Button size="sm" variant="accent" disabled={busy}
-                  onClick={() => { setConfirmPublish(false); run(() => publishSchedule(p.id, note || null)) }}>
-                  {readiness?.pending?.length ? 'Publicar igual' : 'Sí, publicar'}
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmPublish(false)}>Cancelar</Button>
-              </>
-            )}
-          </div>
-          {confirmPublish && !readiness && <span className="admin__muted">Revisando qué docentes ya enviaron…</span>}
-          {confirmPublish && readiness && (
-            readiness.pending.length > 0 ? (
-              <div className="alert alert--warning" style={{ marginTop: 6, display: 'block' }}>
-                Faltan {readiness.pending.length} {readiness.pending.length === 1 ? 'docente' : 'docentes'} por enviar su horario final:
-                <ul style={{ margin: '4px 0 4px 18px' }}>
-                  {readiness.pending.map(t => (
-                    <li key={t.teacher_id}>
-                      {t.teacher_name} · {t.sections} {t.sections === 1 ? 'sección' : 'secciones'}
-                      {t.has_draft ? ' (tiene un borrador sin enviar)' : ' (no ha empezado)'}
-                    </li>
-                  ))}
-                </ul>
-                <div>Si publicas ahora, sus cursos salen con el horario que tienen hoy. Se avisará a los alumnos.</div>
-              </div>
-            ) : (
-              <span className="admin__muted">Todos los docentes vinculados ya enviaron su horario. ¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>
-            )
-          )}
-          {confirmPublish && readiness?.unlinked > 0 && (
-            <span className="admin__muted">
-              Además hay {readiness.unlinked} {readiness.unlinked === 1 ? 'sección' : 'secciones'} sin cuenta de docente vinculada; salen con el horario que tienen hoy.
-            </span>
-          )}
-          <span className="admin__muted">Guarda una copia del horario y pasa el periodo a «Horario publicado».</span>
-        </div>
-      </div>
-      </>)}
+      {/* La clave reinicia los campos cuando cambia la etapa */}
+      {p.is_active && (p.type === 'verano'
+        ? <SummerPeriod key={p.state} p={p} busy={busy} run={run} />
+        : <RegularPeriod p={p} busy={busy} run={run} />)}
       {error && <div className="alert alert--error" style={{ marginTop: 8 }}>{error}</div>}
     </div>
   )
@@ -248,6 +181,10 @@ export default function AdminPeriods() {
 
   return (
     <div className="admin">
+      <Card title="Periodos">
+        {[...periods].sort((a, b) => Number(b.is_active) - Number(a.is_active)).map(p => <PeriodRow key={p.id} p={p} onDone={load} />)}
+      </Card>
+
       <Card title="Nuevo periodo">
         <form onSubmit={onCreate} className="admin__grid">
           <div className="form-row">
@@ -269,7 +206,7 @@ export default function AdminPeriods() {
           </div>
           {form.type === 'verano' && (
             <div className="form-row">
-              <label className="form-label">Cierre del sondeo</label>
+              <label className="form-label">Cierre del sondeo 1</label>
               <input className="form-input" type="datetime-local" value={form.closes}
                 onChange={e => setForm({ ...form, closes: e.target.value })} />
             </div>
@@ -279,10 +216,6 @@ export default function AdminPeriods() {
           </div>
         </form>
         {error && <div className="alert alert--error">{error}</div>}
-      </Card>
-
-      <Card title="Periodos">
-        {[...periods].sort((a, b) => Number(b.is_active) - Number(a.is_active)).map(p => <PeriodRow key={p.id} p={p} onDone={load} />)}
       </Card>
     </div>
   )

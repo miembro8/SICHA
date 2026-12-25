@@ -1,0 +1,272 @@
+import { useEffect, useState } from 'react'
+import {
+  setPeriodState, publishSchedule, updatePeriod, getPublishReadiness, getPeriodHistory, listScheduleVersions
+} from '../../services/admin.service'
+import Button from '../../components/Button'
+import { prettyCourseName } from '../../shared/courseName'
+import FinalDecision from './FinalDecision'
+import { DEFAULT_ENROLLMENT_URL } from '../student/summer/official/OfficialEnrollment'
+import { SUMMER_STAGES, stageIndex, isSummerFinal } from './summerStages'
+import { toLocal, fromLocal, shortDate } from './localDate'
+
+const groups = n => (n === 1 ? 'grupo' : 'grupos')
+const isFuture = iso => Boolean(iso) && new Date(iso) > new Date()
+
+const DATES = {
+  survey_closes_at:       { label: 'Cierre del sondeo 1', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
+  confirmation_closes_at: { label: 'Cierre del sondeo 2', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
+  change_closes_at:       { label: 'Plazo para cambiar de curso', help: 'Solo para los alumnos de un curso que no se abre: hasta esta fecha pueden pasar a otro o decidir no llevar ninguno.' }
+}
+// Qué fecha sirve en cada etapa
+const DATE_OF = {
+  configuracion: 'survey_closes_at', sondeo_abierto: 'survey_closes_at',
+  cursos_en_evaluacion: 'confirmation_closes_at', confirmacion_final: 'confirmation_closes_at',
+  sondeo_2_cerrado: 'change_closes_at', cursos_confirmados: 'change_closes_at'
+}
+
+/* Botón que pide confirmar antes de avanzar, porque avisa a otras personas */
+function ConfirmButton({ label, yes = 'Sí, continuar', ask, variant = 'primary', disabled, onConfirm, children }) {
+  const [asking, setAsking] = useState(false)
+  if (!asking) return <Button variant={variant} disabled={disabled} onClick={() => setAsking(true)}>{label}</Button>
+  return (
+    <div className="stage-confirm" role="group" aria-label={label}>
+      <strong>{label}</strong>
+      {ask && <p>{ask}</p>}
+      {children}
+      <div className="stage-confirm__actions">
+        <Button variant="primary" disabled={disabled} onClick={() => { setAsking(false); onConfirm() }}>{yes}</Button>
+        <Button variant="ghost" onClick={() => setAsking(false)}>Cancelar</Button>
+      </div>
+    </div>
+  )
+}
+
+function DateField({ p, field, busy, run }) {
+  const [value, setValue] = useState(toLocal(p[field]))
+  const { label, help } = DATES[field]
+  return (
+    <div className="form-row">
+      <label className="form-label" htmlFor={field}>{label}</label>
+      <div className="admin__row">
+        <input id={field} className="form-input" type="datetime-local" value={value} disabled={busy} onChange={e => setValue(e.target.value)} />
+        <Button size="sm" variant="ghost" disabled={busy || value === toLocal(p[field])}
+          onClick={() => run(() => updatePeriod(p.id, { [field]: fromLocal(value) }))}>Guardar</Button>
+      </div>
+      <span className="admin__muted">{help}</span>
+    </div>
+  )
+}
+
+function AdvanceField({ p, busy, run }) {
+  return (
+    <div className="form-row">
+      <span className="form-label">Adelantar cursos</span>
+      <div className="admin__row">
+        <span className={`admin__state ${p.allow_advance ? 'is-active' : ''}`}>{p.allow_advance ? 'Habilitado' : 'Deshabilitado'}</span>
+        <Button size="sm" variant="ghost" disabled={busy}
+          onClick={() => run(() => updatePeriod(p.id, { allow_advance: !p.allow_advance }))}>
+          {p.allow_advance ? 'Deshabilitar' : 'Habilitar'}
+        </Button>
+      </div>
+      <span className="admin__muted">
+        {p.allow_advance
+          ? 'Cada alumno ve cursos hasta un ciclo más que su ciclo relativo actual. Si lo deshabilitas, los cursos ya elegidos se conservan.'
+          : 'Cada alumno ve cursos solo hasta su ciclo relativo actual.'}
+      </span>
+    </div>
+  )
+}
+
+/* Solo el enlace: la UNI no anuncia la fecha con anticipación */
+function EnrollmentField({ p, busy, run }) {
+  const [url, setUrl] = useState(p.enrollment_url ?? '')
+  return (
+    <div className="form-row">
+      <label className="form-label" htmlFor="enroll-url">Enlace de la matrícula oficial UNI (opcional)</label>
+      <div className="admin__row">
+        <input id="enroll-url" className="form-input" type="url" placeholder={DEFAULT_ENROLLMENT_URL} value={url} disabled={busy}
+          onChange={e => setUrl(e.target.value)} />
+        <Button size="sm" variant="ghost" disabled={busy || url.trim() === (p.enrollment_url ?? '')}
+          onClick={() => run(() => updatePeriod(p.id, { enrollment_url: url.trim() || null }))}>Guardar</Button>
+      </div>
+      <span className="admin__muted">
+        Los alumnos ven un botón a esa página junto a su horario guía. Si lo dejas vacío, el botón lleva a {DEFAULT_ENROLLMENT_URL}.
+      </span>
+    </div>
+  )
+}
+
+/* Única forma de publicar: revisa el plazo y los docentes que faltan, y guarda una copia. Es definitivo */
+function Publish({ p, busy, run }) {
+  const [readiness, setReadiness] = useState(null)
+  const [error, setError] = useState(null)
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    getPublishReadiness(p.id).then(r => alive && setReadiness(r), e => alive && setError(e.message))
+    return () => { alive = false }
+  }, [p])
+
+  if (error) return <div className="alert alert--error">{error}</div>
+  if (!readiness) return <span className="admin__muted">Revisando qué docentes ya enviaron…</span>
+
+  const { pending, unlinked, unpriced } = readiness
+  const windowOpen = isFuture(p.change_closes_at)
+  return (
+    <>
+      <ul className="stage-checks">
+        <li className={windowOpen ? 'is-pending' : 'is-ok'}>
+          {windowOpen
+            ? `El plazo para cambiar de curso sigue abierto hasta el ${shortDate(p.change_closes_at)}`
+            : 'El plazo para cambiar de curso ya cerró'}
+        </li>
+        {pending.length === 0
+          ? <li className="is-ok">Todos los docentes enviaron su horario final</li>
+          : pending.map(t => (
+            <li key={t.teacher_id} className="is-pending">
+              Falta que {t.teacher_name} envíe su horario final ({t.sections} {groups(t.sections)}{t.has_draft ? ', tiene un borrador' : ', no ha empezado'})
+            </li>
+          ))}
+        {unlinked > 0 && <li className="is-pending">{unlinked} {groups(unlinked)} sin cuenta de docente: {unlinked === 1 ? 'saldrá' : 'saldrán'} sin horario</li>}
+        {unpriced.map(name => (
+          <li key={name} className="is-pending">Falta el precio de {prettyCourseName(name)}: complétalo en «Verano: demanda»</li>
+        ))}
+      </ul>
+      {windowOpen ? (
+        <>
+          <p className="admin__muted">Podrás publicar cuando cierre el plazo.</p>
+          <ConfirmButton variant="ghost" label="Cerrar el plazo ahora" yes="Sí, cerrar el plazo" disabled={busy}
+            ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió."
+            onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
+        </>
+      ) : (
+        <ConfirmButton label="Publicar el horario guía" disabled={busy}
+          yes={pending.length > 0 ? 'Publicar aunque falten docentes' : 'Sí, publicar'}
+          ask={`Es definitivo: después ya no habrá cambios. No podrás devolver un horario, cambiar el precio ni volver a una etapa anterior.${
+            pending.length > 0 ? ' Los cursos de los docentes que faltan se quedan sin horario final.' : ''}${
+            unpriced.length > 0 ? ' Los cursos sin precio se quedan así.' : ''} Se avisará a los alumnos.`}
+          onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null, pending.length > 0))}>
+          <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
+        </ConfirmButton>
+      )}
+    </>
+  )
+}
+
+/* Panel del verano activo: en qué etapa está, el siguiente paso y solo lo que sirve ahora */
+export default function SummerPeriod({ p, busy, run }) {
+  const [history, setHistory] = useState([])
+  const [versions, setVersions] = useState([])
+  const [finalReady, setFinalReady] = useState(false)
+  const [backTo, setBackTo] = useState('')
+
+  const index = stageIndex(p.state)
+  const stage = SUMMER_STAGES[index]
+  const next = SUMMER_STAGES[index + 1]
+  const published = isSummerFinal(p.state)
+
+  useEffect(() => {
+    let alive = true
+    getPeriodHistory(p.id).then(h => alive && setHistory(h), () => {})   // solo alimenta el resumen
+    if (published) listScheduleVersions(p.id).then(v => alive && setVersions(v), () => {})
+    return () => { alive = false }
+  }, [p, published])
+
+  // Última vez que entró a una etapa y cuándo salió de ella
+  const span = state => {
+    const i = history.findLastIndex(h => h.to_state === state)
+    return i < 0 ? null : { from: history[i].created_at, to: history[i + 1]?.created_at }
+  }
+  const field = DATE_OF[p.state]
+  const early = ['sondeo_abierto', 'confirmacion_final'].includes(p.state) && isFuture(p[field])
+  const isDecision = p.state === 'sondeo_2_cerrado'
+  const back = SUMMER_STAGES.slice(0, index).reverse()
+  const goingBack = back.find(s => s.state === backTo)
+  const reopens = ['sondeo_abierto', 'confirmacion_final'].includes(backTo)
+  const go = state => run(() => setPeriodState(p.id, state))
+
+  return (
+    <div className="stage">
+      <div className="stage__now">
+        <span className="admin__muted">Etapa {index + 1} de {SUMMER_STAGES.length}</span>
+        <h3>{stage.name}</h3>
+        <p>{stage.help}</p>
+        {published && versions.length > 0 && (
+          <p className="admin__muted">Se guardó una copia del horario al publicarlo, el {shortDate(versions[0].published_at)}.</p>
+        )}
+      </div>
+
+      {next && (
+        <section className="stage__next">
+          <h4>Siguiente paso</h4>
+          {/* La fecha del plazo va antes: la decisión final la necesita */}
+          {isDecision && <DateField p={p} field="change_closes_at" busy={busy} run={run} />}
+          {isDecision && <FinalDecision period={p} onReady={setFinalReady} />}
+          {p.state === 'cursos_confirmados'
+            ? <Publish p={p} busy={busy} run={run} />
+            : (
+              <ConfirmButton label={stage.next} disabled={busy || (isDecision && !finalReady)} onConfirm={() => go(next.state)}
+                variant={p.state === 'horario_publicado' ? 'ghost' : 'primary'}
+                ask={`${early ? `Está programado para cerrar el ${shortDate(p[field])}. Si sigues, termina antes. ` : ''}${stage.ask}`} />
+            )}
+        </section>
+      )}
+
+      {((field && !isDecision) || p.state === 'horario_publicado') && (
+        <section>
+          <h4>Datos de esta etapa</h4>
+          <div className="stage__fields">
+            {field && !isDecision && <DateField key={p[field]} p={p} field={field} busy={busy} run={run} />}
+            {['configuracion', 'sondeo_abierto'].includes(p.state) && <AdvanceField p={p} busy={busy} run={run} />}
+            {p.state === 'horario_publicado' && <EnrollmentField p={p} busy={busy} run={run} />}
+          </div>
+        </section>
+      )}
+
+      {index > 0 && (
+        <details>
+          <summary>Lo que ya pasó</summary>
+          <ul className="stage__past">
+            {SUMMER_STAGES.slice(0, index).map(s => {
+              const t = span(s.state)
+              return (
+                <li key={s.state}>
+                  <strong>{s.name}</strong>
+                  <span className="admin__muted">{t ? `${shortDate(t.from)}${t.to ? ` a ${shortDate(t.to)}` : ''}` : 'Se saltó esta etapa'}</span>
+                </li>
+              )
+            })}
+            {index > stageIndex('cursos_confirmados') && p.change_closes_at && (
+              <li><strong>Plazo para cambiar de curso</strong><span className="admin__muted">hasta el {shortDate(p.change_closes_at)}</span></li>
+            )}
+            {index > stageIndex('sondeo_abierto') && (
+              <li><strong>Adelantar cursos</strong><span className="admin__muted">{p.allow_advance ? 'Habilitado' : 'Deshabilitado'}</span></li>
+            )}
+          </ul>
+        </details>
+      )}
+
+      {index > 0 && !published && (
+        <details>
+          <summary>Más opciones</summary>
+          <div className="stage__more">
+            <div className="form-row">
+              <label className="form-label" htmlFor="stage-back">Volver a una etapa anterior</label>
+              <select id="stage-back" className="form-select" value={backTo} disabled={busy} onChange={e => setBackTo(e.target.value)}>
+                <option value="">Elige la etapa…</option>
+                {back.map(s => <option key={s.state} value={s.state}>{s.name}</option>)}
+              </select>
+              {goingBack && reopens && <DateField key={backTo} p={p} field={DATE_OF[backTo]} busy={busy} run={run} />}
+              {goingBack && (
+                <ConfirmButton key={`ask-${backTo}`} variant="ghost" label={`Volver a «${goingBack.name}»`} yes="Sí, volver" disabled={busy}
+                  ask={`Los avisos ya enviados no se retiran y los cursos que no se abrieron siguen sin abrirse.${reopens ? ' Se avisará a los alumnos que el sondeo está abierto otra vez.' : ''}`}
+                  onConfirm={() => go(backTo)} />
+              )}
+            </div>
+          </div>
+        </details>
+      )}
+    </div>
+  )
+}

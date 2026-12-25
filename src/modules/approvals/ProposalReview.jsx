@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   getProposalForReview,
-  returnProposal
+  returnProposal,
+  returnSharedSchedule
 } from '../../services/approvals.service'
 import ApprovalTimeline from './ApprovalTimeline'
 import ActionDialog from './ActionDialog'
@@ -55,6 +56,7 @@ export default function ProposalReview() {
       return {
         section_id: sec.id,
         section_code: sec.code,
+        group_label: ps.group_label,
         course_code: course.code,
         course_name: course.name,
         color: getCourseColor(course.id),
@@ -64,10 +66,11 @@ export default function ProposalReview() {
   }, [data])
 
   // Solo el admin entra aquí. Puede devolver un horario enviado al docente.
-  const canAct = data?.proposal?.status === 'approved'
+  const isShared = data?.proposal?.status === 'draft' && !!data.proposal.shared_at   // verano: ya lo ven los alumnos
+  const canAct = !data?.proposal?.is_final && (data?.proposal?.status === 'approved' || isShared)
 
   async function handleConfirm(comment) {
-    await returnProposal(id, comment)
+    await (isShared ? returnSharedSchedule : returnProposal)(id, comment)
     setMsg('Horario devuelto al docente')
     await load()
   }
@@ -94,7 +97,7 @@ export default function ProposalReview() {
           )}
         </div>
         <div className="review__meta">
-          <span>Estado: <strong>{STATUS_LABEL[proposal.status] ?? proposal.status}</strong></span>
+          <span>Estado: <strong>{isShared ? 'Publicado para los alumnos (sondeo 2)' : STATUS_LABEL[proposal.status] ?? proposal.status}</strong></span>
         </div>
       </div>
 
@@ -103,7 +106,7 @@ export default function ProposalReview() {
       <div className="review">
         <div>
           <div className="review__panel">
-            <h3 className="review__panel-title">Horario enviado</h3>
+            <h3 className="review__panel-title">{isShared ? 'Horario que ven los alumnos' : 'Horario enviado'}</h3>
             {weekSections.length === 0 || weekSections.every(s => s.slots.length === 0) ? (
               <p className="u-muted">El horario no tiene bloques.</p>
             ) : (
@@ -112,13 +115,13 @@ export default function ProposalReview() {
           </div>
 
           <div className="review__panel">
-            <h3 className="review__panel-title">Secciones incluidas</h3>
+            <h3 className="review__panel-title">{proposal.is_summer ? 'Cursos incluidos' : 'Secciones incluidas'}</h3>
             {weekSections.map(sec => (
               <div key={sec.section_id} className="review__section-row">
                 <span className="review__color-dot" style={{ backgroundColor: sec.color }} />
                 <div style={{ flex: 1 }}>
                   <CourseTitle name={sec.course_name} code={sec.course_code} section={sec.section_code}
-                    extra={`${sec.slots.length} bloque(s)`} />
+                    extra={[sec.group_label, `${sec.slots.length} bloque(s)`].filter(Boolean).join(' · ')} />
                 </div>
               </div>
             ))}
@@ -137,8 +140,9 @@ export default function ProposalReview() {
             {canAct ? (
               <div className="review__actions">
                 <div className="review__action-info">
-                  El docente ya envió este horario como final y se aplicó al horario vigente.
-                  Si hace falta corregirlo, devuélveselo.
+                  {isShared
+                    ? 'Los alumnos ya ven este horario. Si hace falta cambiarlo, devuélveselo al docente: ellos verán «Horario en revisión» hasta que lo publique otra vez.'
+                    : 'El docente ya envió este horario como final y se aplicó al horario vigente. Si hace falta corregirlo, devuélveselo.'}
                 </div>
                 <div className="review__action-buttons">
                   <Button variant="primary" onClick={() => setDialogMode('return')}>
@@ -149,7 +153,9 @@ export default function ProposalReview() {
             ) : (
               <div className="review__actions">
                 <div className="review__action-info is-warn">
-                  {proposal.status === 'draft'
+                  {proposal.is_final
+                    ? 'El horario guía ya se publicó y es definitivo: ya no se puede devolver. Si algo cambia, avisa por WhatsApp.'
+                    : proposal.status === 'draft'
                     ? 'El docente está corrigiendo este horario. Volverá a aparecer cuando lo envíe.'
                     : `Estado actual: ${STATUS_LABEL[proposal.status] ?? proposal.status}.`}
                 </div>

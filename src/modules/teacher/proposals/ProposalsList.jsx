@@ -42,7 +42,7 @@ export default function ProposalsList() {
         <div key={p.id} className="prop-card">
           <div className="prop-card__info">
             <div className="prop-card__title">
-              Propuesta v{p.version} · {p.proposal_sections.length} sección(es)
+              Propuesta v{p.version} · {p.proposal_sections.length} {period.type === 'verano' ? 'grupo(s)' : 'sección(es)'}
             </div>
             <div className="prop-card__meta">
               Creada {new Date(p.created_at).toLocaleDateString()}

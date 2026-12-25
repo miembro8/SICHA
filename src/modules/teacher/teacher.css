@@ -183,3 +183,25 @@
   .teacher__top { gap: var(--sp-3); }
   .teacher__top-count { font-size: 44px; }
 }
+
+/* Verano: revisión antes de agregar un bloque, y quitarlo desde «Vista semanal» */
+.slot-form__review { margin: 6px 0 0 18px; padding: 0; }
+.slot-form__choice { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+.week-pick .block, .week-pick .week-mobile__item { cursor: pointer; }
+.slot-pop {
+  position: fixed; z-index: 80; width: 280px; max-width: calc(100vw - 24px); box-sizing: border-box;
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg);
+  box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: var(--sp-4);
+  display: grid; gap: var(--sp-3); font-size: var(--fs-sm);
+}
+.slot-pop__name { font-size: 15px; font-weight: 700; line-height: 1.25; border-left: 4px solid; padding-left: var(--sp-2); }
+.slot-pop__meta { display: block; font-size: 12px; font-weight: 400; color: var(--c-text-muted); }
+.slot-pop__actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+@media (max-width: 640px) {
+  .slot-pop { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto; max-width: none; }
+  .slot-pop__actions > * { flex: 1; min-height: 44px; }
+}
+
+/* Verano: curso del docente que no se abre, en «Tus cursos» */
+.course-off { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: 8px 0; font-size: 13px; color: var(--c-text-muted); }
+.course-off__tag { flex: none; padding: 2px 8px; border: 1px solid var(--c-border); border-radius: 999px; font-size: 12px; font-weight: 600; }

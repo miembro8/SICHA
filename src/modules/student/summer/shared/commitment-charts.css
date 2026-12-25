@@ -1,0 +1,16 @@
+.commit-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.commit-chart { border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); padding: var(--sp-4) var(--sp-5); }
+.commit-chart h3 { margin: 0; font-size: var(--fs-md); }
+.commit-chart p { margin: 2px 0 12px; font-size: 12px; color: var(--c-text-muted); }
+.commit-chart__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: 6px 0; }
+.commit-chart__name { font-size: var(--fs-sm); font-weight: 600; }
+.commit-chart__value { font-size: var(--fs-lg); font-weight: 700; }
+.commit-chart__value.is-ok { color: var(--c-success); }
+.commit-chart__value small { font-size: 12px; font-weight: 500; color: var(--c-text-muted); }
+.commit-chart__track { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 4px; background: var(--c-muted-bg); }
+.commit-chart__bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c-text-muted); transition: width .4s; }
+.commit-chart__bar.is-interested.is-ok { background: var(--c-success); }
+.commit-chart__bar.is-sure { background: #229ED9; }
+.commit-chart__bar.is-optional { background: #9B72CB; }
+.commit-chart__min { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--c-text); }
+.commit-charts__note { margin: 8px 0 0; font-size: 12px; color: var(--c-text-muted); }

@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import { getFinalPreview } from '../../services/admin.service'
+
+const GROUPS = [
+  { outcome: 'falta_horario', title: 'Falta resolver' },
+  { outcome: 'se_abre',       title: 'Se abren' },
+  { outcome: 'no_se_abre',    title: 'No se abren' }
+]
+
+/* Antes de aplicar la decisión final: qué cursos se abren, cuáles no y por qué. */
+export default function FinalDecision({ period, onReady }) {
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    setRows(null); setError(null)
+    getFinalPreview(period.id).then(r => alive && setRows(r), e => alive && setError(e.message))
+    return () => { alive = false }
+  }, [period])
+
+  const of = outcome => (rows ?? []).filter(r => r.outcome === outcome)
+  const blocked = of('falta_horario').length > 0
+  const affected = of('no_se_abre').filter(r => r.interested > 0)
+  // Sin ningún curso abierto no hay a cuál pasar, así que el plazo no hace falta
+  const needsDate = of('se_abre').length > 0 && affected.length > 0
+    && !(period.change_closes_at && new Date(period.change_closes_at) > new Date())
+  const ready = rows != null && !blocked && !needsDate
+  useEffect(() => { onReady(ready) }, [ready, onReady])
+
+  if (error) return <div className="alert alert--error">{error}</div>
+  if (!rows) return <span className="admin__muted">Revisando qué cursos se abren…</span>
+
+  return (
+    <div className="final-decision">
+      <strong>Esto pasará si aplicas la decisión final ahora:</strong>
+      {rows.length === 0 && <p>No hay cursos con votos ni abiertos.</p>}
+      {rows.length > 0 && of('se_abre').length === 0 && !blocked && <div className="alert alert--warning">No se abriría ningún curso.</div>}
+      {GROUPS.map(g => of(g.outcome).length > 0 && (
+        <section key={g.outcome}>
+          <h4>{g.title} ({of(g.outcome).length})</h4>
+          <ul>
+            {of(g.outcome).map(r => (
+              <li key={r.course_id}>
+                <strong>{r.course_name}</strong> · {g.outcome === 'no_se_abre' ? `${r.interested} de ${r.min_interested} alumnos` : `${r.interested} alumnos (mínimo ${r.min_interested})`}
+                <div className="admin__muted">{r.reason}{r.teachers && g.outcome === 'se_abre' && `. Docente: ${r.teachers}`}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {blocked && <div className="alert alert--warning">Espera a que el docente comparta su horario, o descarta el curso en «Verano: demanda».</div>}
+      {needsDate && <div className="alert alert--warning">Antes guarda la fecha del «Plazo para cambiar de curso», para que los alumnos de los cursos que no se abren puedan pasar a otro.</div>}
+      {ready && <p className="admin__muted">Se avisará a los alumnos y a los docentes. No se deshace.</p>}
+    </div>
+  )
+}
