@@ -44,6 +44,9 @@ Después de las migraciones se ejecutan, en orden:
 | `01_catalogo.sql` | Escuelas, 153 cursos, planes EPIES y EPIEC (167 filas), 136 prerrequisitos, rangos de ciclo relativo, rangos de promedio y tipos de examen. |
 | `02_horarios_2026_1.sql` | Horario del ciclo 2026-1: 218 secciones y 495 bloques en 31 aulas. |
 
+El 16 de diciembre se añadió FEP91 al plan de Economía (9.º ciclo, prerrequisito FEP81): el
+catálogo tiene ahora 168 filas de plan y 137 prerrequisitos.
+
 Todo se copió de la base anterior y se verificó con una suma de control (md5) contra el
 original. Por el camino se limpiaron los datos: se quitaron los cursos de prueba
 (MAT101, FIS101…), el ciclo se toma del plan (no de `courses.cycle`) y "Sin Aula" queda
