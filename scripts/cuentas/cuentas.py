@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Crea las cuentas de SICHA y envía a cada persona su contraseña temporal.
 
+Se puede repetir con una lista nueva: quien ya recibió su contraseña no se toca.
 Sin --enviar solo simula: revisa la lista y muestra qué haría. Ver README.md.
 Solo usa la biblioteca estándar de Python 3.9 o superior.
 """
@@ -20,7 +21,6 @@ from email.message import EmailMessage
 from pathlib import Path
 
 DOMINIO = "@uni.pe"
-ESCUELAS = {"EPIES", "EPIEC"}
 CODIGO = re.compile(r"[0-9]{8}[A-Z]")
 CORREO = re.compile(r"[a-z0-9._%+-]+@uni\.pe")
 # Sin 0/o, 1/l/i: la contraseña se copia a mano desde el celular
@@ -36,40 +36,64 @@ def generar_clave():
             return f"{c[:5]}-{c[5:]}"
 
 
+def leer_filas(ruta):
+    """Filas de un .xlsx (primera hoja) o de un .csv, como diccionarios con los encabezados en minúscula."""
+    if Path(ruta).suffix.lower() == ".xlsx":
+        try:
+            from openpyxl import load_workbook
+        except ImportError:
+            sys.exit("Para leer Excel instala openpyxl: pip install openpyxl")
+        filas = list(load_workbook(ruta, read_only=True, data_only=True).active.iter_rows(values_only=True))
+    else:
+        with open(ruta, encoding="utf-8-sig", newline="") as f:
+            muestra = f.read(4096)
+            f.seek(0)
+            filas = list(csv.reader(f, delimiter=";" if muestra.count(";") > muestra.count(",") else ","))
+    encabezados = [str(c or "").strip().lower() for c in filas[0]] if filas else []
+    return encabezados, [dict(zip(encabezados, ("" if c is None else str(c) for c in f))) for f in filas[1:]]
+
+
 def leer_lista(ruta):
-    """Devuelve (personas válidas, problemas). Columnas: correo, nombre, codigo, escuela."""
+    """Devuelve (personas válidas, problemas). Reconoce las columnas de la lista de la facultad."""
+    encabezados, filas = leer_filas(ruta)
+
+    def columna(*nombres, obligatoria=True):
+        for n in nombres:
+            if n in encabezados:
+                return n
+        if obligatoria:
+            sys.exit(f"A la lista le falta la columna «{nombres[0]}»")
+        return None
+
+    c_correo = columna("correo_uni", "correo")
+    c_codigo = columna("codigo", "código")
+    c_nombre = columna("nombre del estudiante", "nombre")
+    c_apellidos = columna("apellidos del estudiante", "apellidos", obligatoria=False)
+
     personas, problemas, correos, codigos = [], [], set(), set()
-    with open(ruta, encoding="utf-8-sig", newline="") as f:
-        muestra = f.read(4096)
-        f.seek(0)
-        lector = csv.DictReader(f, delimiter=";" if muestra.count(";") > muestra.count(",") else ",")
-        faltan = {"correo", "nombre", "codigo", "escuela"} - set(lector.fieldnames or [])
-        if faltan:
-            sys.exit(f"A la lista le faltan columnas: {', '.join(sorted(faltan))}")
-        for n, fila in enumerate(lector, start=2):
-            correo = (fila["correo"] or "").strip().lower()
-            nombre = " ".join((fila["nombre"] or "").split())
-            codigo = (fila["codigo"] or "").strip().upper()
-            escuela = (fila["escuela"] or "").strip().upper()
-            motivo = None
-            if not CORREO.fullmatch(correo):
-                motivo = f"el correo no es {DOMINIO}"
-            elif not nombre:
-                motivo = "falta el nombre"
-            elif not CODIGO.fullmatch(codigo):
-                motivo = "el código no tiene 8 números y una letra"
-            elif escuela not in ESCUELAS:
-                motivo = f"la escuela debe ser {' o '.join(sorted(ESCUELAS))}"
-            elif correo in correos:
-                motivo = "correo repetido"
-            elif codigo in codigos:
-                motivo = "código repetido"
-            if motivo:
-                problemas.append((n, correo or "(sin correo)", motivo))
-                continue
-            correos.add(correo)
-            codigos.add(codigo)
-            personas.append({"correo": correo, "nombre": nombre, "codigo": codigo, "escuela": escuela})
+    for n, fila in enumerate(filas, start=2):
+        if not any(v.strip() for v in fila.values()):
+            continue
+        correo = fila[c_correo].strip().lower()
+        nombre = " ".join(f"{fila[c_nombre]} {fila[c_apellidos] if c_apellidos else ''}".split())
+        codigo = fila[c_codigo].strip().upper()
+        motivo = None
+        if not CORREO.fullmatch(correo):
+            motivo = f"el correo no es {DOMINIO}"
+        elif not nombre:
+            motivo = "falta el nombre"
+        elif not CODIGO.fullmatch(codigo):
+            motivo = "el código no tiene 8 números y una letra"
+        elif correo in correos:
+            motivo = "correo repetido"
+        elif codigo in codigos:
+            motivo = "código repetido"
+        if motivo:
+            problemas.append((n, correo or "(sin correo)", motivo))
+            continue
+        correos.add(correo)
+        codigos.add(codigo)
+        personas.append({"correo": correo, "nombre": nombre, "codigo": codigo})
     return personas, problemas
 
 
@@ -77,25 +101,36 @@ class Supabase:
     """Lo mínimo de la API de administración de cuentas."""
 
     def __init__(self, url, clave):
-        self.base, self.clave = url.rstrip("/") + "/auth/v1/admin/users", clave
+        self.url, self.clave = url.rstrip("/"), clave
 
-    def _pedir(self, metodo, ruta, cuerpo):
+    def _pedir(self, metodo, ruta, cuerpo=None):
         pedido = urllib.request.Request(
-            self.base + ruta, method=metodo, data=json.dumps(cuerpo).encode(),
+            self.url + ruta, method=metodo, data=None if cuerpo is None else json.dumps(cuerpo).encode(),
             headers={"apikey": self.clave, "Authorization": f"Bearer {self.clave}",
                      "Content-Type": "application/json"})
         with urllib.request.urlopen(pedido, timeout=30) as r:
             return json.load(r)
 
+    def escuelas(self):
+        """Escuela de cada código, según los créditos ya cargados en SICHA."""
+        todas, desde = {}, 0
+        while True:
+            filas = self._pedir("GET", "/rest/v1/student_records?select=student_code,schools(code)"
+                                       f"&order=student_code&limit=1000&offset={desde}")
+            todas.update((f["student_code"], f["schools"]["code"]) for f in filas)
+            if len(filas) < 1000:
+                return todas
+            desde += 1000
+
     def crear(self, p, clave):
         # email_confirm: no se envía ningún correo de verificación
-        return self._pedir("POST", "", {
+        return self._pedir("POST", "/auth/v1/admin/users", {
             "email": p["correo"], "password": clave, "email_confirm": True,
             "user_metadata": {"full_name": p["nombre"], "code": p["codigo"],
                               "school_code": p["escuela"], "clave_temporal": True}})["id"]
 
     def cambiar_clave(self, usuario_id, clave):
-        self._pedir("PUT", f"/{usuario_id}", {
+        self._pedir("PUT", f"/auth/v1/admin/users/{usuario_id}", {
             "password": clave, "user_metadata": {"clave_temporal": True}})
 
 
@@ -146,7 +181,8 @@ def procesar(personas, estado, supabase, smtp, remitente, pausa):
                 estado.guardar(p["correo"], id=usuario_id, enviado=None)
         except urllib.error.HTTPError as e:
             detalle = e.read().decode(errors="replace")[:200]
-            if e.code == 422:  # esta persona falla (p. ej. ya tenía cuenta); las demás siguen
+            # Esta persona falla (ya tenía cuenta, o su código está en otra cuenta); las demás siguen
+            if e.code == 422 or "Database error" in detalle:
                 print(f"  SE SALTÓ {p['correo']}: {detalle}")
                 continue
             sys.exit(f"Supabase rechazó el pedido ({e.code}): {detalle}")
@@ -172,9 +208,9 @@ def variable(nombre):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("lista", help="CSV con correo, nombre, codigo, escuela")
+    a.add_argument("lista", help="Excel o CSV de la facultad")
     a.add_argument("--enviar", action="store_true", help="crea las cuentas y envía los correos de verdad")
-    a.add_argument("--limite", type=int, default=450, help="correos por ejecución (Gmail permite 500 al día)")
+    a.add_argument("--limite", type=int, default=470, help="correos por ejecución (Gmail permite 500 al día)")
     a.add_argument("--reenviar", metavar="CORREO", help="contraseña nueva para una sola persona ya creada")
     a.add_argument("--pausa", type=float, default=2, help="segundos entre correos")
     a.add_argument("--estado", default=str(Path(__file__).with_name("estado.json")))
@@ -189,6 +225,19 @@ def main():
             sys.exit("Esa persona no está en la lista o todavía no tiene cuenta.")
     else:
         pendientes = [p for p in personas if not estado.enviado(p["correo"])]
+
+    supabase = None
+    if args.enviar or os.environ.get("SUPABASE_SECRET_KEY"):
+        supabase = Supabase(variable("SUPABASE_URL"), variable("SUPABASE_SECRET_KEY"))
+        escuelas = supabase.escuelas()
+        for p in pendientes:
+            p["escuela"] = escuelas.get(p["codigo"])
+        for p in pendientes:
+            if not p["escuela"]:
+                problemas.append(("-", p["correo"], f"{p['codigo']} no está en los créditos: falta su escuela"))
+        pendientes = [p for p in pendientes if p["escuela"]]
+    else:
+        print("Sin SUPABASE_SECRET_KEY: no se comprueba la escuela de cada alumno.")
     ahora = pendientes[:args.limite]
 
     print(f"Válidos: {len(personas)} · Con problemas: {len(problemas)} · "
@@ -200,8 +249,6 @@ def main():
         return
     if not ahora:
         return
-
-    supabase = Supabase(variable("SUPABASE_URL"), variable("SUPABASE_SECRET_KEY"))
     remitente = variable("GMAIL_USUARIO")
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=30) as smtp:
         smtp.login(remitente, variable("GMAIL_CLAVE_APLICACION"))
