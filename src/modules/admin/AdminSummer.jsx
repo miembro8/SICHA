@@ -39,7 +39,7 @@ function Row({ r, periodId, teachers, onDone }) {
   return (
     <tr>
       <td><strong>{prettyCourseName(r.name) || r.code}</strong><div className="admin__muted">{r.code}</div></td>
-      <td data-label="Interesados" style={{ textAlign: 'right', fontSize: 18, fontWeight: 700 }}>{r.interested_count}</td>
+      <td data-label="Interesados" style={{ textAlign: 'right', fontSize: 18, fontWeight: 700, color: r.is_low ? undefined : 'var(--c-success)' }}>{r.interested_count}</td>
       <td data-label="Mínimo">
         <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={min}
           onChange={e => setMin(Number(e.target.value))} disabled={busy} />
@@ -48,10 +48,7 @@ function Row({ r, periodId, teachers, onDone }) {
         <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={cap}
           onChange={e => setCap(Number(e.target.value))} disabled={busy} />
       </td>
-      <td>
-        {r.demand_status === 'insuficiente' ? 'Falta demanda' : 'Mínimo alcanzado'}
-        <div className="admin__muted">{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</div>
-      </td>
+      <td data-label="Situación">{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</td>
       <td className="admin__decision">
         <Button size="sm" variant="ghost" disabled={busy}
           onClick={() => save({ min_interested: min, section_capacity: cap })}>Guardar</Button>{' '}
@@ -114,7 +111,7 @@ export default function AdminSummer() {
   const discarded = rows.filter(r => r.course_status === 'descartado').length
   const pending   = rows.filter(r => r.course_status !== 'confirmado' && r.course_status !== 'descartado')
   const reached   = pending.filter(r => !r.is_low).length
-  const atRisk    = pending.length - reached
+  const below     = pending.length - reached
   const totalStudents = timeline.length ? timeline[timeline.length - 1].value : null
 
   return (
@@ -127,7 +124,7 @@ export default function AdminSummer() {
               data={[
                 { label: 'Se abren',                  value: opened,    color: '#229ED9' },
                 { label: 'Alcanzan el mínimo',        value: reached,   color: '#9B72CB' },
-                { label: 'En riesgo (bajo el mínimo)', value: atRisk,   color: '#D96570' },
+                { label: 'Bajo el mínimo',            value: below,     color: '#F2B84B' },
                 { label: 'Descartados',               value: discarded, color: '#A3A3A3' }
               ]}
             />

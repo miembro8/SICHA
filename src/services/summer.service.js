@@ -226,7 +226,7 @@ export async function downloadSummerReport(period) {
     const ss = sectionsOf(r.course_id)
     return [r.course_code, r.course_name, r.credits, r.interested, b.EPIES, b.EPIEC, b.p1,
             r.min_interested, r.section_capacity,
-            r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Falta demanda',
+            r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Bajo el mínimo',
             DEC[r.course_status] ?? 'Sin decidir',
             ss.map(s => s.code).join(' '),
             [...new Set(ss.map(s => s.teacher_name).filter(Boolean))].join(', ')]

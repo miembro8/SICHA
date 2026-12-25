@@ -17,15 +17,13 @@ const safe = p => p.then(v => v, () => null)
 async function loadStats(role, profile) {
   if (role === 'student') {
     const [summer, regular] = await Promise.all([safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod())])
-    const [survey, requests, demand] = await Promise.all([
+    const [survey, requests] = await Promise.all([
       summer ? safe(getSurvey(profile.id, summer.id)) : null,
-      regular ? safe(getMyChangeRequests(regular.id)) : null,
-      summer ? safe(getDemand(summer.id)) : null
+      regular ? safe(getMyChangeRequests(regular.id)) : null
     ])
     const mine = survey?.survey_courses ?? []
-    const myDemand = mine.map(c => demand?.find(d => d.course_id === c.course_id)).filter(Boolean)
     return [
-      { label: 'Cursos en tu sondeo de verano', value: summer ? `${mine.length}/2` : '—', hint: summer ? (myDemand.some(d => d.is_low) ? 'Alguno aún no llega al mínimo' : mine.length ? 'Tus cursos van bien' : 'Aún no eliges') : 'No hay sondeo activo' },
+      { label: 'Cursos en tu sondeo de verano', value: summer ? `${mine.length}/2` : '—', hint: summer ? (mine.length ? '' : 'Aún no eliges') : 'No hay sondeo activo' },
       { label: 'Solicitudes de cambio pendientes', value: requests ? requests.filter(r => r.status === 'pendiente' || r.status === 'en_revision').length : '—', hint: requests ? `${requests.length} en total` : '' }
     ]
   }

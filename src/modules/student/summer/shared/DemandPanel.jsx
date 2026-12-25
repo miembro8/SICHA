@@ -59,7 +59,6 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
 
   const scaleMax = Math.max(...rows.map(r => Math.max(r.interested_count, r.threshold ?? 0)), 1) * 1.1
   const okCount = rows.filter(r => !r.is_low).length
-  const lowCount = rows.length - okCount
 
   return (
     <div className="demand-panel">
@@ -76,11 +75,7 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
           </div>
           <div className="demand-kpi is-ok">
             <span className="demand-kpi__value">{okCount}</span>
-            <span className="demand-kpi__label">cursos alcanzan el mínimo</span>
-          </div>
-          <div className="demand-kpi is-low">
-            <span className="demand-kpi__value">{lowCount}</span>
-            <span className="demand-kpi__label">cursos en riesgo</span>
+            <span className="demand-kpi__label">{okCount === 1 ? 'curso alcanza el mínimo' : 'cursos alcanzan el mínimo'}</span>
           </div>
         </div>
       )}
@@ -106,10 +101,9 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
                   <div className={`demand-panel__fill ${isLow ? 'is-low' : 'is-ok'}`} style={{ width: `${width}%` }} />
                   {r.threshold ? <div className="demand-panel__min" style={{ left: `${minAt}%` }} title={`Mínimo: ${r.threshold}`} /> : null}
                 </div>
-                <div className="demand-panel__count">
+                <div className={`demand-panel__count ${isLow ? '' : 'is-ok'}`}>
                   {r.interested_count}<small>/{r.threshold}</small>
                   {isFull && <span className="demand-panel__badge is-full">Agotado</span>}
-                  {!isFull && isLow && <span className="demand-panel__badge is-low">Riesgo</span>}
                 </div>
               </div>
             )
@@ -118,9 +112,7 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
       )}
 
       <div className="demand-panel__legend">
-        <span><span className="demand-panel__legend-dot is-ok" /> Mínimo alcanzado: se puede abrir</span>
-        <span><span className="demand-panel__legend-dot is-low" /> Por debajo del mínimo: podría no abrirse</span>
-        <span><span className="demand-panel__legend-line" /> Línea del mínimo del curso</span>
+        <span><span className="demand-panel__legend-line" /> Mínimo de alumnos del curso</span>
       </div>
     </div>
   )

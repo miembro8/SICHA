@@ -205,7 +205,6 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               )}
               {options.map(o => {
                 const on = picked.includes(o.course_id)
-                const missing = o.min_interested - o.interested
                 const disabled = !isOpen || saving || o.locked || (!on && picked.length >= limit)
                 return (
                   <label key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
@@ -222,10 +221,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                             ))}
                         </div>
                       ))}
-                      <div className={`round2-pick__count ${missing > 0 ? 'is-short' : 'is-ok'}`}>
-                        {o.interested} {o.interested === 1 ? 'alumno' : 'alumnos'} · {missing > 0
-                          ? `${missing === 1 ? 'falta 1' : `faltan ${missing}`} para el mínimo de ${o.min_interested}`
-                          : `ya alcanza el mínimo de ${o.min_interested}`}
+                      <div className={`round2-pick__count ${o.interested >= o.min_interested ? 'is-ok' : ''}`}>
+                        {o.interested} {o.interested === 1 ? 'alumno' : 'alumnos'} <small>· mínimo {o.min_interested}</small>
                       </div>
                       {o.locked && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
                     </div>

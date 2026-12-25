@@ -230,7 +230,7 @@
   letter-spacing: .5px;
   font-weight: 600;
 }
-.demand-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-5); }
+.demand-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-5); }
 .demand-kpi {
   display: flex; flex-direction: column; gap: 2px;
   padding: var(--sp-4) var(--sp-5);
@@ -240,7 +240,6 @@
 .demand-kpi__value { align-self: flex-start; font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
 .demand-kpi__label { font-size: var(--fs-sm); color: var(--c-text-muted); }
 .demand-kpi.is-ok .demand-kpi__value { background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.demand-kpi.is-low .demand-kpi__value { color: var(--c-text-muted); }
 .demand-panel__list {
   max-height: 640px; overflow-y: auto;
 }
@@ -279,6 +278,7 @@
   font-weight: 700;
   font-size: var(--fs-xl);
 }
+.demand-panel__count.is-ok { color: var(--c-success); }
 .demand-panel__count small { font-size: var(--fs-sm); font-weight: 500; color: var(--c-text-muted); }
 .demand-panel__badge {
   display: block;
@@ -289,7 +289,6 @@
   font-weight: 600;
   text-transform: uppercase;
 }
-.demand-panel__badge.is-low  { background: var(--c-primary-soft); color: var(--c-primary); }
 .demand-panel__badge.is-full { background: var(--c-danger-soft); color: var(--c-danger); }
 .demand-panel__legend {
   display: flex; flex-wrap: wrap; gap: var(--sp-5);
@@ -299,13 +298,6 @@
   border-top: 1px solid var(--c-border);
 }
 .demand-panel__legend-line { display: inline-block; width: 2px; height: 12px; background: var(--c-text); opacity: .55; margin-right: 6px; vertical-align: -1px; }
-.demand-panel__legend-dot {
-  display: inline-block;
-  width: 10px; height: 10px; border-radius: 50%;
-  margin-right: 6px;
-}
-.demand-panel__legend-dot.is-low { background: var(--c-text-muted); opacity: .55; }
-.demand-panel__legend-dot.is-ok  { background: var(--c-ai-grad); }
 
 
 /* Conflicto: un curso y su prerrequisito seleccionados al mismo tiempo */
@@ -419,7 +411,7 @@
 .summer__grid > aside .demand-panel__row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
 .summer__grid > aside .demand-panel__track { grid-column: 1 / -1; grid-row: 2; }
 .summer__grid > aside .demand-panel__count { padding-left: 0; font-size: var(--fs-lg); }
-.summer__grid > aside .demand-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.summer__grid > aside .demand-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .summer__grid > aside .demand-kpis * { overflow-wrap: anywhere; }
 
 /* ---------- Sondeo 2 ---------- */
@@ -434,6 +426,6 @@
 .round2-pick input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .round2-pick__body { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .round2-pick__section { font-size: 14px; }
-.round2-pick__count { font-size: 13px; font-weight: 600; }
+.round2-pick__count { font-size: 15px; font-weight: 700; }
+.round2-pick__count small { font-size: 13px; font-weight: 500; color: var(--c-text-muted); }
 .round2-pick__count.is-ok { color: var(--c-success); }
-.round2-pick__count.is-short { color: var(--c-warning); }
