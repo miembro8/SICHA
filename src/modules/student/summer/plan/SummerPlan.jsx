@@ -84,7 +84,7 @@ export default function SummerPlan({ period, mode }) {
           <strong>{notOpen.length === 1 ? 'Este curso que elegiste no se abre este verano:' : 'Estos cursos que elegiste no se abren este verano:'}</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
             {notOpen.map(c => (
-              <li key={c.course_id}>{prettyCourseName(c.course_name) || c.course_code} <span className="u-muted">({c.course_code})</span>: {c.interested} de {c.min_interested} alumnos necesarios</li>
+              <li key={c.course_id}>{prettyCourseName(c.course_name) || c.course_code} <span className="u-muted">({c.course_code})</span>{c.interested < c.min_interested && `: ${c.interested} de ${c.min_interested} alumnos necesarios`}</li>
             ))}
           </ul>
         </div>

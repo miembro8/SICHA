@@ -13,6 +13,7 @@ import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import './admin.css'
 import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
+import { chartsCourse } from '../../shared/summerGroups'
 import SummerPrices from './SummerPrices'
 import { prettyCourseName } from '../../shared/courseName'
 
@@ -201,10 +202,20 @@ export default function AdminSummer() {
   const pending   = rows.filter(r => r.course_status !== 'confirmado' && r.course_status !== 'descartado')
   const reached   = pending.filter(r => !r.is_low).length
   const below     = pending.length - reached
+  // Sondeo 2: los alumnos también votan por cursos que nadie abrió; si llegan al mínimo, el admin debe enterarse
+  const inRound2 = ['confirmacion_final', 'sondeo_2_cerrado'].includes(period.current_state)
+  const waitingToOpen = inRound2 ? pending.filter(r => !r.is_low) : []
   const totalStudents = timeline.length ? timeline[timeline.length - 1].value : null
 
   return (
     <div className="admin">
+      {waitingToOpen.length > 0 && (
+        <div className="alert alert--warning">
+          <strong>{waitingToOpen.length === 1 ? 'Un curso sin abrir ya llegó al mínimo:' : 'Hay cursos sin abrir que ya llegaron al mínimo:'}</strong>
+          {' '}{waitingToOpen.map(r => `${prettyCourseName(r.name) || r.code} (${r.interested_count} alumnos)`).join(', ')}.
+          {' '}Ábrelo abajo y asigna docente, o descártalo. Si no lo abres antes del recuento, no se abre y sus alumnos tendrán que cambiar.
+        </div>
+      )}
       {rows.length > 0 && (
         <div className="admin__charts">
           <Card title="Estado de los cursos">
@@ -227,10 +238,7 @@ export default function AdminSummer() {
         </div>
       )}
 
-      {/* Sondeo 1: todos los cursos con votos. Desde el sondeo 2: solo los que se abren. */}
-      <CommitmentCharts rows={rows.filter(r => (
-        ['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados'].includes(period.current_state)
-          ? r.course_status === 'confirmado' : r.interested > 0))} />
+      <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
 
       <Card title={`Demanda del sondeo · ${period.name}`}
         actions={rows.length > 0 && (

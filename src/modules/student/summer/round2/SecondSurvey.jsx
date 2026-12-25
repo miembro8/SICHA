@@ -35,6 +35,46 @@ const labelsOf = c => groupLabels(c.sections.map(s => s.teacher_name))
 
 const NOT_YET = 'todavía no disponible'
 
+// La lista viene ordenada: primero los abiertos, luego los que nadie ha abierto y al final los descartados
+const GROUPS = [
+  { status: 'confirmado', title: 'Cursos abiertos' },
+  { status: 'en_sondeo',  title: 'Todavía no se abren', hint: 'También puedes elegirlos: tu voto cuenta. Si un curso llega al mínimo, el administrador decide si lo abre.' },
+  { status: 'descartado', title: 'No se abren este verano' }
+]
+
+/* Precio y alumnos primero, luego el docente. Los días y horas van plegados;
+   «Horario en revisión» y «todavía no disponible» se ven siempre. */
+function PickInfo({ option: o, live, expanded }) {
+  const isOpen = o.course_status === 'confirmado'
+  const labels = labelsOf(o)
+  return (
+    <>
+      <div className="round2-pick__top">
+        {isOpen && (live.price_per_student != null
+          ? <span className="round2-pick__price"><strong>{soles(live.price_per_student)}</strong> <small>precio estimado</small></span>
+          : <span className="u-muted">Precio: {NOT_YET}</span>)}
+        <span className={`round2-pick__count ${live.interested >= live.min_interested ? 'is-ok' : ''}`}>
+          {live.interested} {live.interested === 1 ? 'alumno' : 'alumnos'} <small>· mínimo {live.min_interested}</small>
+        </span>
+      </div>
+      {o.course_status === 'en_sondeo' && <div className="round2-pick__section u-muted">Docente, horario y precio: {NOT_YET}</div>}
+      {o.sections.map((sec, g) => (
+        <div key={sec.section_code} className="round2-pick__section">
+          <div>{sec.teacher_name ? <strong>{sec.teacher_name}</strong> : <span className="u-muted">Docente: {NOT_YET}</span>}{labels[g] && labels[g] !== sec.teacher_name && ` · ${labels[g]}`}</div>
+          {sec.slots.length === 0
+            ? (sec.schedule_status === 'en_revision'
+              ? <div className="round2-pick__review">Horario en revisión</div>
+              : <div className="u-muted">Horario: {NOT_YET}</div>)
+            : expanded && sec.slots.map((s, i) => (
+              <div key={i}>{dayName(s.day_of_week)} {s.start_time}–{s.end_time}{s.classroom_name ? ` · ${s.classroom_name}` : ''}</div>
+            ))}
+        </div>
+      ))}
+      {o.locked && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
+    </>
+  )
+}
+
 /* Sondeo 2: el alumno decide de nuevo y marca cada curso como «sí o sí» u
    «opcional». Docente, horario y precio aparecen a medida que salen (mode = 'round2').
    Con mode = 'change' es el plazo para reemplazar un curso que no llegó al mínimo. */
@@ -45,6 +85,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const [answers, setAnswers]   = useState({})        // compromiso y prerrequisitos por curso
   const [notOpen, setNotOpen]   = useState([])        // elegidos antes que no se abren
   const [slots, setSlots]       = useState(0)
+  const [expanded, setExpanded] = useState([])        // cursos con los días y horas a la vista
   const [record, setRecord]     = useState(null)      // créditos oficiales
   const [survey, setSurvey]     = useState(null)      // mi registro del sondeo
   const [credits, setCredits]   = useState('')
@@ -69,12 +110,13 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       isChange ? getChangeSlots(period.id) : Promise.resolve(0)
     ])
     setOptions(opts)
-    setPicked(opts.filter(o => o.selected).map(o => o.course_id))
+    // Un curso descartado ya no se puede elegir: sale en el aviso de arriba
+    setPicked(opts.filter(o => o.selected && o.course_status !== 'descartado').map(o => o.course_id))
     setAnswers(Object.fromEntries(opts.map(o => [o.course_id, {
       prerequisites: o.prerequisites,
       commitment: sv?.summer_selections?.find(s => s.course_id === o.course_id)?.commitment ?? null
     }])))
-    setNotOpen(plan.filter(c => !c.withdrawn && c.course_status !== 'confirmado'))
+    setNotOpen(plan.filter(c => !c.withdrawn && c.course_status === 'descartado'))
     setRecord(rec); setSurvey(sv); setSlots(n)
     setCredits(sv ? String(sv.declared_recent_credits) : '')
   }
@@ -179,17 +221,51 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     </div>
   )
 
+  const renderOption = o => {
+    const on = picked.includes(o.course_id)
+    const isShown = expanded.includes(o.course_id)
+    const hasSlots = o.sections.some(s => s.slots.length > 0)
+    const disabled = !isOpen || saving || o.locked || o.course_status === 'descartado' || (!on && picked.length >= limit)
+    return (
+      <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
+        <label className="round2-pick__main">
+          <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
+          <div className="round2-pick__body">
+            <CourseTitle name={o.course_name} code={o.course_code} extra={o.cycle != null && `Ciclo ${o.cycle}`} />
+            <PickInfo option={o} live={liveOf(o)} expanded={isShown} />
+          </div>
+        </label>
+        {hasSlots && (
+          <button type="button" className="round2-pick__toggle" aria-expanded={isShown}
+            onClick={() => setExpanded(x => (isShown ? x.filter(id => id !== o.course_id) : [...x, o.course_id]))}>
+            {isShown ? 'Ocultar días y horas' : 'Ver días y horas'}
+          </button>
+        )}
+        {on && (
+          <CommitmentPicker id={o.course_id} courseName={nameOf(o)} value={answers[o.course_id].commitment}
+            disabled={!isOpen || saving} onChange={v => setAnswer(o.course_id, () => ({ commitment: v }))} />
+        )}
+        {on && !o.selected && answers[o.course_id].prerequisites.length > 0 && (
+          <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCourseIds={picked}
+            onChange={(pid, ok) => setAnswer(o.course_id, a => ({
+              prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
+            }))} />
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="plan">
       {isChange ? (
         <div className="alert alert--info">
-          <strong>Plazo para cambiar de curso.</strong> Un curso que elegiste no llegó al mínimo de alumnos.
+          <strong>Plazo para cambiar de curso.</strong> Un curso que elegiste no se abre este verano.
           Puedes pasar a otro que sí se abre{closesAt && <> hasta el <strong>{fmt(closesAt)}</strong></>}. Tus demás cursos se mantienen.
         </div>
       ) : (
         <div className="alert alert--info">
-          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX}, y marca si cada uno lo llevas sí o sí o si es opcional.
-          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, el curso que no llegue al mínimo no se abre.
+          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX}: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
+          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
         </div>
       )}
@@ -198,7 +274,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         <div className="alert alert--warning">
           <strong>{notOpen.length === 1 ? 'Este curso que elegiste no se abre este verano:' : 'Estos cursos que elegiste no se abren este verano:'}</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
-            {notOpen.map(c => <li key={c.course_id}>{nameOf(c)} ({c.interested} de {c.min_interested} alumnos necesarios)</li>)}
+            {notOpen.map(c => <li key={c.course_id}>{nameOf(c)}{c.interested < c.min_interested && ` (${c.interested} de ${c.min_interested} alumnos necesarios)`}</li>)}
           </ul>
         </div>
       )}
@@ -239,62 +315,27 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               </div>
               {!isChange && isOpen && survey && !survey.final_confirmed_at && options.length > 0 && (
                 <p className="u-muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
-                  {options.some(o => o.selected)
+                  {picked.length > 0
                     ? 'Ya está marcado lo que elegiste en el sondeo 1. Si quitas un curso y guardas, dejas de contar en ese curso.'
                     : notOpen.length > 0 && 'No tienes ninguno marcado porque lo que elegiste en el sondeo 1 no se abre.'}
                 </p>
               )}
               {options.length === 0 && (
-                <EmptyState icon="☀️" title="No hay cursos abiertos para tu ciclo"
-                  description="Ninguno de los cursos que podrían abrirse corresponde a tu ciclo o plan de estudios." />
+                <EmptyState icon="☀️" title="No hay cursos para tu ciclo"
+                  description="Ningún curso de verano corresponde a tu ciclo o plan de estudios." />
               )}
-              {options.map(o => {
-                const on = picked.includes(o.course_id)
-                const live = liveOf(o)
-                const disabled = !isOpen || saving || o.locked || (!on && picked.length >= limit)
+              {GROUPS.map(group => {
+                const list = options.filter(o => o.course_status === group.status)
+                if (list.length === 0) return null
                 return (
-                  <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
-                  <label className="round2-pick__main">
-                    <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
-                    <div className="round2-pick__body">
-                      <CourseTitle name={o.course_name} code={o.course_code} />
-                      {o.sections.map((sec, g) => (
-                        <div key={sec.section_code} className="round2-pick__section">
-                          <div>{sec.teacher_name ? <strong>{sec.teacher_name}</strong> : <span className="u-muted">Docente: {NOT_YET}</span>}{labelsOf(o)[g] && labelsOf(o)[g] !== sec.teacher_name && ` · ${labelsOf(o)[g]}`}</div>
-                          {sec.slots.length === 0
-                            ? (sec.schedule_status === 'en_revision'
-                              ? <div className="round2-pick__review">Horario en revisión</div>
-                              : <div className="u-muted">Horario: {NOT_YET}</div>)
-                            : sec.slots.map((s, i) => (
-                              <div key={i}>{dayName(s.day_of_week)} {s.start_time}–{s.end_time}{s.classroom_name ? ` · ${s.classroom_name}` : ''}</div>
-                            ))}
-                        </div>
-                      ))}
-                      <div className="round2-pick__section">
-                        {live.price_per_student != null
-                          ? <>Precio estimado: <strong>{soles(live.price_per_student)}</strong></>
-                          : <span className="u-muted">Precio: {NOT_YET}</span>}
-                      </div>
-                      <div className={`round2-pick__count ${live.interested >= live.min_interested ? 'is-ok' : ''}`}>
-                        {live.interested} {live.interested === 1 ? 'alumno' : 'alumnos'} <small>· mínimo {live.min_interested}</small>
-                      </div>
-                      {o.locked && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
-                    </div>
-                  </label>
-                  {on && (
-                    <CommitmentPicker id={o.course_id} courseName={nameOf(o)} value={answers[o.course_id].commitment}
-                      disabled={!isOpen || saving} onChange={v => setAnswer(o.course_id, () => ({ commitment: v }))} />
-                  )}
-                  {on && !o.selected && answers[o.course_id].prerequisites.length > 0 && (
-                    <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCourseIds={picked}
-                      onChange={(pid, ok) => setAnswer(o.course_id, a => ({
-                        prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
-                      }))} />
-                  )}
-                  </div>
+                  <section key={group.status} className="round2-group">
+                    {!isChange && <h3>{group.title}</h3>}
+                    {!isChange && group.hint && <p className="u-muted">{group.hint}</p>}
+                    {list.map(renderOption)}
+                  </section>
                 )
               })}
-              {options.some(o => liveOf(o).price_per_student != null) && (
+              {options.some(o => o.course_status === 'confirmado' && liveOf(o).price_per_student != null) && (
                 <p className="u-muted" style={{ fontSize: 12, margin: 0 }}>
                   El precio se calcula con los alumnos que hay ahora: baja si se suman más y sube si alguno se va.
                 </p>
@@ -308,14 +349,17 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                 {clash && <div className="alert alert--warning">Estos dos cursos se cruzan: tendrás clases a la misma hora.</div>}
                 {chosen.length === 0
                   ? <p className="u-muted" style={{ margin: 0 }}>Cuando elijas un curso, su horario aparece aquí.</p>
-                  : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
+                  : gridSections.every(s => s.slots.length === 0)
+                    ? <p className="u-muted" style={{ margin: 0 }}>Lo que elegiste todavía no tiene horario. Aparecerá aquí cuando el docente lo comparta.</p>
+                    : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
               </Card>
             )}
           </div>
         </div>
       )}
       {!needsCredits && options.length > 0 && (
-        <CommitmentCharts rows={demand.filter(d => options.some(o => o.course_id === d.course_id))} />
+        <CommitmentCharts rows={demand.filter(d => options.some(o => o.course_id === d.course_id
+          && (o.course_status === 'confirmado' || (o.course_status === 'en_sondeo' && d.interested > 0))))} />
       )}
     </div>
   )

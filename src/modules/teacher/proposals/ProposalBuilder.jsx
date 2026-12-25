@@ -521,7 +521,7 @@ export default function ProposalBuilder() {
           ) : (
             <>
               {isSummer && canEdit && (
-                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>Toca un bloque para quitarlo.</p>
+                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>Toca un bloque para ver su detalle o quitarlo.</p>
               )}
               <div className={isSummer && canEdit ? 'week-pick' : undefined}>
                 <WeekGrid
@@ -546,7 +546,8 @@ export default function ProposalBuilder() {
             </>
           )}
 
-          {slots.length > 0 && (
+          {/* Verano: cada bloque se ve y se quita en «Vista semanal» */}
+          {!isSummer && slots.length > 0 && (
             <>
               <h3 className="builder__panel-title" style={{ marginTop: 20 }}>
                 Bloques ({slots.length})

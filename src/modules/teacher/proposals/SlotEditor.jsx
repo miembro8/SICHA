@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Button from '../../../components/Button'
 import { prettyCourseName } from '../../../shared/courseName'
+import { DAYS as WEEK_DAYS, HOUR_START, HOUR_END } from '../../../shared/schedule/constants'
 
 const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']
 const CATEGORIES = [
@@ -39,6 +40,10 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, disab
       classroom_id: classroomId || null
     }
     if (!onCheck) return onAdd(slot)
+    // En verano el bloque solo se ve en «Vista semanal»: no puede quedar fuera de sus horas
+    if (Number(start.slice(0, 2)) < HOUR_START || end > `${HOUR_END}:00`) {
+      return setError(`La clase debe estar entre las ${String(HOUR_START).padStart(2, '0')}:00 y las ${HOUR_END}:00`)
+    }
 
     setChecking(true)
     try {
@@ -67,7 +72,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, disab
       <div>
         <label>Día</label>
         <select value={day} onChange={e => setDay(e.target.value)} disabled={locked}>
-          {DAYS.map(d => <option key={d}>{d}</option>)}
+          {(onCheck ? WEEK_DAYS : DAYS).map(d => <option key={d}>{d}</option>)}
         </select>
       </div>
 

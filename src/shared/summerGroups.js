@@ -5,3 +5,13 @@ export function groupLabels(teacherNames) {
   const distinct = teacherNames.every(Boolean) && new Set(teacherNames).size === teacherNames.length
   return teacherNames.map((name, i) => (distinct ? name : `Grupo ${i + 1}`))
 }
+
+/* Cursos que salen en las gráficas. Sondeo 1: los que tienen votos. Sondeo 2: los abiertos y los que
+   nadie ha abierto pero tienen votos. Después del recuento: solo los que se abren. */
+export const chartsCourse = (r, state) => {
+  if (state === 'cursos_confirmados') return r.course_status === 'confirmado'
+  if (['confirmacion_final', 'sondeo_2_cerrado'].includes(state)) {
+    return r.course_status === 'confirmado' || (r.course_status !== 'descartado' && r.interested > 0)
+  }
+  return r.interested > 0
+}

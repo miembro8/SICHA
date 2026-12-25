@@ -35,9 +35,9 @@ const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
 
 const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
-  confirmacion_final: 'Los alumnos deciden de nuevo entre los cursos abiertos; también quien no votó en el sondeo 1. El docente, el horario y el precio aparecen a medida que salen. Antes de cerrarlo deben estar publicados los horarios de los cursos que se abren.',
+  confirmacion_final: 'Los alumnos deciden de nuevo con la misma lista del sondeo 1; también quien no votó antes. Si un curso sin abrir llega al mínimo, te avisamos para que decidas. El docente, el horario y el precio aparecen a medida que salen. Antes de cerrarlo deben estar publicados los horarios de los cursos que se abren.',
   sondeo_2_cerrado: 'Los alumnos ya no pueden cambiar su decisión. Los docentes que faltan todavía pueden compartir su horario. El recuento lo haces tú en la etapa siguiente.',
-  cursos_confirmados: 'Al pasar aquí desde el sondeo 2, SICHA recuenta (cuentan los «sí o sí» y los opcionales): el curso bajo el mínimo no se abre y sus alumnos pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
+  cursos_confirmados: 'Al pasar aquí desde el sondeo 2, SICHA recuenta (cuentan los «sí o sí» y los opcionales): el curso bajo el mínimo, o que no abriste, no se abre y sus alumnos pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
 }
 
 const CLOSE_HELP = 'Al llegar la fecha, el sondeo se cierra solo (puede tardar un minuto). Sin fecha, se cierra cuando cambias la etapa.'

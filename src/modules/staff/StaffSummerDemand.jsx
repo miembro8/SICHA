@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getActiveSummerPeriod } from '../../services/summer.service'
 import DemandPanel from '../student/summer/shared/DemandPanel'
+import { chartsCourse } from '../../shared/summerGroups'
 import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
 import { useSummerDemand } from '../student/summer/shared/useSummerDemand'
 import Card from '../../components/Card'
@@ -30,7 +31,7 @@ export default function StaffSummerDemand() {
         {period.name}. Mínimo por defecto: {period.default_min_interested} alumnos · tope por grupo: {period.default_section_capacity}.
       </p>
       {['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados'].includes(period.current_state)
-        ? <CommitmentCharts rows={rows.filter(r => r.course_status === 'confirmado')} />
+        ? <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
         : <DemandPanel periodId={period.id} title="Demanda en vivo" />}
     </Card>
   )

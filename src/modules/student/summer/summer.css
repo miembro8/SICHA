@@ -349,7 +349,16 @@
 .round2-pick.is-off .round2-pick__main { cursor: not-allowed; }
 .round2-pick__main input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .round2-pick__body { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.round2-pick__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 14px; }
+.round2-pick__price strong { font-size: 16px; }
+.round2-pick__price small { font-size: 13px; color: var(--c-text-muted); }
 .round2-pick__section { font-size: 14px; }
+.round2-pick__toggle {
+  margin: 4px 0 0 36px; padding: 6px 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--c-text); text-decoration: underline; text-underline-offset: 3px;
+}
+.round2-group h3 { margin: var(--sp-4) 0 var(--sp-2); font-size: 15px; }
+.round2-group > p { margin: 0 0 var(--sp-3); font-size: 13px; }
 .round2-pick__count { font-size: 15px; font-weight: 700; }
 .round2-pick__count small { font-size: 13px; font-weight: 500; color: var(--c-text-muted); }
 .round2-pick__count.is-ok { color: var(--c-success); }
