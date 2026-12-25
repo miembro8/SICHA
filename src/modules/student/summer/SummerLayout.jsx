@@ -19,6 +19,7 @@ const STATE_COMPONENT = {
   sondeo_cerrado:          Survey,             // en modo lectura
   cursos_en_evaluacion:    WaitingEvaluation,
   confirmacion_final:      SecondSurvey,
+  sondeo_2_cerrado:        SecondSurvey,       // en modo lectura
   cursos_confirmados:      FinalCount,
   horarios_en_elaboracion: BuildingSchedules,
   // En verano no se eligen secciones: la matrícula oficial de la UNI las asigna.
@@ -32,6 +33,7 @@ const STATE_LABEL = {
   sondeo_cerrado:          'sondeo 1 cerrado',
   cursos_en_evaluacion:    'cursos en evaluación (los docentes arman el horario)',
   confirmacion_final:      'sondeo 2',
+  sondeo_2_cerrado:        'sondeo 2 cerrado',
   cursos_confirmados:      'recuento final: cursos que se abren',
   horarios_en_elaboracion: 'horarios en elaboración',
   horario_publicado:       'horario guía publicado',
@@ -49,6 +51,16 @@ export default function SummerLayout() {
       finally { setBusy(false) }
     })()
   }, [])
+
+  // Al llegar la fecha, la base cierra el sondeo en menos de un minuto: se vuelve a leer la etapa
+  const closesAt = { sondeo_abierto: period?.survey_closes_at, confirmacion_final: period?.confirmation_closes_at }[period?.current_state]
+  useEffect(() => {
+    if (!closesAt) return
+    const wait = new Date(closesAt) - Date.now() + 65_000
+    if (wait > 86_400_000) return
+    const id = setTimeout(() => { getActiveSummerPeriod().then(setPeriod, () => {}) }, Math.max(wait, 5_000))
+    return () => clearTimeout(id)
+  }, [closesAt, period?.current_state])
 
   if (busy) return <Spinner label="Cargando ciclo verano…" />
 

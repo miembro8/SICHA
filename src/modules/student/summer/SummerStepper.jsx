@@ -11,6 +11,7 @@ const STATE_TO_STEP = {
   sondeo_cerrado:          0,
   cursos_en_evaluacion:    0,
   confirmacion_final:      1,
+  sondeo_2_cerrado:        1,
   cursos_confirmados:      2,
   horarios_en_elaboracion: 2,
   horario_publicado:       2,

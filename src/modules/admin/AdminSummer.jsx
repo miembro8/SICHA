@@ -229,7 +229,7 @@ export default function AdminSummer() {
 
       {/* Sondeo 1: todos los cursos con votos. Desde el sondeo 2: solo los que se abren. */}
       <CommitmentCharts rows={rows.filter(r => (
-        ['confirmacion_final', 'cursos_confirmados'].includes(period.current_state)
+        ['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados'].includes(period.current_state)
           ? r.course_status === 'confirmado' : r.interested > 0))} />
 
       <Card title={`Demanda del sondeo · ${period.name}`}

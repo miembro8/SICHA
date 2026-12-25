@@ -30,7 +30,8 @@ const SUMMER_WAIT = {
   sondeo_abierto: 'El sondeo sigue abierto y los alumnos están eligiendo cursos. Cuando cierre, el administrador decidirá cuáles se abren y te avisaremos si te asigna uno.',
   sondeo_cerrado: 'El sondeo ya cerró. El administrador está decidiendo qué cursos se abren; te avisaremos si te asigna uno.',
   cursos_en_evaluacion: 'El administrador está abriendo los cursos y asignando docentes. Te avisaremos si te asigna uno.',
-  confirmacion_final: 'Los alumnos ya están en el sondeo 2. Te avisaremos si el administrador te asigna un curso.'
+  confirmacion_final: 'Los alumnos ya están en el sondeo 2. Te avisaremos si el administrador te asigna un curso.',
+  sondeo_2_cerrado: 'El sondeo 2 ya cerró. Te avisaremos si el administrador te asigna un curso.'
 }
 
 export default function ProposalBuilder() {
@@ -61,7 +62,7 @@ export default function ProposalBuilder() {
   const isSummer = period?.type === 'verano'
   // Verano: se comparte también con el sondeo 2 abierto; una vez que los alumnos lo ven, queda fijo
   const canShare = isSummer && (period?.state === 'cursos_en_evaluacion'
-    || (['confirmacion_final', 'cursos_confirmados'].includes(period?.state)
+    || (['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados'].includes(period?.state)
         && (!proposal?.shared_at || missingSection)))
   const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
 
@@ -228,7 +229,7 @@ export default function ProposalBuilder() {
   // Las reglas se revisan con lo último guardado; si hay cambios sin guardar, se revisan al compartir
   const ruleBreaks = dirty ? [] : summerChecks.filter(c => c.severity === 'regla')
 
-  // Cruce con un curso del mismo ciclo cuyo docente aún no comparte: gana quien comparte primero
+  // Cruce (mismo ciclo o misma aula) con un docente que aún no comparte: gana quien comparte primero
   const draftBreaks = dirty ? [] : summerChecks.filter(c => c.severity === 'regla_borrador')
   // El error al compartir repite la regla: se muestra una sola vez, en su recuadro
   const shownError = ruleBreaks.some(c => c.message === error) ? null : error
@@ -318,7 +319,7 @@ export default function ProposalBuilder() {
                 {saving ? '…' : 'Guardar borrador'}
               </Button>
             )}
-            <span title={!canShare ? 'Los alumnos ya ven tu horario. Para cambiarlo, pide al administrador que te lo devuelva' : ruleBreaks.length ? 'Primero corrige el cruce con un curso del mismo ciclo' : ''}>
+            <span title={!canShare ? 'Los alumnos ya ven tu horario. Para cambiarlo, pide al administrador que te lo devuelva' : ruleBreaks.length ? 'Primero corrige el cruce' : ''}>
               <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
                 disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
                 1. Compartir con alumnos
@@ -363,19 +364,19 @@ export default function ProposalBuilder() {
       )}
       {ruleBreaks.length > 0 && (
         <div className="alert alert--error">
-          <strong>Cruce no permitido: los cursos del mismo ciclo no pueden ir a la misma hora.</strong>
+          <strong>Cruce no permitido.</strong> Dos cursos del mismo ciclo no pueden ir a la misma hora, ni dos cursos en la misma aula.
           <ul style={{ margin: '6px 0 0 18px' }}>
             {ruleBreaks.map((c, i) => (
               <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}
                 {c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
             ))}
           </ul>
-          <div style={{ marginTop: 6 }}>No podrás compartir ni enviar tu horario hasta que cambies la hora.</div>
+          <div style={{ marginTop: 6 }}>No podrás compartir ni enviar tu horario hasta que lo corrijas.</div>
         </div>
       )}
       {draftBreaks.length > 0 && (
         <div className="alert alert--warning">
-          <strong>Advertencia: cruce con un curso del mismo ciclo.</strong>
+          <strong>Advertencia: cruce con un horario que todavía no se comparte.</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
             {draftBreaks.map((c, i) => (
               <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
@@ -383,8 +384,8 @@ export default function ProposalBuilder() {
           </ul>
           <div style={{ marginTop: 6 }}>
             {proposal.shared_at
-              ? 'Ya compartiste tu horario, así que conservas la hora. El otro docente tendrá que cambiar la suya para poder compartir.'
-              : 'Todavía puedes compartir. El primero que comparta conserva la hora; el otro tendrá que cambiarla.'}
+              ? 'Ya compartiste tu horario, así que conservas tu lugar. El otro docente tendrá que cambiar el suyo para poder compartir.'
+              : 'Todavía puedes compartir. El primero que comparta conserva su lugar; el otro tendrá que cambiar la hora o el aula.'}
           </div>
         </div>
       )}

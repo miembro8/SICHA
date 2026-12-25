@@ -1,5 +1,6 @@
 import { prettyCourseName } from '../../../../shared/courseName'
 import CommitmentPicker from '../shared/CommitmentPicker'
+import PrereqList from '../shared/PrereqList'
 
 export default function SurveyCourseCard({
   data,
@@ -7,14 +8,11 @@ export default function SurveyCourseCard({
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)
   selectedCourseIds = [],
   onChangePrereq,
-  onCommit,            // sondeo 1: marca «sí o sí» u «opcional» (el sondeo 2 lo pide en su lista)
+  onCommit,            // sondeo 1: marca «sí o sí» u «opcional»
   onRemove
 }) {
   const { course, prerequisites, commitment } = data
   const disabled = !isOpen
-
-  const allPrereqsApproved = prerequisites.every(p => p.declared_approved === true)
-  const pendingPrereqs = prerequisites.filter(p => p.declared_approved !== true)
 
   return (
     <div className="course-pick">
@@ -42,47 +40,8 @@ export default function SurveyCourseCard({
           value={commitment} disabled={!canRemove} onChange={onCommit} />
       )}
 
-      {/* Prerrequisitos (declarados por el estudiante) */}
       {prerequisites.length > 0 && (
-        <div className="course-pick__prerequisites">
-          <div className="form-label">Prerrequisitos</div>
-          {prerequisites.map(pr => {
-            const isAlsoSelected = selectedCourseIds.includes(pr.prerequisite_id)
-            return (
-              <label
-                key={pr.prerequisite_id}
-                className={`prereq-row ${isAlsoSelected ? 'is-conflict' : ''}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={pr.declared_approved === true}
-                  disabled={disabled || isAlsoSelected}
-                  onChange={e => onChangePrereq(pr.prerequisite_id, e.target.checked)}
-                />
-                <span>
-                  {prettyCourseName(pr.prerequisite_name) || pr.prerequisite_code}{' '}
-                  <span className="u-muted" style={{ fontSize: 11 }}>{pr.prerequisite_code}</span>
-                </span>
-                {isAlsoSelected && (
-                  <span className="prereq-status is-conflict">
-                    Ya está en tu selección
-                  </span>
-                )}
-              </label>
-            )
-          })}
-          {!allPrereqsApproved &&
-            !prerequisites.some(p => selectedCourseIds.includes(p.prerequisite_id)) && (
-              <div className="prereq-warning">
-                Debes declarar que aprobaste todos los prerrequisitos para llevar este curso.
-                {pendingPrereqs.length > 0 && (
-                  <>
-                    {' '}Pendiente(s): {pendingPrereqs.map(p => p.prerequisite_code).join(', ')}
-                  </>
-                )}
-              </div>
-            )}
-        </div>
+        <PrereqList prerequisites={prerequisites} disabled={disabled} selectedCourseIds={selectedCourseIds} onChange={onChangePrereq} />
       )}
 
       {prerequisites.length === 0 && (

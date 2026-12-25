@@ -18,6 +18,7 @@ const STATES = {
     ['sondeo_cerrado',          'Sondeo 1 cerrado'],
     ['cursos_en_evaluacion',    'Cursos en evaluación (docentes arman y comparten)'],
     ['confirmacion_final',      'Sondeo 2 abierto'],
+    ['sondeo_2_cerrado',        'Sondeo 2 cerrado'],
     ['cursos_confirmados',      'Recuento final y horario final'],
     ['horario_publicado',       'Horario guía publicado'],
     ['cerrado',                 'Cerrado']
@@ -35,8 +36,11 @@ const STATE_LABEL = Object.fromEntries([...STATES.verano, ...STATES.regular])
 const STATE_HELP = {
   cursos_en_evaluacion: 'Abre los cursos y asigna docentes en «Verano: demanda». Cada docente arma su horario y lo comparte.',
   confirmacion_final: 'Los alumnos deciden de nuevo entre los cursos abiertos; también quien no votó en el sondeo 1. El docente, el horario y el precio aparecen a medida que salen. Antes de cerrarlo deben estar publicados los horarios de los cursos que se abren.',
+  sondeo_2_cerrado: 'Los alumnos ya no pueden cambiar su decisión. Los docentes que faltan todavía pueden compartir su horario. El recuento lo haces tú en la etapa siguiente.',
   cursos_confirmados: 'Al pasar aquí desde el sondeo 2, SICHA recuenta (cuentan los «sí o sí» y los opcionales): el curso bajo el mínimo no se abre y sus alumnos pueden pasar a otro hasta el «Plazo para cambiar de curso». Luego cada docente envía su horario final y tú publicas el horario guía, después de ese plazo.'
 }
+
+const CLOSE_HELP = 'Al llegar la fecha, el sondeo se cierra solo (puede tardar un minuto). Sin fecha, se cierra cuando cambias la etapa.'
 
 // datetime-local <-> ISO
 const toLocal = iso => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
@@ -95,11 +99,11 @@ function PeriodRow({ p, onDone }) {
           </div>
           <span className="admin__muted">
             {STATE_HELP[state] ?? 'Al abrir o cerrar el sondeo y al publicar, se avisa a los alumnos.'}
-            {p.type === 'verano' && p.state === 'confirmacion_final' && state === 'cursos_confirmados' &&
+            {p.type === 'verano' && ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state) && state === 'cursos_confirmados' &&
               ' Ojo: este paso hace el recuento final y no se deshace.'}
           </span>
           {(() => {
-            const until = p.state === 'confirmacion_final' ? p.confirmation_closes_at : p.state === 'cursos_confirmados' ? p.change_closes_at : null
+            const until = p.type === 'verano' && p.state === 'sondeo_abierto' ? p.survey_closes_at : p.state === 'confirmacion_final' ? p.confirmation_closes_at : p.state === 'cursos_confirmados' ? p.change_closes_at : null
             if (!until || state === p.state || new Date(until) <= new Date()) return null
             return (
               <div className="alert alert--warning" style={{ marginTop: 6 }}>
@@ -119,6 +123,7 @@ function PeriodRow({ p, onDone }) {
               <Button size="sm" variant="ghost" disabled={busy}
                 onClick={() => run(() => updatePeriod(p.id, { survey_closes_at: fromLocal(closes) }))}>Guardar</Button>
             </div>
+            <span className="admin__muted">{CLOSE_HELP}</span>
           </div>
         )}
         {p.type === 'verano' && (
@@ -130,6 +135,7 @@ function PeriodRow({ p, onDone }) {
               <Button size="sm" variant="ghost" disabled={busy}
                 onClick={() => run(() => updatePeriod(p.id, { confirmation_closes_at: fromLocal(confCloses) }))}>Guardar</Button>
             </div>
+            <span className="admin__muted">{CLOSE_HELP}</span>
           </div>
         )}
 

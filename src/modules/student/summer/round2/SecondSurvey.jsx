@@ -12,7 +12,7 @@ import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
 import { dayName } from '../../../../shared/schedule/days'
 import { prettyCourseName } from '../../../../shared/courseName'
-import SurveyCourseCard from '../survey/SurveyCourseCard'
+import PrereqList from '../shared/PrereqList'
 import CommitmentPicker from '../shared/CommitmentPicker'
 import CommitmentCharts from '../shared/CommitmentCharts'
 import { useSummerDemand } from '../shared/useSummerDemand'
@@ -58,7 +58,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
   const MAX = period.max_courses_per_student ?? 2
   const closesAt = isChange ? period.change_closes_at : period.confirmation_closes_at
-  const isOpen = !closesAt || new Date() < new Date(closesAt)
+  const isOpen = period.current_state !== 'sondeo_2_cerrado' && (!closesAt || new Date() < new Date(closesAt))
   const historyIncludesCurrent = record?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const needsCredits = !isChange && !survey && !historyIncludesCurrent
 
@@ -179,8 +179,6 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     </div>
   )
 
-  const newOnes = chosen.filter(c => !c.selected)
-
   return (
     <div className="plan">
       {isChange ? (
@@ -195,7 +193,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
         </div>
       )}
-      {!isOpen && <div className="alert alert--warning">El plazo ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}
+      {!isOpen && <div className="alert alert--warning">{isChange ? 'El plazo' : 'El sondeo 2'} ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}
       {notOpen.length > 0 && (
         <div className="alert alert--warning">
           <strong>{notOpen.length === 1 ? 'Este curso que elegiste no se abre este verano:' : 'Estos cursos que elegiste no se abren este verano:'}</strong>
@@ -212,6 +210,28 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       ) : (
         <div className="round2__grid">
           <div className="plan__side">
+            {options.length > 0 && (
+              <Card title="Tu decisión">
+                <p style={{ margin: '0 0 10px' }}>
+                  {chosen.length === 0 ? 'No llevarás ninguno de estos cursos.' : chosen.map(c => (
+                    <span key={c.course_id} style={{ display: 'block' }}>
+                      <strong>{nameOf(c)}</strong>: {{ seguro: 'sí o sí', opcional: 'opcional' }[answers[c.course_id].commitment] ?? 'falta marcar si es sí o sí u opcional'}
+                    </span>
+                  ))}
+                </p>
+                <Button variant="primary" disabled={!isOpen || saving} onClick={save} style={{ width: '100%' }}>
+                  {saving ? 'Guardando…' : 'Guardar mi decisión'}
+                </Button>
+                {!isChange && (
+                  <p className="u-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
+                    {survey?.final_confirmed_at
+                      ? `Respondiste el ${fmt(survey.final_confirmed_at)}. ${isOpen ? 'Puedes cambiarla hasta el cierre.' : ''}`
+                      : picked.length > 0 && (isOpen ? 'Si no respondes, seguirás contando en los cursos que elegiste en el sondeo 1.' : 'No respondiste: sigues contando en los cursos que elegiste en el sondeo 1.')}
+                  </p>
+                )}
+              </Card>
+            )}
+
             <Card title={isChange ? 'Cursos que sí se abren' : 'Elige tus cursos'}>
               {!isChange && !historyIncludesCurrent && creditsField}
               <div className={`counter ${picked.length >= limit ? 'is-full' : ''}`} style={{ marginBottom: 12 }}>
@@ -265,6 +285,12 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                     <CommitmentPicker id={o.course_id} courseName={nameOf(o)} value={answers[o.course_id].commitment}
                       disabled={!isOpen || saving} onChange={v => setAnswer(o.course_id, () => ({ commitment: v }))} />
                   )}
+                  {on && !o.selected && answers[o.course_id].prerequisites.length > 0 && (
+                    <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCourseIds={picked}
+                      onChange={(pid, ok) => setAnswer(o.course_id, a => ({
+                        prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
+                      }))} />
+                  )}
                   </div>
                 )
               })}
@@ -277,40 +303,12 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           </div>
 
           <div className="plan__side">
-            {newOnes.map(c => (
-              <SurveyCourseCard key={c.course_id} data={{ course: c, ...answers[c.course_id] }}
-                isOpen={isOpen && !saving} selectedCourseIds={picked}
-                onChangePrereq={(pid, ok) => setAnswer(c.course_id, a => ({
-                  prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
-                }))} />
-            ))}
-
             {options.length > 0 && (
-              <Card title="Tu decisión">
-                <p style={{ margin: '0 0 10px' }}>
-                  {chosen.length === 0 ? 'No llevarás ninguno de estos cursos.' : chosen.map(c => (
-                    <span key={c.course_id} style={{ display: 'block' }}>
-                      <strong>{nameOf(c)}</strong>: {{ seguro: 'sí o sí', opcional: 'opcional' }[answers[c.course_id].commitment] ?? 'falta marcar si es sí o sí u opcional'}
-                    </span>
-                  ))}
-                </p>
-                <Button variant="primary" disabled={!isOpen || saving} onClick={save} style={{ width: '100%' }}>
-                  {saving ? 'Guardando…' : 'Guardar mi decisión'}
-                </Button>
-                {!isChange && (
-                  <p className="u-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
-                    {survey?.final_confirmed_at
-                      ? `Respondiste el ${fmt(survey.final_confirmed_at)}. Puedes cambiarla hasta el cierre.`
-                      : picked.length > 0 && 'Si no respondes, seguirás contando en los cursos que elegiste en el sondeo 1.'}
-                  </p>
-                )}
-              </Card>
-            )}
-
-            {chosen.length > 0 && (
               <Card title="Horario de lo que elegiste">
                 {clash && <div className="alert alert--warning">Estos dos cursos se cruzan: tendrás clases a la misma hora.</div>}
-                <WeekGrid sections={gridSections} conflictKeys={clashKeys} />
+                {chosen.length === 0
+                  ? <p className="u-muted" style={{ margin: 0 }}>Cuando elijas un curso, su horario aparece aquí.</p>
+                  : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
               </Card>
             )}
           </div>
