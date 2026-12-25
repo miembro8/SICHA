@@ -1,0 +1,50 @@
+import LegalPage from './LegalPage'
+import { CONTACT_EMAIL } from '../../config/contact'
+
+export default function Privacy() {
+  return (
+    <LegalPage title="Privacidad en SICHA" updated="25 de diciembre de 2026">
+      <p>
+        SICHA ayuda a estudiantes y docentes de la FIEECS-UNI a coordinar cursos y horarios.
+        No reemplaza la matrícula oficial. Aquí explicamos qué datos guarda y para qué.
+      </p>
+
+      <h2>Qué datos guardamos</h2>
+      <ul>
+        <li><strong>Para entrar:</strong> tu nombre y tu correo UNI. Si entras con Google, Google nos da tu nombre, tu correo y tu foto de perfil. No vemos tu contraseña, tus correos ni tus archivos.</li>
+        <li><strong>Si eres estudiante:</strong> tu código, tu escuela y tus créditos aprobados, según las listas de la facultad.</li>
+        <li><strong>Si eres docente:</strong> los cursos, secciones y horarios que dictas.</li>
+        <li><strong>Lo que haces en SICHA:</strong> tus respuestas a los sondeos, los pedidos de cambio con su motivo, los horarios que guardas o propones y tus avisos. También queda un registro de los cambios, para poder revisarlos.</li>
+      </ul>
+
+      <h2>Para qué los usamos</h2>
+      <p>
+        Para saber quién eres, mostrarte los cursos que te corresponden, estimar cuántos estudiantes
+        llevarían cada curso, coordinar horarios y mejorar la planificación de los siguientes ciclos.
+        No vendemos tus datos ni los usamos para publicidad.
+      </p>
+
+      <h2>Quién los ve</h2>
+      <ul>
+        <li><strong>Otros estudiantes:</strong> no ven tus datos ni tus respuestas; solo totales por curso.</li>
+        <li><strong>Docentes:</strong> pueden ver los datos académicos de los estudiantes, sus respuestas al sondeo y los pedidos de cambio de sus secciones. El nombre del docente aparece en los horarios.</li>
+        <li><strong>El administrador de SICHA:</strong> ve toda la información para gestionar la plataforma.</li>
+      </ul>
+
+      <h2>Dónde se guardan</h2>
+      <p>
+        En Supabase, en servidores de São Paulo, Brasil. La página se publica con Cloudflare y usa
+        letras de Google Fonts, por lo que esos servicios reciben datos técnicos de tu conexión, como
+        tu dirección IP. En tu navegador guardamos tu sesión y si prefieres el modo claro u oscuro.
+      </p>
+
+      <h2>Cuánto tiempo y qué puedes pedir</h2>
+      <p>
+        Conservamos la información de ciclos anteriores para analizar la demanda de cursos.
+        Puedes pedir ver, corregir o borrar tus datos{CONTACT_EMAIL
+          ? <> escribiendo a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</>
+          : ' al administrador de SICHA.'}
+      </p>
+    </LegalPage>
+  )
+}

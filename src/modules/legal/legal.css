@@ -1,0 +1,8 @@
+.legal { max-width: 720px; margin: 0 auto; padding: var(--sp-6) var(--sp-4); line-height: 1.65; }
+.legal__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-6); }
+.legal__brand { font-weight: 700; font-size: 18px; color: var(--c-text); text-decoration: none; }
+.legal h1 { margin: 0; font-size: var(--fs-2xl); letter-spacing: -.5px; }
+.legal h2 { margin: var(--sp-6) 0 var(--sp-2); font-size: var(--fs-lg); }
+.legal ul { padding-left: 20px; }
+.legal__date, .legal__links { color: var(--c-text-muted); font-size: var(--fs-sm); }
+.legal__links { margin: var(--sp-6) 0 var(--sp-3); text-align: center; }

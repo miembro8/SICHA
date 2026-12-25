@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { signIn, signInWithGoogle, googleErrorMessage } from '../../services/auth.service'
 import { useAuth } from '../../hooks/useAuth'
 import Button from '../../components/Button'
@@ -66,6 +66,8 @@ export default function Login() {
             <Button type="submit" variant="ghost" disabled={busy}>{busy ? 'Ingresando…' : 'Ingresar'}</Button>
           </form>
         </details>
+
+        <p className="auth__foot"><Link to="/privacidad">Privacidad</Link> · <Link to="/condiciones">Condiciones de uso</Link></p>
       </div>
     </AuthLayout>
   )
