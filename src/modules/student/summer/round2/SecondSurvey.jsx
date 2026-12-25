@@ -277,7 +277,6 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             {newOnes.map(c => (
               <SurveyCourseCard key={c.course_id} data={{ course: c, ...answers[c.course_id] }}
                 isOpen={isOpen && !saving} selectedCourseIds={picked}
-                askFailed={false}
                 onChangePrereq={(pid, ok) => setAnswer(c.course_id, a => ({
                   prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
                 }))} />

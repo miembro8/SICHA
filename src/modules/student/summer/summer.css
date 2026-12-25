@@ -67,10 +67,6 @@
 }
 .course-pick__title { font-weight: 600; }
 .course-pick__code { color: var(--c-text-muted); font-size: var(--fs-sm); }
-.course-pick__questions {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3);
-}
-@media (max-width: 700px) { .course-pick__questions { grid-template-columns: 1fr; } }
 
 /* ---------- Contador 2/2 ---------- */
 .counter {
@@ -198,14 +194,6 @@
 }
 .course-pick__remove:hover {
   text-decoration: underline;
-}
-.course-pick__questions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-3);
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-3);
-  border-top: 1px dashed var(--c-border-soft);
 }
 
 
@@ -362,10 +350,6 @@
   .course-pick__title { font-size: 13px; line-height: 1.3; }
   .course-pick__code  { font-size: 11px; }
 
-  /* Preguntas dentro de tarjeta: 1 columna */
-  .course-pick__questions {
-    grid-template-columns: 1fr !important;
-  }
 
   /* Panel de demanda: más compacto */
   .demand-panel { padding: var(--sp-3); }

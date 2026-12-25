@@ -4,12 +4,10 @@ export default function SurveyCourseCard({
   isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)
   selectedCourseIds = [],
-  askFailed = true,    // el sondeo 2 no pregunta por desaprobaciones
-  onChange,
   onChangePrereq,
   onRemove
 }) {
-  const { course, has_failed, failed_count, prerequisites } = data
+  const { course, prerequisites } = data
   const disabled = !isOpen
 
   const allPrereqsApproved = prerequisites.every(p => p.declared_approved === true)
@@ -87,46 +85,6 @@ export default function SurveyCourseCard({
         </div>
       )}
 
-      {/* Preguntas de desaprobación */}
-      {askFailed && <div className="course-pick__questions">
-        <div className="form-row" style={{ margin: 0 }}>
-          <label className="form-label">¿Has desaprobado este curso?</label>
-          <select
-            className="form-select"
-            disabled={disabled}
-            value={String(has_failed)}
-            onChange={e => {
-              const nuevo = e.target.value === 'true'
-              onChange('has_failed', nuevo)
-              // Si pasa de "No" a "Sí" y el count era 0, súbelo a 1
-              if (nuevo && (!failed_count || failed_count === 0)) {
-                onChange('failed_count', 1)
-              }
-              // Si pasa de "Sí" a "No", vuelve a 0
-              if (!nuevo) {
-                onChange('failed_count', 0)
-              }
-            }}
-          >
-            <option value="false">No</option>
-            <option value="true">Sí</option>
-          </select>
-        </div>
-
-        <div className="form-row" style={{ margin: 0 }}>
-          <label className="form-label">¿Cuántas veces?</label>
-          <select
-            className="form-select"
-            disabled={disabled || !has_failed}
-            value={failed_count}
-            onChange={e => onChange('failed_count', Number(e.target.value))}
-          >
-            <option value={1}>1 vez</option>
-            <option value={2}>2 veces</option>
-            <option value={3}>3 veces</option>
-          </select>
-        </div>
-      </div>}
     </div>
   )
 }

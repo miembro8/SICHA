@@ -48,7 +48,7 @@ export async function getSurvey(studentId, periodId) {
     .select(`
       id, declared_recent_credits, submitted_at,
       summer_selections (
-        id, course_id, priority, has_failed, failed_count,
+        id, course_id, priority,
         courses!summer_selections_course_id_fkey (id, code, name, credits),
         summer_selection_prereqs (
           prerequisite_id, declared_approved,
@@ -71,8 +71,6 @@ export async function getSurvey(studentId, periodId) {
         id: s.id,
         course_id: s.course_id,
         position: s.priority,
-        has_failed: s.has_failed,
-        failed_count: s.failed_count,
         courses: s.courses,
         survey_course_prerequisites: s.summer_selection_prereqs ?? []
       }))
@@ -96,8 +94,6 @@ export async function submitSurvey({ periodId, credits, courses }) {
     p_courses: courses.map(c => ({
       course_id:     c.course_id,
       priority:      c.position,
-      has_failed:    c.has_failed,
-      failed_count:  c.failed_count,
       prerequisites: c.prerequisites
     }))
   })

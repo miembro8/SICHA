@@ -92,8 +92,6 @@ export default function Survey({ period, profile }) {
                 credits:       sc.courses.credits,
                 cycle_in_plan: cycleOf.get(sc.courses.id) ?? null
               },
-              has_failed:   sc.has_failed,
-              failed_count: sc.failed_count,
               prerequisites: (sc.survey_course_prerequisites ?? []).map(p => ({
                 prerequisite_id:   p.prerequisite_id,
                 prerequisite_code: p.prerequisite?.code ?? '',
@@ -273,8 +271,6 @@ export default function Survey({ period, profile }) {
       setSaved(false)
       setSelected(sel => [...sel, {
         course,
-        has_failed: false,
-        failed_count: 0,
         prerequisites: prereqs.map(p => ({
           prerequisite_id:   p.prerequisite_id,
           prerequisite_code: p.prerequisite_code,
@@ -291,13 +287,6 @@ export default function Survey({ period, profile }) {
         return next
       })
     }
-  }
-
-  function updateField(courseId, field, value) {
-    if (locked) return
-    setSelected(sel => sel.map(s =>
-      s.course.course_id === courseId ? { ...s, [field]: value } : s
-    ))
   }
 
   function updatePrerequisite(courseId, prereqId, approved) {
@@ -382,8 +371,6 @@ export default function Survey({ period, profile }) {
       const payload = selected.map((s, i) => ({
         course_id:    s.course.course_id,
         position:     i + 1,
-        has_failed:   s.has_failed,
-        failed_count: s.has_failed ? s.failed_count : 0,
         prerequisites: s.prerequisites.map(p => ({
           prerequisite_id:   p.prerequisite_id,
           declared_approved: p.declared_approved === true
@@ -651,9 +638,6 @@ export default function Survey({ period, profile }) {
               isOpen={isOpen && !locked}   // campos editables
               canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
               selectedCourseIds={selectedCourseIds}
-              onChange={(field, value) =>
-                updateField(s.course.course_id, field, value)
-              }
               onChangePrereq={(prereqId, approved) =>
                 updatePrerequisite(s.course.course_id, prereqId, approved)
               }
