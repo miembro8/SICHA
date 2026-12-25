@@ -507,10 +507,4 @@ select s.id, v.cycle, v.min_c, v.max_c from (values
 join public.schools s on s.code = v.school
 on conflict do nothing;
 
-insert into public.exam_types (code, label, sort_order) values
-  ('PC1','Práctica Calificada 1',10),('PC2','Práctica Calificada 2',20),('PC3','Práctica Calificada 3',30),
-  ('PC4','Práctica Calificada 4',40),('PARCIAL','Examen Parcial',50),('FINAL','Examen Final',60),
-  ('SUSTITUTORIO','Examen Sustitutorio',70)
-on conflict (code) do nothing;
-
 commit;
