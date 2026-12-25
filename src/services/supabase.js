@@ -10,3 +10,10 @@ if (!url || !anon) {
 export const supabase = createClient(url, anon, {
   auth: { persistSession: true, autoRefreshToken: true }
 })
+
+// Cliente sin sesión guardada: sirve para comprobar una contraseña sin cerrar la sesión actual
+export function createIsolatedClient() {
+  return createClient(url, anon, {
+    auth: { persistSession: false, autoRefreshToken: false, storageKey: 'sicha-comprobar' }
+  })
+}

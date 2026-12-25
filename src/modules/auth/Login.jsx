@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { signIn } from '../../services/auth.service'
 import Button from '../../components/Button'
 import AuthLayout from './AuthLayout'
@@ -70,8 +70,8 @@ export default function Login() {
         </Button>
 
         <p className="auth__foot">
-          ¿Eres estudiante y no tienes cuenta?{' '}
-          <Link to="/registro">Regístrate aquí</Link>
+          ¿Primera vez? Tu contraseña está en tu correo institucional.
+          Revisa también la carpeta de spam.
         </p>
       </form>
     </AuthLayout>

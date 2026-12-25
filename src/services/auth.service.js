@@ -1,6 +1,4 @@
-import { supabase } from './supabase'
-
-export const UNI_DOMAIN = '@uni.pe'
+import { supabase, createIsolatedClient } from './supabase'
 
 export async function signIn({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -15,30 +13,36 @@ export async function signIn({ email, password }) {
   return data
 }
 
-// Todos se registran como estudiantes. El rol lo asigna el administrador.
-export async function signUp({ email, password, fullName, code, schoolCode }) {
-  const cleanEmail = email.trim().toLowerCase()
-  if (!cleanEmail.endsWith(UNI_DOMAIN)) {
-    throw new Error('Usa tu correo institucional @uni.pe')
-  }
-  const { data, error } = await supabase.auth.signUp({
-    email: cleanEmail,
-    password,
-    options: {
-      emailRedirectTo: window.location.origin + '/login',
-      data: {
-        full_name:   fullName?.trim(),
-        code:        code ? code.trim().toUpperCase() : null,
-        school_code: schoolCode || null
-      }
-    }
+// Las cuentas las crea el administrador (scripts/cuentas) con una contraseña temporal.
+export function hasTemporaryPassword(session) {
+  return session?.user?.user_metadata?.clave_temporal === true
+}
+
+/* Cambia la contraseña del usuario con sesión, solo si escribe bien la actual. */
+export async function changePassword({ email, current, next }) {
+  await verifyPassword(email, current)
+  const { error } = await supabase.auth.updateUser({
+    password: next,
+    // Supabase también la exige si «Require current password» está activo
+    current_password: current,
+    data: { clave_temporal: false }
   })
-  if (error) throw error
-  // Supabase no avisa si el correo ya existe: devuelve un usuario sin identidades.
-  if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    throw new Error('Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.')
+  if (!error) return
+  if (error.code === 'same_password') throw new Error('La contraseña nueva debe ser distinta de la actual.')
+  if (error.code === 'weak_password') throw new Error('Esa contraseña es muy fácil de adivinar. Prueba con otra más larga.')
+  throw error
+}
+
+// Se comprueba en un cliente aparte para no tocar la sesión abierta
+async function verifyPassword(email, password) {
+  const checker = createIsolatedClient()
+  const { error } = await checker.auth.signInWithPassword({ email, password })
+  if (error) {
+    if (error.code === 'invalid_credentials') throw new Error('La contraseña actual no es correcta.')
+    if (error.status === 429) throw new Error('Demasiados intentos. Espera unos minutos y vuelve a probar.')
+    throw error
   }
-  return data
+  await checker.auth.signOut({ scope: 'local' })
 }
 
 export async function signOut() {

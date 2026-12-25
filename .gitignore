@@ -3,3 +3,6 @@ dist/
 .env
 .env.*
 !.env.example
+# Listas de alumnos y estado de envíos: datos personales, nunca al repo
+scripts/cuentas/*.csv
+scripts/cuentas/*.json

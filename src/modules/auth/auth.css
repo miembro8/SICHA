@@ -91,3 +91,7 @@
   .auth__panel { padding: var(--sp-4); }
 }
 @media (min-width: 961px) { .auth__panel-credit { display: none; } }
+
+/* ---------- Cambiar contraseña ---------- */
+.auth__check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--c-text-muted); cursor: pointer; }
+.auth__link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--c-text); text-decoration: underline; cursor: pointer; }
