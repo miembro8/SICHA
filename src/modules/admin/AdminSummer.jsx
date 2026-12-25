@@ -141,7 +141,8 @@ export default function AdminSummer() {
   async function load(p = period) {
     if (!p) return
     const [demand, secs] = await Promise.all([getDemand(p.id), getOpenSections(p.id)])
-    setRows(demand); setOpenSections(secs)
+    // Un curso sin alumnos ni decisión (lo quitaron todos los que lo eligieron) no se lista
+    setRows(demand.filter(r => r.interested > 0 || r.course_status !== 'en_sondeo')); setOpenSections(secs)
     try { setTimeline(await getSurveyTimeline(p.id)) } catch { /* sin permiso o sin datos */ }
   }
 
