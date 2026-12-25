@@ -1,5 +1,4 @@
-.commit-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 900px) { .commit-charts { grid-template-columns: minmax(0, 1fr); } }
+.commit-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .commit-chart { border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); padding: var(--sp-4) var(--sp-5); }
 .commit-chart h3 { margin: 0; font-size: var(--fs-md); }
 .commit-chart p { margin: 2px 0 12px; font-size: 12px; color: var(--c-text-muted); }

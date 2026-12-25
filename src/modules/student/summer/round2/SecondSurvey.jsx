@@ -13,6 +13,7 @@ import { getCourseColor } from '../../../../shared/schedule/colors'
 import { dayName } from '../../../../shared/schedule/days'
 import { prettyCourseName } from '../../../../shared/courseName'
 import SurveyCourseCard from '../survey/SurveyCourseCard'
+import CommitmentPicker from '../shared/CommitmentPicker'
 import CommitmentCharts from '../shared/CommitmentCharts'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
@@ -29,7 +30,6 @@ const coursesClash = (a, b) => {
     as.every(x => bs.every(y => x.slots.some(p => y.slots.some(q => overlap(p, q)))))
 }
 
-const COMMITMENT = [['seguro', 'Lo llevo sí o sí'], ['opcional', 'Es opcional']]
 const NOT_YET = 'todavía no disponible'
 
 /* Sondeo 2: el alumno decide de nuevo y marca cada curso como «sí o sí» u
@@ -214,6 +214,13 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               <div className={`counter ${picked.length >= limit ? 'is-full' : ''}`} style={{ marginBottom: 12 }}>
                 Cursos elegidos: {picked.length}/{limit}
               </div>
+              {!isChange && isOpen && survey && !survey.final_confirmed_at && options.length > 0 && (
+                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
+                  {options.some(o => o.selected)
+                    ? 'Ya está marcado lo que elegiste en el sondeo 1. Si quitas un curso y guardas, dejas de contar en ese curso.'
+                    : notOpen.length > 0 && 'No tienes ninguno marcado porque lo que elegiste en el sondeo 1 no se abre.'}
+                </p>
+              )}
               {options.length === 0 && (
                 <EmptyState icon="☀️" title="No hay cursos abiertos para tu ciclo"
                   description="Ninguno de los cursos que podrían abrirse corresponde a tu ciclo o plan de estudios." />
@@ -252,15 +259,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                     </div>
                   </label>
                   {on && (
-                    <div className="round2-commit" role="radiogroup" aria-label={`¿Llevarás ${nameOf(o)} sí o sí?`}>
-                      {COMMITMENT.map(([value, label]) => (
-                        <label key={value} className={answers[o.course_id].commitment === value ? 'is-on' : ''}>
-                          <input type="radio" name={`commit-${o.course_id}`} checked={answers[o.course_id].commitment === value}
-                            disabled={!isOpen || saving} onChange={() => setAnswer(o.course_id, () => ({ commitment: value }))} />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
+                    <CommitmentPicker id={o.course_id} courseName={nameOf(o)} value={answers[o.course_id].commitment}
+                      disabled={!isOpen || saving} onChange={v => setAnswer(o.course_id, () => ({ commitment: v }))} />
                   )}
                   </div>
                 )

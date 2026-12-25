@@ -92,6 +92,7 @@ export default function Survey({ period, profile }) {
                 credits:       sc.courses.credits,
                 cycle_in_plan: cycleOf.get(sc.courses.id) ?? null
               },
+              commitment: sc.commitment,
               prerequisites: (sc.survey_course_prerequisites ?? []).map(p => ({
                 prerequisite_id:   p.prerequisite_id,
                 prerequisite_code: p.prerequisite?.code ?? '',
@@ -271,6 +272,7 @@ export default function Survey({ period, profile }) {
       setSaved(false)
       setSelected(sel => [...sel, {
         course,
+        commitment: null,
         prerequisites: prereqs.map(p => ({
           prerequisite_id:   p.prerequisite_id,
           prerequisite_code: p.prerequisite_code,
@@ -287,6 +289,14 @@ export default function Survey({ period, profile }) {
         return next
       })
     }
+  }
+
+  // Se puede cambiar aunque el sondeo ya esté guardado: solo hay que volver a guardar
+  function updateCommitment(courseId, commitment) {
+    setError(null)
+    setLocked(false)
+    setSaved(false)
+    setSelected(sel => sel.map(s => (s.course.course_id === courseId ? { ...s, commitment } : s)))
   }
 
   function updatePrerequisite(courseId, prereqId, approved) {
@@ -348,6 +358,9 @@ export default function Survey({ period, profile }) {
       }
 
       for (const s of selected) {
+        if (!s.commitment) {
+          throw new Error(`Marca si llevarás ${prettyCourseName(s.course.course_name)} sí o sí o si es opcional.`)
+        }
         const pending = s.prerequisites.filter(p => p.declared_approved !== true)
         if (pending.length > 0) {
           throw new Error(
@@ -371,6 +384,7 @@ export default function Survey({ period, profile }) {
       const payload = selected.map((s, i) => ({
         course_id:    s.course.course_id,
         position:     i + 1,
+        commitment:   s.commitment,
         prerequisites: s.prerequisites.map(p => ({
           prerequisite_id:   p.prerequisite_id,
           declared_approved: p.declared_approved === true
@@ -550,7 +564,7 @@ export default function Survey({ period, profile }) {
             {locked && (
               <span className="u-muted" style={{ fontSize: 12 }}>
                 {selected.length >= MAX
-                  ? 'Sondeo guardado. Quita un curso para cambiarlo.'
+                  ? 'Sondeo guardado. Quita un curso para elegir otro.'
                   : 'Sondeo guardado. Puedes agregar otro curso o quitar uno para cambiarlo.'}
               </span>
             )}
@@ -624,10 +638,10 @@ export default function Survey({ period, profile }) {
 
       {/* Panel derecho */}
       <aside>
-        <Card title="Validaciones por curso">
+        <Card title="Tus cursos elegidos">
           {selected.length === 0 && (
             <div className="u-muted" style={{ fontSize: 13 }}>
-              Selecciona cursos para completar las validaciones.
+              Elige tus cursos y marca si cada uno lo llevas sí o sí o si es opcional. Los dos cuentan para el mínimo.
             </div>
           )}
 
@@ -641,6 +655,7 @@ export default function Survey({ period, profile }) {
               onChangePrereq={(prereqId, approved) =>
                 updatePrerequisite(s.course.course_id, prereqId, approved)
               }
+              onCommit={value => updateCommitment(s.course.course_id, value)}
               onRemove={() => handleRemoveCourse(s.course)}
             />
           ))}

@@ -1,13 +1,16 @@
 import { prettyCourseName } from '../../../../shared/courseName'
+import CommitmentPicker from '../shared/CommitmentPicker'
+
 export default function SurveyCourseCard({
   data,
   isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)
   selectedCourseIds = [],
   onChangePrereq,
+  onCommit,            // sondeo 1: marca «sí o sí» u «opcional» (el sondeo 2 lo pide en su lista)
   onRemove
 }) {
-  const { course, prerequisites } = data
+  const { course, prerequisites, commitment } = data
   const disabled = !isOpen
 
   const allPrereqsApproved = prerequisites.every(p => p.declared_approved === true)
@@ -33,6 +36,11 @@ export default function SurveyCourseCard({
           </button>
         )}
       </div>
+
+      {onCommit && (
+        <CommitmentPicker id={course.course_id} courseName={prettyCourseName(course.course_name) || course.course_code}
+          value={commitment} disabled={!canRemove} onChange={onCommit} />
+      )}
 
       {/* Prerrequisitos (declarados por el estudiante) */}
       {prerequisites.length > 0 && (

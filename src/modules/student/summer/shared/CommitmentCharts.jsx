@@ -3,7 +3,7 @@ import './commitment-charts.css'
 
 const nameOf = r => prettyCourseName(r.course_name) || r.course_code
 
-/* Sondeo 2: tres gráficas con la misma escala. El total es el que se compara con el mínimo. */
+/* Sondeos 1 y 2: tres gráficas con la misma escala. El total es el que se compara con el mínimo. */
 export default function CommitmentCharts({ rows }) {
   if (rows.length === 0) return null
   const max = Math.max(1, ...rows.map(r => Math.max(r.interested, r.min_interested))) * 1.1
@@ -14,7 +14,7 @@ export default function CommitmentCharts({ rows }) {
     { key: 'optional',   title: 'Opcional', hint: 'Alumnos que lo tienen como opcional.' }
   ]
   return (
-    <section aria-label="Demanda del sondeo 2">
+    <section aria-label="Alumnos por curso">
       <div className="commit-charts">
         {charts.map(c => (
           <div key={c.key} className="commit-chart">
@@ -40,7 +40,7 @@ export default function CommitmentCharts({ rows }) {
       </div>
       {unmarked > 0 && (
         <p className="commit-charts__note">
-          El total incluye {unmarked} {unmarked === 1 ? 'elección' : 'elecciones'} del sondeo 1 que todavía no se {unmarked === 1 ? 'marca' : 'marcan'} como sí o sí u opcional.
+          El total incluye {unmarked} {unmarked === 1 ? 'elección' : 'elecciones'} que todavía no se {unmarked === 1 ? 'marca' : 'marcan'} como sí o sí u opcional.
         </p>
       )}
     </section>

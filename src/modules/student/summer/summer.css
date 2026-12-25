@@ -228,64 +228,6 @@
 .demand-kpi__value { align-self: flex-start; font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
 .demand-kpi__label { font-size: var(--fs-sm); color: var(--c-text-muted); }
 .demand-kpi.is-ok .demand-kpi__value { background: var(--c-ai-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.demand-panel__list {
-  max-height: 640px; overflow-y: auto;
-}
-.demand-panel__row {
-  display: grid;
-  grid-template-columns: minmax(180px, 280px) 1fr 112px;
-  gap: var(--sp-4);
-  align-items: center;
-  padding: var(--sp-3) 0;
-  border-bottom: 1px solid var(--c-border-soft);
-}
-.demand-panel__row:last-child { border-bottom: none; }
-.demand-panel__course {
-  display: flex; flex-direction: column;
-  font-size: var(--fs-sm);
-  overflow: hidden;
-}
-.demand-panel__course strong { font-size: var(--fs-md); }
-.demand-panel__course span {
-  color: var(--c-text-muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.demand-panel__track {
-  position: relative;
-  height: 26px; background: var(--c-muted-bg); border-radius: 8px; overflow: hidden;
-}
-.demand-panel__fill { height: 100%; border-radius: 8px; transition: width .4s; }
-.demand-panel__min { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--c-text); opacity: .55; }
-.demand-panel__fill.is-low { background: var(--c-text-muted); opacity: .55; }
-.demand-panel__fill.is-ok  { background: var(--c-ai-grad); }
-.demand-panel__count {
-  text-align: right;
-  padding-left: var(--sp-3);
-  padding-right: var(--sp-2);
-  white-space: nowrap;
-  font-weight: 700;
-  font-size: var(--fs-xl);
-}
-.demand-panel__count.is-ok { color: var(--c-success); }
-.demand-panel__count small { font-size: var(--fs-sm); font-weight: 500; color: var(--c-text-muted); }
-.demand-panel__badge {
-  display: block;
-  font-size: 9px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  margin-top: 2px;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-.demand-panel__badge.is-full { background: var(--c-danger-soft); color: var(--c-danger); }
-.demand-panel__legend {
-  display: flex; flex-wrap: wrap; gap: var(--sp-5);
-  font-size: var(--fs-sm); color: var(--c-text-muted);
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--c-border);
-}
-.demand-panel__legend-line { display: inline-block; width: 2px; height: 12px; background: var(--c-text); opacity: .55; margin-right: 6px; vertical-align: -1px; }
 
 
 /* Conflicto: un curso y su prerrequisito seleccionados al mismo tiempo */
@@ -353,12 +295,6 @@
 
   /* Panel de demanda: más compacto */
   .demand-panel { padding: var(--sp-3); }
-  .demand-panel__row {
-    grid-template-columns: 1fr 80px 50px;
-    font-size: 11px;
-  }
-  .demand-panel__track { height: 12px; }
-  .demand-panel__list  { max-height: 320px; }
 
   /* Tooltip: se sale de pantalla → lo ocultamos en móvil */
   .demand__tooltip { display: none; }
@@ -379,8 +315,6 @@
 
 @media (max-width: 700px) {
   .demand-kpis { grid-template-columns: 1fr; }
-  .demand-panel__row { grid-template-columns: 1fr 64px; }
-  .demand-panel__track { grid-column: 1 / -1; grid-row: 2; }
 }
 
 /* ---------- Horario propuesto / sondeo 2 / horario guía ---------- */
@@ -392,9 +326,6 @@
 .plan-course__slots { margin: 0 0 8px 18px; font-size: 14px; }
 
 /* Demanda en la columna lateral (360px): nombre y número arriba, barra abajo */
-.summer__grid > aside .demand-panel__row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
-.summer__grid > aside .demand-panel__track { grid-column: 1 / -1; grid-row: 2; }
-.summer__grid > aside .demand-panel__count { padding-left: 0; font-size: var(--fs-lg); }
 .summer__grid > aside .demand-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .summer__grid > aside .demand-kpis * { overflow-wrap: anywhere; }
 
@@ -406,13 +337,13 @@
 }
 .round2-pick__main { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .round2-pick__review { color: var(--c-warning); font-weight: 600; }
-.round2-commit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.round2-commit label {
+.commit-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.commit-picker label {
   display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; font-size: 14px;
   border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface);
 }
-.round2-commit label.is-on { border-color: var(--c-primary); font-weight: 600; }
-.round2-commit input { width: 16px; height: 16px; margin: 0; }
+.commit-picker label.is-on { border-color: var(--c-primary); font-weight: 600; }
+.commit-picker input { width: 16px; height: 16px; margin: 0; }
 .round2-pick.is-on { border-color: var(--c-primary); background: var(--c-primary-soft); }
 .round2-pick.is-off { opacity: .6; }
 .round2-pick.is-off .round2-pick__main { cursor: not-allowed; }

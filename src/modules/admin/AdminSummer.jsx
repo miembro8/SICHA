@@ -140,9 +140,10 @@ export default function AdminSummer() {
         </div>
       )}
 
-      {['confirmacion_final', 'cursos_confirmados'].includes(period.current_state) && (
-        <CommitmentCharts rows={rows.filter(r => r.course_status === 'confirmado')} />
-      )}
+      {/* Sondeo 1: todos los cursos con votos. Desde el sondeo 2: solo los que se abren. */}
+      <CommitmentCharts rows={rows.filter(r => (
+        ['confirmacion_final', 'cursos_confirmados'].includes(period.current_state)
+          ? r.course_status === 'confirmado' : r.interested > 0))} />
 
       <Card title={`Demanda del sondeo · ${period.name}`}
         actions={rows.length > 0 && (
@@ -152,7 +153,7 @@ export default function AdminSummer() {
         )}>
         <p className="admin__muted">
           El mínimo y el tope por sección se pueden cambiar por curso. Cuando decidas, marca qué cursos
-          se abren; luego pasa el periodo a «Cursos confirmados».
+          se abren y asigna su docente.
         </p>
         {error && <div className="alert alert--error">{error}</div>}
         {rows.length === 0 ? (
