@@ -35,7 +35,8 @@ export const NAV = {
       { to: '/admin/periodos',    label: 'Periodos y publicación',  icon: 'layers' },
       { to: '/admin/verano',      label: 'Verano: demanda',         icon: 'chart' },
       { to: '/admin/propuestas',  label: 'Horarios enviados',       icon: 'check' },
-      { to: '/admin/solicitudes', label: 'Solicitudes de cambio',   icon: 'swap' }
+      { to: '/admin/solicitudes', label: 'Solicitudes de cambio',   icon: 'swap' },
+      { to: '/admin/historial',   label: 'Historial de cambios',    icon: 'clock' }
     ]}
   ]
 }

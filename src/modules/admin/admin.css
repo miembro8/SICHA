@@ -81,3 +81,14 @@
 .stage-checks .is-pending::before { content: '!'; left: 5px; color: var(--c-warning); }
 .stage-confirm { display: grid; gap: var(--sp-2); width: min(100%, 460px); box-sizing: border-box; padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-primary-soft); font-size: var(--fs-sm); }
 .stage-confirm__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* Historial de cambios */
+.history { list-style: none; margin: 0; padding: 0; }
+.history__entry { padding: var(--sp-3) 0; border-top: 1px solid var(--c-border-soft); font-size: var(--fs-sm); }
+.history__entry:first-child { border-top: 0; padding-top: 0; }
+.history__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.history__who time { margin-left: auto; }
+.history h4 { margin: 8px 0 2px; font-size: 13px; font-weight: 600; }
+.history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.history__more { margin-top: var(--sp-3); }
+@media (max-width: 640px) { .history__who time { margin-left: 0; flex-basis: 100%; } }

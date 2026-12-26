@@ -43,6 +43,15 @@ export async function linkTeacherName(teacherName, teacherId) {
   return data
 }
 
+/* ---------- Historial: quién cambió qué y cuándo ---------- */
+export async function getHistory({ before = null, role = null, search = null, tables = null } = {}) {
+  const { data, error } = await supabase.rpc('admin_history', {
+    p_before: before, p_role: role || null, p_search: search || null, p_tables: tables
+  })
+  if (error) throw error
+  return data
+}
+
 /* ---------- Periodos ---------- */
 export async function createPeriod({ code, type, name, surveyClosesAt }) {
   const { data, error } = await supabase
