@@ -15,15 +15,14 @@ export const NAV = {
       { to: '/negrita', label: 'Negrita', img: NEGRITA_AVATAR }
     ]}
   ],
-  teacher: [
+  secretary: [
     { title: 'General', items: [
       { to: '/panel', label: 'Panel', icon: 'home' }
     ]},
-    { title: 'Docente', items: [
-      { to: '/docente/solicitudes', label: 'Solicitudes',  icon: 'inbox' },
-      { to: '/docente/horario',     label: 'Mi propuesta', icon: 'edit' },
-      { to: '/docente/propuestas',  label: 'Historial',    icon: 'clock' },
-      { to: '/demanda-verano', label: 'Demanda de verano', icon: 'chart' }
+    { title: 'Secretaría', items: [
+      { to: '/secretaria/horarios', label: 'Armar horarios',    icon: 'edit' },
+      { to: '/secretaria/pedidos',  label: 'Pedidos de cambio', icon: 'inbox' },
+      { to: '/demanda-verano',      label: 'Demanda de verano', icon: 'chart' }
     ]}
   ],
   admin: [
@@ -34,8 +33,9 @@ export const NAV = {
       { to: '/admin/usuarios',    label: 'Usuarios y roles',        icon: 'users' },
       { to: '/admin/periodos',    label: 'Periodos y publicación',  icon: 'layers' },
       { to: '/admin/verano',      label: 'Verano: demanda',         icon: 'chart' },
+      { to: '/secretaria/horarios', label: 'Armar horarios',        icon: 'edit' },
       { to: '/admin/propuestas',  label: 'Horarios enviados',       icon: 'check' },
-      { to: '/admin/solicitudes', label: 'Solicitudes de cambio',   icon: 'swap' },
+      { to: '/secretaria/pedidos', label: 'Pedidos de cambio',      icon: 'swap' },
       { to: '/admin/historial',   label: 'Historial de cambios',    icon: 'clock' }
     ]}
   ]
@@ -43,7 +43,7 @@ export const NAV = {
 
 // Primera pantalla de cada rol (reemplaza la antigua página "Inicio").
 export const HOME_BY_ROLE = {
-  student: '/panel', teacher: '/panel', admin: '/panel'
+  student: '/panel', secretary: '/panel', admin: '/panel'
 }
 
 // Título de la página actual para la barra superior

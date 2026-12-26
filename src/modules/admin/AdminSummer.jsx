@@ -4,7 +4,7 @@ import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
 import {
   upsertSummerCourse, openSummerCourse, discardSummerCourse, restoreSummerCourse, listSummerCatalog,
-  listTeachers, listDocentes, getTeacherHistory, getOpenSections, updatePeriod
+  listDocentes, getTeacherHistory, getOpenSections, updatePeriod
 } from '../../services/admin.service'
 import { watchDemand } from '../student/summer/shared/liveDemand'
 import Card from '../../components/Card'
@@ -21,34 +21,17 @@ import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
 
-// Un docente se identifica por su nombre en el registro; una cuenta que aún no figura en él, por su id
-const keyOf = t => (t.teacher_name ? `name:${t.teacher_name}` : `id:${t.teacher_id}`)
-const fromKey = k => (k.startsWith('id:') ? { teacher_id: k.slice(3) } : { teacher_name: k.slice(5) })
-
 /* Docente propuesto para un grupo. Primero los que dictaron el curso, según el horario del último ciclo regular. */
-function TeacherSelect({ title, value, past, docentes, teachers, disabled, onChange }) {
-  const accountOf = id => teachers.find(t => t.id === id)
-  const label = new Map([
-    ...docentes.map(d => {
-      const account = accountOf(d.teacher_id)
-      // Si la cuenta tiene otro nombre (cuentas de prueba), se indica cuál es
-      return [keyOf(d), account && account.full_name !== d.teacher_name ? `${d.teacher_name} (${account.full_name})` : d.teacher_name]
-    }),
-    ...teachers.filter(t => !docentes.some(d => d.teacher_id === t.id)).map(t => [`id:${t.id}`, t.full_name || t.email])
-  ])
-  const pastKeys = past.map(keyOf)
-  const withAccount = new Set(docentes.filter(d => d.teacher_id).map(keyOf))
-  const others = [...label.keys()].filter(k => !pastKeys.includes(k))
-  const hasAccount = k => k.startsWith('id:') || withAccount.has(k)
-  const option = k => <option key={k} value={k}>{label.get(k) ?? k.slice(5)}</option>
+function TeacherSelect({ title, value, past, docentes, disabled, onChange }) {
+  const pastNames = past.map(t => t.teacher_name)
+  const option = name => <option key={name} value={name}>{name}</option>
   return (
     <label className="admin__section">
       {title && <span>{title}</span>}
       <select className="form-select" aria-label={title ?? 'Docente'} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
         <option value="">Elige docente…</option>
-        {pastKeys.length > 0 && <optgroup label={`Dictó este curso en ${past[0].period_code}`}>{pastKeys.map(option)}</optgroup>}
-        <optgroup label="Con cuenta">{others.filter(hasAccount).map(option)}</optgroup>
-        <optgroup label="Sin cuenta todavía">{others.filter(k => !hasAccount(k)).map(option)}</optgroup>
+        {pastNames.length > 0 && <optgroup label={`Dictó este curso en ${past[0].period_code}`}>{pastNames.map(option)}</optgroup>}
+        <optgroup label="Otros docentes">{docentes.filter(d => !pastNames.includes(d)).map(option)}</optgroup>
       </select>
     </label>
   )
@@ -57,7 +40,7 @@ function TeacherSelect({ title, value, past, docentes, teachers, disabled, onCha
 // En verano se proponen 1 o 2 docentes por curso; la sección la designa la facultad
 const MAX_GROUPS = 2
 
-function Row({ r, periodId, locked, canRestore, teachers, docentes, past, open, onDone }) {
+function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
@@ -71,20 +54,19 @@ function Row({ r, periodId, locked, canRestore, teachers, docentes, past, open, 
   const groups = count ?? (isOpen && open.length ? open.length : suggested)
   // Se sugiere a quienes dictaron la teoría; si fue uno solo, a él en los dos grupos
   const theory = past.filter(t => t.section_code)
-  const likely = (theory.length ? theory : past).map(keyOf)
+  const likely = (theory.length ? theory : past).map(t => t.teacher_name)
   const chosen = Array.from({ length: groups }, (_, i) =>
-    picks[i] ?? (isOpen && open[i] ? keyOf(open[i]) : likely[i] ?? likely[0] ?? ''))
-  const withoutAccount = docentes.filter(d => !d.teacher_id && chosen.includes(keyOf(d))).map(d => d.teacher_name)
+    picks[i] ?? (isOpen && open[i] ? open[i].teacher_name : likely[i] ?? likely[0] ?? ''))
 
   const limitsChanged = min !== r.min_interested || cap !== r.section_capacity
-  const teachersChanged = isOpen && (groups !== open.length || chosen.some((k, i) => k !== keyOf(open[i])))
+  const teachersChanged = isOpen && (groups !== open.length || chosen.some((k, i) => k !== open[i].teacher_name))
   const missing = chosen.includes('')
 
   async function decide(toOpen) {
     setBusy(true); setError(null)
     try {
       if (toOpen) {
-        await openSummerCourse({ periodId, courseId: r.course_id, teachers: chosen.map(fromKey), min, capacity: cap })
+        await openSummerCourse({ periodId, courseId: r.course_id, teacherNames: chosen, min, capacity: cap })
       } else {
         await discardSummerCourse(periodId, r.course_id)
       }
@@ -120,19 +102,14 @@ function Row({ r, periodId, locked, canRestore, teachers, docentes, past, open, 
       </td>
       <td className="admin__teachers">
         {chosen.map((k, i) => (
-          <TeacherSelect key={i} title={groups === 1 ? null : `Grupo ${i + 1}`} value={k} past={past} docentes={docentes} teachers={teachers}
+          <TeacherSelect key={i} title={groups === 1 ? null : `Grupo ${i + 1}`} value={k} past={past} docentes={docentes}
             disabled={busy} onChange={v => setPicks(p => ({ ...p, [i]: v }))} />
         ))}
-        {withoutAccount.length > 0 && (
-          <p className="admin__muted">
-            Sin cuenta: {withoutAccount.join(', ')}. Para que arme su horario, vincúlalo en «Usuarios y roles».
-          </p>
-        )}
       </td>
       <td className="admin__decision">
         <span className={`admin__state ${isOpen ? 'is-active' : ''}`}>{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</span>
         {!locked && <div className="admin__actions">
-          {/* Abierto: un solo botón guarda mínimo, tope y docentes. Al docente que ya estaba no se le avisa otra vez. */}
+          {/* Abierto: un solo botón guarda mínimo, tope y docentes. Si el docente no cambia, no se avisa otra vez a la secretaría. */}
           {isOpen ? (
             <Button size="sm" variant="primary" disabled={busy || missing || !(limitsChanged || teachersChanged)}
               onClick={() => decide(true)}>Guardar cambios</Button>
@@ -163,7 +140,6 @@ function Row({ r, periodId, locked, canRestore, teachers, docentes, past, open, 
 export default function AdminSummer() {
   const [period, setPeriod] = useState(null)
   const [rows, setRows] = useState([])
-  const [teachers, setTeachers] = useState([])
   const [docentes, setDocentes] = useState([])
   const [history, setHistory] = useState([])
   const [openSections, setOpenSections] = useState([])
@@ -187,7 +163,6 @@ export default function AdminSummer() {
       try {
         const p = await getActiveSummerPeriod()
         setPeriod(p)
-        listTeachers().then(setTeachers, () => setTeachers([]))
         listDocentes().then(setDocentes, e => setError(e.message))
         listSummerCatalog().then(setCatalog, e => setError(e.message))
         getTeacherHistory().then(setHistory, e => setError(e.message))
@@ -271,7 +246,7 @@ export default function AdminSummer() {
         ) : (<>
         <p className="admin__muted">
           Al abrir un curso propones 1 o 2 docentes. Si los alumnos pasan del tope, SICHA sugiere dos grupos: pueden ser
-          del mismo docente o de dos distintos. La sección (A, B…) la designa la facultad y sale con el horario oficial.
+          del mismo docente o de dos distintos. La secretaría recibe un aviso y arma el horario. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
         <p className="admin__muted">
           Puedes abrir, cambiar docente o descartar en cualquier momento hasta la decisión final, también con el
@@ -298,7 +273,7 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Grupos</th><th>Docentes propuestos</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} canRestore={beforeFinal} teachers={teachers} docentes={docentes}
+                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} canRestore={beforeFinal} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
             </table>

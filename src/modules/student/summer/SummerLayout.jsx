@@ -31,7 +31,7 @@ const STATE_COMPONENT = {
 const STATE_LABEL = {
   sondeo_abierto:          'sondeo 1 abierto',
   sondeo_cerrado:          'sondeo 1 cerrado',
-  cursos_en_evaluacion:    'cursos en evaluación (los docentes arman el horario)',
+  cursos_en_evaluacion:    'cursos en evaluación (la secretaría arma el horario)',
   confirmacion_final:      'sondeo 2',
   sondeo_2_cerrado:        'sondeo 2 cerrado',
   cursos_confirmados:      'decisión final: cursos que se abren',

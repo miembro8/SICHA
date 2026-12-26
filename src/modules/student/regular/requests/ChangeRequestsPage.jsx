@@ -26,8 +26,8 @@ const STATUS_LABEL = {
   aprobada:     'Aprobada',
   rechazada:    'Rechazada',
   en_conflicto: 'En conflicto con otra solicitud',
-  reemplazada:  'Reemplazada: el docente eligió otro horario',
-  sin_respuesta: 'No se aplicó: el docente cerró su horario'
+  reemplazada:  'Reemplazada: se eligió otro horario',
+  sin_respuesta: 'No se aplicó: la secretaría cerró el horario'
 }
 
 const OPEN_STATES = ['horarios_en_elaboracion']
@@ -137,14 +137,14 @@ export default function ChangeRequestsPage() {
                       : ` → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`)}
                     {r.details && ` → ${r.details}`}
                     {r.reviewer_comment && (
-                      <div className="u-muted" style={{ fontSize: 12 }}>Docente: {r.reviewer_comment}</div>
+                      <div className="u-muted" style={{ fontSize: 12 }}>Respuesta: {r.reviewer_comment}</div>
                     )}
                   </td>
                   <td data-label="Estado">
                     {r.status === 'aprobada' && r.request_type === 'mover_horario'
                       ? (r.is_applied
                           ? 'Aplicado'
-                          : <>Aceptado<div className="u-muted" style={{ fontSize: 12 }}>Se verá cuando el docente envíe su horario final</div></>)
+                          : <>Aceptado<div className="u-muted" style={{ fontSize: 12 }}>Se verá cuando la secretaría envíe el horario final</div></>)
                       : (STATUS_LABEL[r.status] ?? r.status)}
                   </td>
                   <td>

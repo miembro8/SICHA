@@ -9,8 +9,11 @@ import { HISTORY_AREAS, TABLE_LABEL, ACTION_LABEL, fieldText } from './historyTe
 import { shortDate } from './localDate'
 import './admin.css'
 
-const ROLES = { student: 'Estudiante', teacher: 'Docente', admin: 'Administrador' }
+const ROLES = { student: 'Estudiante', secretary: 'Secretaría', teacher: 'Docente', admin: 'Administrador' }
 const SHOWN = 6
+
+// Las horas de la disponibilidad ya salen en el nombre del registro
+const fieldsOf = it => it.fields.filter(f => f.field !== 'slots')
 
 function Items({ items }) {
   // Seguidos y de la misma tabla van bajo un solo título
@@ -27,7 +30,7 @@ function Items({ items }) {
         {g.items.map((it, j) => (
           <li key={j}>
             {ACTION_LABEL[it.action]}: {it.label ?? 'un registro que ya no existe'}
-            {it.fields.length > 0 && <span className="admin__muted"> ({it.fields.map(f => fieldText(it.table, f)).join('; ')})</span>}
+            {fieldsOf(it).length > 0 && <span className="admin__muted"> ({fieldsOf(it).map(f => fieldText(it.table, f)).join('; ')})</span>}
           </li>
         ))}
       </ul>
@@ -107,7 +110,8 @@ export default function AdminHistory() {
           <select className="form-select" aria-label="Quién hizo el cambio" value={role} onChange={e => setRole(e.target.value)}>
             <option value="">Todas las personas</option>
             <option value="student">Estudiantes</option>
-            <option value="teacher">Docentes</option>
+            <option value="secretary">Secretaría</option>
+            <option value="teacher">Docentes (antes)</option>
             <option value="admin">Administrador</option>
             <option value="sistema">Sistema</option>
           </select>

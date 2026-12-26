@@ -386,7 +386,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                 {chosen.length === 0
                   ? <p className="u-muted" style={{ margin: 0 }}>Cuando elijas un curso, su horario aparece aquí.</p>
                   : gridSections.every(s => s.slots.length === 0)
-                    ? <p className="u-muted" style={{ margin: 0 }}>Lo que elegiste todavía no tiene horario. Aparecerá aquí cuando el docente lo comparta.</p>
+                    ? <p className="u-muted" style={{ margin: 0 }}>Lo que elegiste todavía no tiene horario. Aparecerá aquí cuando la secretaría lo comparta.</p>
                     : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
               </Card>
             )}

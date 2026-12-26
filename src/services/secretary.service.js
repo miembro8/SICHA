@@ -3,62 +3,95 @@ import { getActivePeriod } from './periods.service'
 import { PROPOSAL_STATUS } from './statusMaps'
 import { dayName, dayNumber, hhmm } from '../shared/schedule/days'
 
-/* El docente trabaja sobre el ciclo regular activo; si no hay, sobre el de verano.
-   En verano no hay solicitudes de cambio ni horario de partida: lo arma desde cero. */
-export async function getTeacherPeriod() {
+/* La secretaría trabaja sobre el periodo activo (solo hay uno): regular o verano.
+   El horario se arma por docente, porque nadie puede estar en dos lugares a la vez. */
+export async function getSchedulePeriod() {
   return (await getActivePeriod('regular')) ?? (await getActivePeriod('verano'))
 }
 
-/* ---------- Mis cursos (secciones vinculadas a mi cuenta) ---------- */
-export async function getMyOfferings(periodId, teacherId) {
-  const { data, error } = await supabase
-    .from('v_published_sections')
-    .select('section_id, section_code, course_id, course_code, course_name, cycle')
-    .eq('period_id', periodId)
-    .eq('teacher_id', teacherId)
-    .order('course_code')
-  if (error) throw error
-  const byCourse = new Map()
-  for (const s of data ?? []) {
-    if (!byCourse.has(s.course_id)) {
-      byCourse.set(s.course_id, {
-        offering_id: s.course_id,
-        course_id: s.course_id,
-        course_code: s.course_code,
-        course_name: s.course_name,
-        cycle: s.cycle,
-        sections: []
-      })
-    }
-    byCourse.get(s.course_id).sections.push({ id: s.section_id, code: s.section_code })
-  }
-  return [...byCourse.values()]
+const mapStatus = p => ({ ...p, db_status: p.status, status: PROPOSAL_STATUS[p.status] ?? p.status })
+const slotText = s => `${dayName(s.day_of_week).slice(0, 3)} ${hhmm(s.start_time)}–${hhmm(s.end_time)}`
+const byTime = (a, b) => a.day_of_week - b.day_of_week || a.start_time.localeCompare(b.start_time)
+
+/* Situación del horario de una sección, a partir del último horario de su docente */
+function sectionStage(section, proposal, isSummer) {
+  const mine = (proposal?.proposal_slots ?? []).filter(s => s.section_id === section.section_id)
+  if (!proposal) return { stage: isSummer ? 'empty' : 'reference', slots: section.slots }
+  if (proposal.status === 'aprobada') return mine.length ? { stage: 'final', slots: mine } : { stage: 'left_out', slots: [] }
+  if (proposal.returned_at && !proposal.shared_at) return { stage: 'returned', slots: mine }
+  if (!mine.length) return { stage: 'empty', slots: [] }
+  return { stage: proposal.shared_at ? 'shared' : 'draft', slots: mine }
 }
 
-/* ---------- Propuestas ---------- */
-const mapStatus = p => ({ ...p, db_status: p.status, status: PROPOSAL_STATUS[p.status] ?? p.status })
+/* Cursos abiertos del periodo con su docente, su horario y en qué va */
+export async function getScheduleBoard(period) {
+  const [secs, props] = await Promise.all([
+    supabase.from('v_published_sections')
+      .select('section_id, section_code, course_id, course_code, course_name, cycle, teacher_name, school_code, slots')
+      .eq('period_id', period.id).order('course_name').order('section_code'),
+    supabase.from('schedule_proposals')
+      .select('id, teacher_name, status, version, shared_at, returned_at, proposal_slots (section_id, day_of_week, start_time, end_time)')
+      .eq('period_id', period.id).order('version')
+  ])
+  if (secs.error) throw secs.error
+  if (props.error) throw props.error
+  const latest = new Map((props.data ?? []).map(p => [p.teacher_name, p]))
+  const isSummer = period.type === 'verano'
+  const rows = secs.data ?? []
+  return rows.map(s => {
+    const { stage, slots } = sectionStage(s, latest.get(s.teacher_name), isSummer)
+    const siblings = rows.filter(x => x.course_id === s.course_id)
+    return {
+      ...s, stage,
+      // Verano: sin letra; dos grupos del mismo curso se distinguen como «Grupo 1» y «Grupo 2»
+      section_code: isSummer ? null : s.section_code,
+      group_label: isSummer && siblings.length > 1 ? `Grupo ${siblings.indexOf(s) + 1}` : null,
+      schedule_text: [...slots].sort(byTime).map(slotText).join(', ')
+    }
+  })
+}
 
-export async function getMyProposals(periodId, teacherId) {
-  const { data, error } = await supabase
-    .from('schedule_proposals')
-    .select('id, status, version, submitted_at, resolved_at, created_at, proposal_slots (section_id)')
-    .eq('period_id', periodId)
-    .eq('teacher_id', teacherId)
-    .order('created_at', { ascending: false })
+/* ---------- Horario de un docente ---------- */
+export async function openSchedule(periodId, teacherName) {
+  const { data, error } = await supabase.rpc('open_schedule', { p_period_id: periodId, p_teacher_name: teacherName })
   if (error) throw error
-  return (data ?? []).map(p => ({
-    ...mapStatus(p),
-    proposal_sections: [...new Set(p.proposal_slots.map(s => s.section_id))].map(section_id => ({ section_id }))
-  }))
+  return data
+}
+
+/* Lo que el administrador pidió corregir la última vez que devolvió el horario */
+export async function getReturnComment(proposalId) {
+  const { data, error } = await supabase.from('approval_log').select('comment')
+    .eq('proposal_id', proposalId).eq('action', 'devolver').order('id', { ascending: false }).limit(1)
+  if (error) throw error
+  return data?.[0]?.comment ?? null
+}
+
+/* ---------- Disponibilidad que envía el docente ---------- */
+export async function getAvailability(periodId, teacherName) {
+  const { data, error } = await supabase.from('teacher_availability').select('slots, note')
+    .eq('period_id', periodId).eq('teacher_name', teacherName).maybeSingle()
+  if (error) throw error
+  return {
+    note: data?.note ?? '',
+    slots: (data?.slots ?? []).map(s => ({ ...s, day_of_week: dayName(s.day_of_week) }))
+  }
+}
+
+export async function saveAvailability(periodId, teacherName, { slots, note }) {
+  const { error } = await supabase.rpc('save_teacher_availability', {
+    p_period_id: periodId, p_teacher_name: teacherName, p_note: note,
+    p_slots: slots.map(s => ({ ...s, day_of_week: dayNumber(s.day_of_week) }))
+  })
+  if (error) throw error
 }
 
 export async function getProposalDetail(proposalId) {
   const { data, error } = await supabase
     .from('schedule_proposals')
     .select(`
-      id, period_id, teacher_id, status, version, submitted_at, resolved_at, shared_at, returned_at,
+      id, period_id, teacher_name, status, version, submitted_at, resolved_at, shared_at, returned_at,
       proposal_slots (
-        id, section_id, day_of_week, start_time, end_time, category, classroom_id,
+        id, section_id, day_of_week, start_time, end_time, category, classroom_id, teacher_name,
         classrooms (id, name, type)
       )
     `)
@@ -66,13 +99,12 @@ export async function getProposalDetail(proposalId) {
     .single()
   if (error) throw error
 
-  // Secciones: las del docente en el periodo + las que ya tengan bloques
-  const slotSectionIds = [...new Set(data.proposal_slots.map(s => s.section_id))]
+  // Secciones del docente en el periodo
   const { data: secs, error: e2 } = await supabase
     .from('sections')
-    .select('id, code, teacher_id, is_open, courses (id, code, name)')
+    .select('id, code, is_open, courses (id, code, name)')
     .eq('period_id', data.period_id)
-    .or(`teacher_id.eq.${data.teacher_id}${slotSectionIds.length ? `,id.in.(${slotSectionIds.join(',')})` : ''}`)
+    .eq('teacher_name', data.teacher_name)
     .order('code')
   if (e2) throw e2
 
@@ -91,12 +123,6 @@ export async function getProposalDetail(proposalId) {
   }
 }
 
-export async function createDraft({ periodId }) {
-  const { data, error } = await supabase.rpc('create_proposal_draft', { p_period_id: periodId })
-  if (error) throw error
-  return data
-}
-
 export async function replaceProposalSlots(proposalId, slots) {
   const { error } = await supabase.rpc('replace_proposal_slots', {
     p_proposal_id: proposalId,
@@ -106,7 +132,8 @@ export async function replaceProposalSlots(proposalId, slots) {
       start_time:   s.start_time,
       end_time:     s.end_time,
       category:     s.category,
-      classroom_id: s.classroom_id || null
+      classroom_id: s.classroom_id || null,
+      teacher_name: s.teacher_name || null
     }))
   })
   if (error) throw error
@@ -129,14 +156,14 @@ export async function checkProposal(proposalId) {
 }
 
 /* ---------- Solicitudes de cambio (agrupadas) ---------- */
-export async function getMySuggestionGroups(periodId, teacherId) {
+export async function getRequestGroups(periodId, teacherName = null) {
   let q = supabase
     .from('v_change_demand')
     .select('*')
     .eq('period_id', periodId)
     .order('section_id')
     .order('rank')
-  if (teacherId) q = q.eq('teacher_id', teacherId)
+  if (teacherName) q = q.eq('teacher_name', teacherName)
   const { data, error } = await q
   if (error) throw error
   return (data ?? []).map(g => ({
@@ -157,7 +184,7 @@ export async function getMySuggestionGroups(periodId, teacherId) {
   }))
 }
 
-export async function resolveSuggestionGroup(key, status, comment = null) {
+export async function resolveRequestGroup(key, status, comment = null) {
   const { data, error } = await supabase.rpc('resolve_change_group', {
     p_proposal_key: key,
     p_status: status === 'accepted' ? 'aprobada' : status === 'rejected' ? 'rechazada' : status,
@@ -168,11 +195,12 @@ export async function resolveSuggestionGroup(key, status, comment = null) {
 }
 
 /* ---------- Horario del periodo anterior (referencia) ---------- */
-export async function getReferenceSchedules(teacherId, currentPeriodId) {
+export async function getReferenceSchedules(teacherName, currentPeriodId) {
   const { data, error } = await supabase
     .from('v_schedule')
     .select('period_id, period_code, course_code, course_name, section_code, day_of_week, start_time, end_time, category, classroom_name')
-    .eq('teacher_id', teacherId)
+    .eq('teacher_name', teacherName)
+    .eq('period_type', 'regular')
     .neq('period_id', currentPeriodId)
     .order('period_code', { ascending: false })
     .order('day_of_week')
@@ -221,7 +249,7 @@ export async function checkSummerSlot(proposalId, slot) {
   return data ?? []
 }
 
-/* Verano: cursos que no se abren y el motivo, dicho para el docente */
+/* Verano: cursos que no se abren y el motivo, dicho para la secretaría */
 export async function getDiscardedSummerCourses(periodId) {
   const { data, error } = await supabase
     .from('summer_course_settings')

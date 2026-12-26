@@ -2,12 +2,7 @@ import { supabase } from './supabase'
 import { PROPOSAL_STATUS, LOG_ACTION } from './statusMaps'
 import { dayName, hhmm } from '../shared/schedule/days'
 
-/* Nombre del docente según sus secciones; el de la cuenta, solo si el horario no tiene bloques */
-const teacherNameOf = p =>
-  [...new Set((p?.proposal_slots ?? []).map(s => s.sections?.teacher_name).filter(Boolean))].join(', ')
-    || p?.teacher?.full_name || '—'
-
-/* Horarios que los docentes ya enviaron (solo el admin) */
+/* Horarios finales que la secretaría ya envió (solo el admin) */
 export async function getMyQueue() {
   const { data, error } = await supabase.rpc('proposals_waiting_for_me')
   if (error) throw error
@@ -19,9 +14,9 @@ export async function getMyQueue() {
     .from('schedule_proposals')
     .select(`
       id,
-      teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
+      teacher_name,
       schools (name), academic_periods (type),
-      proposal_slots (id, section_id, sections (teacher_name))
+      proposal_slots (id, section_id)
     `)
     .in('id', ids)
   if (e2) throw e2
@@ -33,7 +28,7 @@ export async function getMyQueue() {
       proposal_id: r.id,
       status: PROPOSAL_STATUS[r.status] ?? r.status,
       submitted_at: r.submitted_at,
-      teacher_name: teacherNameOf(x),
+      teacher_name: r.teacher_name,
       school_name: x.schools?.name,
       is_summer: x.academic_periods?.type === 'verano',
       sections_count: new Set((x.proposal_slots ?? []).map(s => s.section_id)).size,
@@ -48,9 +43,9 @@ export async function getSharedSchedules() {
     .from('schedule_proposals')
     .select(`
       id, shared_at,
-      teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
+      teacher_name,
       academic_periods!inner (is_active, type),
-      proposal_slots (section_id, sections (teacher_name))
+      proposal_slots (section_id)
     `)
     .eq('status', 'borrador')
     .eq('academic_periods.is_active', true)
@@ -59,7 +54,7 @@ export async function getSharedSchedules() {
     .order('shared_at', { ascending: false })
   if (error) throw error
   return (data ?? []).map(p => ({
-    proposal_id: p.id, shared_at: p.shared_at, teacher_name: teacherNameOf(p),
+    proposal_id: p.id, shared_at: p.shared_at, teacher_name: p.teacher_name,
     sections_count: new Set(p.proposal_slots.map(s => s.section_id)).size, slots_count: p.proposal_slots.length
   }))
 }
@@ -71,7 +66,7 @@ export async function getProposalForReview(proposalId) {
       .from('schedule_proposals')
       .select(`
         id, status, version, submitted_at, resolved_at, shared_at,
-        teacher:profiles!schedule_proposals_teacher_id_fkey (full_name),
+        teacher_name,
         schools (name), academic_periods (type, state),
         proposal_slots (
           id, section_id, day_of_week, start_time, end_time, category, classroom_id,
@@ -122,14 +117,14 @@ export async function getProposalForReview(proposalId) {
       version: p.version,
       submitted_at: p.submitted_at,
       shared_at: p.shared_at,
-      teacher_name: teacherNameOf(p),
+      teacher_name: p.teacher_name,
       school_name: p.schools?.name
     },
     log: (logRes.data ?? []).map(l => ({
       ...l,
       action: LOG_ACTION[l.action] ?? l.action,
       from_status: PROPOSAL_STATUS[l.from_status] ?? l.from_status,
-      actor_name: l.actor_role === 'teacher' ? teacherNameOf(p) : l.actor?.full_name ?? '—'
+      actor_name: l.actor_role === 'teacher' ? p.teacher_name : l.actor?.full_name ?? '—'
     })),
     sections,
     slots: p.proposal_slots.map(s => ({
@@ -152,13 +147,13 @@ async function transition(proposalId, action, comment) {
 
 
 export async function returnProposal(proposalId, comment) {
-  if (!comment || !comment.trim()) throw new Error('Indica qué debe corregir el docente')
+  if (!comment || !comment.trim()) throw new Error('Indica qué hay que corregir')
   return transition(proposalId, 'devolver', comment)
 }
 
 /* Verano: devolver un horario que los alumnos ya ven; ellos pasan a ver «Horario en revisión» */
 export async function returnSharedSchedule(proposalId, comment) {
-  if (!comment || !comment.trim()) throw new Error('Indica qué debe corregir el docente')
+  if (!comment || !comment.trim()) throw new Error('Indica qué hay que corregir')
   const { error } = await supabase.rpc('return_summer_schedule', { p_proposal_id: proposalId, p_comment: comment })
   if (error) throw error
 }

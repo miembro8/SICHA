@@ -9,8 +9,9 @@ const CATEGORIES = [
   { value: 'Practica',   label: 'Práctica' }
 ]
 
-/* onCheck (verano): revisa el bloque antes de agregarlo y devuelve { blocks: [], warnings: [] } */
-export default function SlotEditor({ sections, classrooms, onAdd, onCheck, disabled }) {
+/* onCheck: revisa el bloque antes de agregarlo y devuelve { blocks: [], warnings: [] }.
+   weekOnly (verano): solo días y horas que se ven en «Vista semanal» */
+export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekOnly = false, disabled }) {
   const [sectionId, setSectionId] = useState(sections[0]?.section_id ?? '')
   const [day, setDay]             = useState('Lunes')
   const [start, setStart]         = useState('08:00')
@@ -39,9 +40,8 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, disab
       category,
       classroom_id: classroomId || null
     }
-    if (!onCheck) return onAdd(slot)
     // En verano el bloque solo se ve en «Vista semanal»: no puede quedar fuera de sus horas
-    if (Number(start.slice(0, 2)) < HOUR_START || end > `${HOUR_END}:00`) {
+    if (weekOnly && (Number(start.slice(0, 2)) < HOUR_START || end > `${HOUR_END}:00`)) {
       return setError(`La clase debe estar entre las ${String(HOUR_START).padStart(2, '0')}:00 y las ${HOUR_END}:00`)
     }
 
@@ -72,7 +72,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, disab
       <div>
         <label>Día</label>
         <select value={day} onChange={e => setDay(e.target.value)} disabled={locked}>
-          {(onCheck ? WEEK_DAYS : DAYS).map(d => <option key={d}>{d}</option>)}
+          {(weekOnly ? WEEK_DAYS : DAYS).map(d => <option key={d}>{d}</option>)}
         </select>
       </div>
 

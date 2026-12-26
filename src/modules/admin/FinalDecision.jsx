@@ -49,9 +49,9 @@ export default function FinalDecision({ period, onReady }) {
           </ul>
         </section>
       ))}
-      {blocked && <div className="alert alert--warning">Espera a que el docente comparta su horario, o descarta el curso en «Verano: demanda».</div>}
+      {blocked && <div className="alert alert--warning">Espera a que la secretaría comparta el horario, o descarta el curso en «Verano: demanda».</div>}
       {needsDate && <div className="alert alert--warning">Antes guarda la fecha del «Plazo para cambiar de curso», para que los alumnos de los cursos que no se abren puedan pasar a otro.</div>}
-      {ready && <p className="admin__muted">Se avisará a los alumnos y a los docentes. No se deshace.</p>}
+      {ready && <p className="admin__muted">Se avisará a los alumnos y a la secretaría. No se deshace.</p>}
     </div>
   )
 }

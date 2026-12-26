@@ -5,12 +5,11 @@ import Icon from '../../components/Icon'
 import { CHRISTMAS, NEGRITA_IMG } from '../../config/season'
 import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summer.service'
 import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
-import { getMySuggestionGroups, getTeacherPeriod, getMyOfferings } from '../../services/teacher.service'
+import { getRequestGroups, getSchedulePeriod, getScheduleBoard } from '../../services/secretary.service'
 import { listUsers } from '../../services/admin.service'
 import './dashboard.css'
 import { prettyCourseName } from '../../shared/courseName'
 import { greetingName } from '../../shared/personName'
-import CourseTitle from '../../components/CourseTitle'
 
 const safe = p => p.then(v => v, () => null)
 
@@ -28,20 +27,25 @@ async function loadStats(role, profile) {
       { label: 'Solicitudes de cambio pendientes', value: requests ? requests.filter(r => r.status === 'pendiente' || r.status === 'en_revision').length : '—', hint: requests ? `${requests.length} en total` : '' }
     ]
   }
-  if (role === 'teacher') {
-    const period = await safe(getTeacherPeriod())
-    const [groups, offerings] = period ? await Promise.all([safe(getMySuggestionGroups(period.id, profile.id)), safe(getMyOfferings(period.id, profile.id))]) : [null, null]
+  if (role === 'secretary') {
+    const period = await safe(getSchedulePeriod())
+    const isSummer = period?.type === 'verano'
+    const [board, groups] = period
+      ? await Promise.all([safe(getScheduleBoard(period)), isSummer ? null : safe(getRequestGroups(period.id))]) : [null, null]
+    const final = board?.filter(r => r.stage === 'final').length
+    const todo = board?.filter(r => ['empty', 'returned', 'left_out'].includes(r.stage)).length
     const top = groups?.length ? [...groups].sort((a, b) => b.demand_count - a.demand_count)[0] : null
     return [
-      { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: groups ? `${groups.length} cambio(s) distintos` : '' },
-      { label: 'Cambio más pedido', value: top ? top.demand_count : '—', hint: top ? `${prettyCourseName(top.course_name) || top.course_code} (${top.section_code}): ${top.from_day ? `${top.from_day} ${top.from_start} → ` : ''}${top.proposed_day ?? 'otro'} ${top.proposed_start ?? ''}` : 'Sin pedidos' },
-      { label: period?.type === 'verano' ? 'Cursos a tu cargo' : 'Secciones a tu cargo',
-        value: !offerings ? '—' : period.type === 'verano' ? offerings.length : offerings.reduce((a, o) => a + o.sections.length, 0), hint: period?.name ?? '' }
+      { label: 'Cursos con horario final', value: board ? `${final}/${board.length}` : '—', hint: period?.name ?? 'No hay periodo activo' },
+      isSummer
+        ? { label: 'Cursos compartidos con los alumnos', value: board ? board.filter(r => r.stage === 'shared').length : '—', hint: 'Falta enviar su horario final' }
+        : { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: top ? `El más pedido: ${prettyCourseName(top.course_name) || top.course_code} (${top.section_code})` : '' },
+      { label: 'Cursos sin horario', value: board ? todo : '—', hint: todo ? 'Ármalos en «Armar horarios»' : '' }
     ]
   }
   if (role === 'admin') {
     const [users, summer, regular] = await Promise.all([safe(listUsers()), safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod())])
-    const [demand, groups] = await Promise.all([summer ? safe(getDemand(summer.id)) : null, regular ? safe(getMySuggestionGroups(regular.id, null)) : null])
+    const [demand, groups] = await Promise.all([summer ? safe(getDemand(summer.id)) : null, regular ? safe(getRequestGroups(regular.id)) : null])
     return [
       { label: 'Usuarios registrados', value: users ? users.length : '—', hint: users ? `${users.filter(u => u.role === 'student').length} estudiantes` : '' },
       { label: 'Cursos de verano que alcanzan el mínimo', value: demand ? demand.filter(d => !d.is_low).length : '—', hint: demand ? `de ${demand.length} con demanda` : 'No hay sondeo activo' },
@@ -57,55 +61,17 @@ const LINKS = {
     { to: '/regular/horarios', icon: 'calendar', title: 'Arma tu horario', desc: 'Prueba combinaciones y detecta cruces.' },
     { to: '/regular/solicitudes', icon: 'swap', title: 'Pedir un cambio', desc: 'Propón otro día u hora para una sección.' }
   ],
-  teacher: [
-    { to: '/docente/solicitudes', icon: 'inbox', title: 'Ver solicitudes', desc: 'Pedidos de tus alumnos, agrupados.' },
-    { to: '/docente/horario', icon: 'edit', title: 'Mi propuesta', desc: 'Ajusta tu horario con alertas de choque.' },
-    { to: '/docente/propuestas', icon: 'clock', title: 'Historial', desc: 'Estado de tus propuestas enviadas.' }
+  secretary: [
+    { to: '/secretaria/horarios', icon: 'edit', title: 'Armar horarios', desc: 'Cursos abiertos, disponibilidad del docente y cruces.' },
+    { to: '/secretaria/pedidos', icon: 'inbox', title: 'Pedidos de cambio', desc: 'Lo que piden los alumnos en el ciclo regular.' },
+    { to: '/demanda-verano', icon: 'chart', title: 'Demanda de verano', desc: 'Cuántos alumnos piden cada curso.' }
   ],
   admin: [
     { to: '/admin/verano', icon: 'chart', title: 'Demanda de verano', desc: 'Gráficos, mínimos y cursos que se abren.' },
-    { to: '/admin/solicitudes', icon: 'swap', title: 'Solicitudes de cambio', desc: 'Mapa de calor y pedidos agrupados.' },
-    { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Asigna docentes y administradores.' },
+    { to: '/secretaria/horarios', icon: 'edit', title: 'Armar horarios', desc: 'Lo que ve y hace la secretaría.' },
+    { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Da acceso a la secretaría y cambia roles.' },
     { to: '/admin/periodos', icon: 'layers', title: 'Periodos', desc: 'Cambia etapas y publica horarios.' }
   ],
-}
-
-/* Docente: sus cursos del periodo activo */
-function TeacherCourses({ profile }) {
-  const [state, setState] = useState(null)
-  useEffect(() => {
-    if (!profile?.id) return
-    ;(async () => {
-      const period = await safe(getTeacherPeriod())
-      const offerings = period ? await safe(getMyOfferings(period.id, profile.id)) : null
-      setState({ period, offerings: offerings ?? [] })
-    })()
-  }, [profile?.id])
-  if (!state) return null
-  return (
-    <>
-      <h3 className="dash__section">Mis cursos{state.period ? ` · ${state.period.name}` : ''}</h3>
-      {state.offerings.length === 0 ? (
-        <p className="u-muted">
-          {state.period?.type === 'verano'
-            ? 'No tienes cursos de verano a tu cargo por ahora. En «Mi propuesta» ves el detalle.'
-            : 'Aún no tienes cursos en este periodo. Entra a «Mi propuesta»: SICHA copia tus cursos y tu horario del ciclo anterior. Si no aparecen, pide al administrador que vincule tu nombre.'}
-        </p>
-      ) : (
-        <div className="dash__courses">
-          {state.offerings.map(o => (
-            <div key={o.offering_id} className="dash__course">
-              <CourseTitle name={o.course_name} code={o.course_code} />
-              <span className="u-muted" style={{ fontSize: 13 }}>
-                {o.cycle ? `Ciclo ${o.cycle} · ` : ''}{o.sections.length}{' '}
-                {state.period?.type === 'verano' ? (o.sections.length === 1 ? 'grupo' : 'grupos') : o.sections.length === 1 ? 'sección' : 'secciones'}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
-  )
 }
 
 export default function Dashboard() {
@@ -154,7 +120,6 @@ export default function Dashboard() {
         ))}
       </section>
 
-      {role === 'teacher' && <TeacherCourses profile={profile} />}
     </div>
   )
 }

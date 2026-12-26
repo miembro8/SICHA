@@ -6,7 +6,8 @@ import CourseBlock from './CourseBlock'
 import { prettyCourseName } from '../../shared/courseName'
 import './schedule-kit.css'
 
-export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
+/* available: horas que puede el docente, [{ day_of_week, start_time, end_time }]; se pintan detrás de los bloques */
+export default function WeekGrid({ sections, conflictKeys, onBlockClick, available = [] }) {
   const today = getTodayName()
   const isMobile = useIsMobile()
   const [activeDay, setActiveDay] = useState(today)
@@ -62,6 +63,11 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
 
         {/* Lista de bloques del día */}
         <div className="week-mobile__list">
+          {available.some(a => a.day_of_week === activeDay) && (
+            <div className="week-mobile__free">
+              Disponible: {available.filter(a => a.day_of_week === activeDay).map(a => `${a.start_time}–${a.end_time}`).join(', ')}
+            </div>
+          )}
           {dayBlocks.length === 0 ? (
             <div className="week-mobile__empty">
               Sin clases este {activeDay.toLowerCase()}
@@ -124,6 +130,10 @@ export default function WeekGrid({ sections, conflictKeys, onBlockClick }) {
           const dayBlocks = blocks.filter(b => b.day === d)
           return (
             <div key={d} className={`week__col ${d === today ? 'is-today' : ''}`}>
+              {available.filter(a => a.day_of_week === d).map(a => (
+                <div key={`${a.start_time}-${a.end_time}`} className="week__free" title={`Disponible ${a.start_time}–${a.end_time}`}
+                  style={{ top: Math.max(topFromTime(a.start_time), 0), height: heightFromRange(a.start_time, a.end_time) }} />
+              ))}
               {dayBlocks.map(b => {
                 const top = topFromTime(b.start)
                 const height = Math.max(heightFromRange(b.start, b.end), 22)

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   setPeriodState, publishSchedule, updatePeriod, getPublishReadiness, getPeriodHistory, listScheduleVersions
 } from '../../services/admin.service'
 import Button from '../../components/Button'
 import { prettyCourseName } from '../../shared/courseName'
+import { prettyPersonName } from '../../shared/personName'
 import FinalDecision from './FinalDecision'
 import { DEFAULT_ENROLLMENT_URL } from '../student/summer/official/OfficialEnrollment'
 import { SUMMER_STAGES, stageIndex, isSummerFinal } from './summerStages'
 import { toLocal, fromLocal, shortDate } from './localDate'
 
-const groups = n => (n === 1 ? 'grupo' : 'grupos')
 const isFuture = iso => Boolean(iso) && new Date(iso) > new Date()
 
 const DATES = {
@@ -96,7 +97,7 @@ function EnrollmentField({ p, busy, run }) {
   )
 }
 
-/* Única forma de publicar: revisa el plazo y los docentes que faltan, y guarda una copia. Es definitivo */
+/* Única forma de publicar: revisa el plazo y que no falte ningún horario final, y guarda una copia. Es definitivo */
 function Publish({ p, busy, run }) {
   const [readiness, setReadiness] = useState(null)
   const [error, setError] = useState(null)
@@ -109,9 +110,9 @@ function Publish({ p, busy, run }) {
   }, [p])
 
   if (error) return <div className="alert alert--error">{error}</div>
-  if (!readiness) return <span className="admin__muted">Revisando qué docentes ya enviaron…</span>
+  if (!readiness) return <span className="admin__muted">Revisando qué horarios ya se enviaron…</span>
 
-  const { pending, unlinked, unpriced } = readiness
+  const { pending, unpriced } = readiness
   const windowOpen = isFuture(p.change_closes_at)
   return (
     <>
@@ -122,13 +123,12 @@ function Publish({ p, busy, run }) {
             : 'El plazo para cambiar de curso ya cerró'}
         </li>
         {pending.length === 0
-          ? <li className="is-ok">Todos los docentes enviaron su horario final</li>
+          ? <li className="is-ok">Todos los cursos tienen su horario final</li>
           : pending.map(t => (
-            <li key={t.teacher_id} className="is-pending">
-              Falta que {t.teacher_name} envíe su horario final ({t.sections} {groups(t.sections)}{t.has_draft ? ', tiene un borrador' : ', no ha empezado'})
+            <li key={t.teacher_name ?? ''} className="is-pending">
+              Falta el horario final de {t.courses} ({t.teacher_name ? prettyPersonName(t.teacher_name) : 'sin docente'}{t.has_draft ? ', está en borrador' : ''})
             </li>
           ))}
-        {unlinked > 0 && <li className="is-pending">{unlinked} {groups(unlinked)} sin cuenta de docente: {unlinked === 1 ? 'saldrá' : 'saldrán'} sin horario</li>}
         {unpriced.map(name => (
           <li key={name} className="is-pending">Falta el precio de {prettyCourseName(name)}: complétalo en «Verano: demanda»</li>
         ))}
@@ -140,13 +140,16 @@ function Publish({ p, busy, run }) {
             ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió."
             onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
         </>
+      ) : pending.length > 0 ? (
+        <p className="admin__muted">
+          Podrás publicar cuando la secretaría envíe {pending.length === 1 ? 'el horario que falta' : 'los horarios que faltan'}. Mira cómo van en <Link to="/secretaria/horarios">«Armar horarios»</Link>.
+        </p>
       ) : (
         <ConfirmButton label="Publicar el horario guía" disabled={busy}
-          yes={pending.length > 0 ? 'Publicar aunque falten docentes' : 'Sí, publicar'}
+          yes="Sí, publicar"
           ask={`Es definitivo: después ya no habrá cambios. No podrás devolver un horario, cambiar el precio ni volver a una etapa anterior.${
-            pending.length > 0 ? ' Los cursos de los docentes que faltan se quedan sin horario final.' : ''}${
             unpriced.length > 0 ? ' Los cursos sin precio se quedan así.' : ''} Se avisará a los alumnos.`}
-          onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null, pending.length > 0))}>
+          onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null))}>
           <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
         </ConfirmButton>
       )}

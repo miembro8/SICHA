@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useOutletContext, useSearchParams, useNavigate, Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import {
-  getProposalDetail, createDraft, replaceProposalSlots,
+  getSchedulePeriod, openSchedule, getProposalDetail, getReturnComment, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
-  shareSummerProposal, checkSummerProposal, checkSummerSlot, getMySuggestionGroups, getDiscardedSummerCourses
-} from '../../../services/teacher.service'
-import { useAuth } from '../../../hooks/useAuth'
+  shareSummerProposal, checkSummerProposal, checkSummerSlot, getRequestGroups, getDiscardedSummerCourses,
+  getAvailability, saveAvailability
+} from '../../../services/secretary.service'
 import Card from '../../../components/Card'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
+import Availability, { isAvailable } from './Availability'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import SlotEditor from './SlotEditor'
@@ -17,28 +18,19 @@ import SlotPopover from './SlotPopover'
 import ReferencePanel from './ReferencePanel'
 import CourseTitle from '../../../components/CourseTitle'
 import { prettyCourseName } from '../../../shared/courseName'
+import { prettyPersonName } from '../../../shared/personName'
+import '../secretary.css'
 
 const slotKey = s => s.id ?? `local-${s.section_id}-${s.day_of_week}-${s.start_time}`
 const overlap = (a, b) =>
   a.day_of_week === b.day_of_week && a.start_time < b.end_time && a.end_time > b.start_time
 
-
 const STATUS_LABEL = {
-  draft: 'Borrador', approved: 'Enviada', rejected: 'Rechazada'
+  draft: 'Borrador', approved: 'Enviado', rejected: 'Rechazado'
 }
 
-// Verano: antes de esto no hay nada que armar (primero la demanda, luego el admin asigna cursos)
-const SUMMER_BEFORE_COURSES = ['configuracion', 'sondeo_abierto']
-const NO_SUMMER_COURSES = 'Aún no tienes cursos de verano asignados'   // mensaje de create_proposal_draft
-
-const SUMMER_WAIT = {
-  configuracion: 'El sondeo aún no empieza. Primero los alumnos eligen sus cursos; después el administrador decide cuáles se abren y te asigna los tuyos.',
-  sondeo_abierto: 'El sondeo sigue abierto y los alumnos están eligiendo cursos. Cuando cierre, el administrador decidirá cuáles se abren y te avisaremos si te asigna uno.',
-  sondeo_cerrado: 'El sondeo ya cerró. El administrador está decidiendo qué cursos se abren; te avisaremos si te asigna uno.',
-  cursos_en_evaluacion: 'El administrador está abriendo los cursos y asignando docentes. Te avisaremos si te asigna uno.',
-  confirmacion_final: 'Los alumnos ya están en el sondeo 2. Te avisaremos si el administrador te asigna un curso.',
-  sondeo_2_cerrado: 'El sondeo 2 ya cerró. Te avisaremos si el administrador te asigna un curso.'
-}
+// Desde el sondeo 2 los alumnos ven el horario compartido: queda fijo salvo que el admin lo devuelva
+const SHARED_IS_FIXED = ['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados']
 
 /* Verano: cursos del docente que no se abren y por qué */
 function NotOpening({ courses }) {
@@ -53,13 +45,15 @@ function NotOpening({ courses }) {
   )
 }
 
-export default function ProposalBuilder() {
-  const { period } = useOutletContext()
-  const { profile } = useAuth()
-  const [params] = useSearchParams()
-  const nav = useNavigate()
+/* Horario de un docente: todos sus cursos juntos, con la disponibilidad que envió */
+export default function ScheduleBuilder() {
+  const { docente } = useParams()
+  const teacher = prettyPersonName(docente)
 
+  const [period, setPeriod] = useState(null)
   const [proposal, setProposal] = useState(null)
+  const [availability, setAvailability] = useState({ slots: [], note: '' })
+  const [returnComment, setReturnComment] = useState(null)
   const [slots, setSlots]       = useState([])          // estado local editable
   const [classrooms, setClassrooms] = useState([])
   const [references, setReferences] = useState([])
@@ -73,7 +67,6 @@ export default function ProposalBuilder() {
   const [dirty, setDirty] = useState(false)              // hay cambios sin guardar
   const [pendingReqs, setPendingReqs] = useState(0)      // regular: pedidos de alumnos sin responder
 
-  const [waiting, setWaiting] = useState(false)          // verano: aún no tiene cursos que armar
   const [discarded, setDiscarded] = useState([])         // verano: cursos que no se abren, con el motivo
 
   // Le asignaron otra sección después de compartir: puede agregar su horario
@@ -81,10 +74,9 @@ export default function ProposalBuilder() {
   const missingSection = (proposal?.proposal_sections ?? []).some(ps => ps.sections.is_open && !savedSections.has(ps.section_id))
 
   const isSummer = period?.type === 'verano'
-  // Verano: se comparte también con el sondeo 2 abierto; una vez que los alumnos lo ven, queda fijo
-  const canShare = isSummer && (period?.state === 'cursos_en_evaluacion'
-    || (['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados'].includes(period?.state)
-        && (!proposal?.shared_at || missingSection)))
+  // Una vez que los alumnos lo ven en el sondeo 2 queda fijo, salvo que falte el horario de otra sección
+  const isFixed = isSummer && SHARED_IS_FIXED.includes(period?.state) && !!proposal?.shared_at && !missingSection
+  const canShare = isSummer && !isFixed && ['cursos_en_evaluacion', ...SHARED_IS_FIXED].includes(period?.state)
   const isFinal = isSummer && ['horario_publicado', 'cerrado'].includes(period?.state)   // guía publicada: definitivo
   const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
 
@@ -94,63 +86,52 @@ export default function ProposalBuilder() {
     setDirty(false)
   }
 
-  const proposalId = params.get('id')
-
-  // Carga inicial
+  // Carga inicial: el borrador en curso, el horario ya enviado o uno nuevo (la base decide cuál)
   useEffect(() => {
-    if (!period?.id) return
-    setBusy(true); setWaiting(false)
+    let alive = true
+    setBusy(true); setError(null); setMsg(null); setProposal(null)
     ;(async () => {
       try {
-        const [rooms, refs] = await Promise.all([
-          getClassrooms(),
+        const per = await getSchedulePeriod()
+        if (!alive) return
+        setPeriod(per)
+        if (!per) return
+        const summer = per.type === 'verano'
+        const id = await openSchedule(per.id, docente)
+        const [detail, rooms, avail, refs, off, comment] = await Promise.all([
+          getProposalDetail(id), getClassrooms(), getAvailability(per.id, docente),
           // En verano no hay horario de referencia: se arma desde cero
-          period.type === 'verano' ? Promise.resolve([]) : getReferenceSchedules(profile.id, period.id)
+          summer ? [] : getReferenceSchedules(docente, per.id),
+          summer ? getDiscardedSummerCourses(per.id) : [],
+          getReturnComment(id)
         ])
-        setClassrooms(rooms)
-        setReferences(refs)
-        if (period.type !== 'verano') {
-          getMySuggestionGroups(period.id, profile.id)
-            .then(gs => setPendingReqs(gs.reduce((n, g) => n + (g.demand_count ?? 0), 0)))
-            .catch(() => {})
+        const isDraftNow = detail.status === 'draft'
+        const [conflicts, rules] = await Promise.all([
+          isDraftNow ? checkProposal(id) : [], isDraftNow && summer ? checkSummerProposal(id) : []
+        ])
+        if (!alive) return
+        setClassrooms(rooms); setAvailability(avail); setReferences(refs); setDiscarded(off); setReturnComment(comment)
+        setServerConflicts(conflicts); setSummerChecks(rules); setDirty(false)
+        setProposal(detail)
+        setSlots(detail.proposal_slots.map(s => ({
+          id: s.id,
+          section_id: s.section_id,
+          day_of_week: s.day_of_week,
+          start_time: s.start_time,
+          end_time: s.end_time,
+          category: s.category,
+          classroom_id: s.classroom_id,
+          teacher_name: s.teacher_name
+        })))
+        if (!summer) {
+          getRequestGroups(per.id, docente)
+            .then(gs => alive && setPendingReqs(gs.reduce((n, g) => n + (g.demand_count ?? 0), 0)), () => {})
         }
-
-        // «Mi propuesta» abre directo el horario: el borrador en curso, el horario ya enviado
-        // o uno nuevo copiado del último horario (la base decide cuál).
-        if (!proposalId) {
-          if (period.type === 'verano' && SUMMER_BEFORE_COURSES.includes(period.state)) {
-            setWaiting(true)
-            return
-          }
-          const id = await createDraft({ periodId: period.id })
-          nav(`/docente/horario?id=${id}`, { replace: true })
-          return
-        }
-        if (proposalId) {
-          const [detail, off] = await Promise.all([
-            getProposalDetail(proposalId),
-            period.type === 'verano' ? getDiscardedSummerCourses(period.id) : Promise.resolve([])
-          ])
-          setProposal(detail)
-          setDiscarded(off)
-          setSlots(detail.proposal_slots.map(s => ({
-            id: s.id,
-            section_id: s.section_id,
-            day_of_week: s.day_of_week,
-            start_time: s.start_time,
-            end_time: s.end_time,
-            category: s.category,
-            classroom_id: s.classroom_id
-          })))
-          if (detail.status === 'draft') await refreshChecks(proposalId)
-        }
-      } catch (e) {
-        if (period.type === 'verano' && e.message?.startsWith(NO_SUMMER_COURSES)) setWaiting(true)
-        else setError(e.message)
-      }
-      finally { setBusy(false) }
+      } catch (e) { if (alive) setError(e.message) }
+      finally { if (alive) setBusy(false) }
     })()
-  }, [period?.id, period?.state, proposalId, profile?.id])
+    return () => { alive = false }
+  }, [docente])
 
   const closePicked = useCallback(() => setPicked(null), [])
 
@@ -214,7 +195,7 @@ export default function ProposalBuilder() {
 
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
-  const summerLocked = isSummer && !canShare
+  const summerLocked = isSummer && (isFixed || isFinal)
   const canEdit = isDraft && !summerLocked
 
   async function onSave() {
@@ -230,11 +211,11 @@ export default function ProposalBuilder() {
 
   async function onSubmit() {
     if (hasConflicts) {
-      setError(isSummer ? 'Tienes dos clases a la misma hora. Corrígelo antes de enviar.' : 'Corrige los conflictos de aula antes de enviar');
+      setError(isSummer ? 'Hay dos clases a la misma hora. Corrígelo antes de enviar.' : 'Corrige los conflictos de aula antes de enviar');
       return
     }
     if (slots.length === 0) {
-      setError('La propuesta no puede estar vacía');
+      setError('El horario no puede estar vacío');
       return
     }
     setSaving(true); setError(null); setMsg(null)
@@ -247,7 +228,7 @@ export default function ProposalBuilder() {
         throw new Error('Hay un aula ocupada por otro curso en el mismo horario. Revisa la lista de cruces.')
       }
       if (found.some(c => c.conflict_type === 'mismo_ciclo')) {
-        throw new Error('Tu horario choca con un curso del mismo ciclo y sección. Revisa la lista de cruces.')
+        throw new Error('El horario choca con un curso del mismo ciclo y sección. Revisa la lista de cruces.')
       }
       if (isSummer) {
         const rules = await checkSummerProposal(proposal.id)
@@ -255,7 +236,7 @@ export default function ProposalBuilder() {
         if (rules.some(c => c.severity === 'regla')) throw new Error(rules.find(c => c.severity === 'regla').message)
       }
       await submitProposal(proposal.id)
-      setMsg('Horario enviado. Ya es tu horario final; el administrador lo publica.')
+      setMsg('Horario enviado. Ya es el horario final; el administrador lo publica.')
       const fresh = await getProposalDetail(proposal.id)
       setProposal(fresh)
     } catch (e) { setError(e.message) }
@@ -285,17 +266,21 @@ export default function ProposalBuilder() {
     finally { setSaving(false) }
   }
 
-  // Verano: se revisa antes de que el bloque entre a «Vista semanal»
+  // Se revisa antes de que el bloque entre a «Vista semanal». Regular: solo la disponibilidad
   async function checkSlot(slot) {
-    const own = slots.filter(s => overlap(s, slot)).map(s => {
+    const own = !isSummer ? [] : slots.filter(s => overlap(s, slot)).map(s => {
       const sec = sections.find(x => x.section_id === s.section_id)
       const name = [prettyCourseName(sec?.course_name) || sec?.course_code, sec?.group_label].filter(Boolean).join(', ')
-      return `Ya dictas ${name} de ${s.start_time} a ${s.end_time}. Un docente no puede estar en dos lugares a la vez.`
+      return `Ya dicta ${name} de ${s.start_time} a ${s.end_time}. Un docente no puede estar en dos lugares a la vez.`
     })
-    const found = await checkSummerSlot(proposal.id, slot)
+    const found = isSummer ? await checkSummerSlot(proposal.id, slot) : []
+    const outside = availability.slots.length > 0 && !isAvailable(availability.slots, slot)
     return {
       blocks: [...own, ...found.filter(c => c.severity === 'regla').map(c => c.message)],
-      warnings: found.filter(c => c.severity !== 'regla').map(c => c.message)
+      warnings: [
+        ...(outside ? [`${teacher} no indicó que puede a esa hora.`] : []),
+        ...found.filter(c => c.severity !== 'regla').map(c => c.message)
+      ]
     }
   }
   function addSlot(newSlot) {
@@ -305,41 +290,19 @@ export default function ProposalBuilder() {
     setSlots(s => s.filter((_, i) => i !== index)); setDirty(true)
   }
 
-  async function onStart() {
-    setSaving(true); setError(null)
-    try {
-      const id = await createDraft({ periodId: period.id })
-      nav(`/docente/horario?id=${id}`)
-    } catch (e) { setError(e.message) }
-    finally { setSaving(false) }
+  async function onAvailability(next) {
+    await saveAvailability(period.id, docente, next)
+    setAvailability(next)
   }
 
-  if (busy) return <Spinner />
-  if (!period) return null
-  if (!proposal && waiting) {
-    return (
-      <Card title="Mi propuesta de horario">
-        <EmptyState icon="⏳" title="Todavía no tienes cursos de verano asignados"
-          description={SUMMER_WAIT[period.state] ?? 'El administrador no te ha asignado cursos de verano. Si crees que es un error, avísale.'} />
-        <div style={{ textAlign: 'center', marginTop: 12 }}>
-          <Link to="/demanda-verano"><Button variant="ghost">Ver la demanda de verano</Button></Link>
-        </div>
-      </Card>
-    )
-  }
+  const back = <Link className="link-button" to="/secretaria/horarios">← Todos los cursos</Link>
+
+  if (busy) return <Spinner label="Abriendo horario…" />
   if (!proposal) {
     return (
-      <Card title="Mi propuesta de horario">
-        <EmptyState icon="📝" title="Arma tu horario para este periodo"
-          description={isSummer
-            ? 'En verano armas tu horario desde cero. Primero lo compartes con los alumnos, que en el sondeo 2 deciden si se quedan en el curso; después lo envías como horario final.'
-            : 'SICHA copia tu último horario para que solo cambies lo necesario. Cuando esté listo, lo envías y queda como tu horario final.'} />
-        {error && <div className="alert alert--error">{error}</div>}
-        <div style={{ textAlign: 'center', marginTop: 12 }}>
-          <Button variant="primary" onClick={onStart} disabled={saving}>
-            {saving ? 'Preparando…' : 'Empezar o continuar mi propuesta'}
-          </Button>
-        </div>
+      <Card title={`Horario de ${teacher}`}>
+        {error ? <div className="alert alert--error">{error}</div> : <EmptyState icon="📅" title="No hay periodo activo" />}
+        {back}
       </Card>
     )
   }
@@ -347,18 +310,18 @@ export default function ProposalBuilder() {
   // Ningún curso suyo se abre: no hay horario que armar, compartir ni enviar
   if (isSummer && sections.length === 0) {
     return (
-      <Card title="Mi propuesta de horario">
+      <Card title={`Horario de ${teacher}`}>
         {notOpening.length > 0 ? (
           <>
             <NotOpening courses={notOpening} />
-            <p style={{ margin: '12px 0 0' }}>No tienes que compartir ni enviar ningún horario.</p>
+            <p style={{ margin: '12px 0 0' }}>No hace falta compartir ni enviar ningún horario.</p>
           </>
         ) : (
-          <EmptyState icon="☀️" title="No tienes cursos de verano a tu cargo"
-            description="El administrador cambió los docentes propuestos. Si crees que es un error, avísale." />
+          <EmptyState icon="☀️" title="Este docente ya no tiene cursos de verano"
+            description="El administrador cambió los docentes propuestos." />
         )}
         <div style={{ marginTop: 16 }}>
-          <Link to="/demanda-verano"><Button variant="ghost">Ver la demanda de verano</Button></Link>
+          {back}
         </div>
       </Card>
     )
@@ -366,11 +329,10 @@ export default function ProposalBuilder() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+      {back}
+      <div className="builder__head">
         <div>
-          <h2 style={{ margin: 0, color: 'var(--c-primary)' }}>
-            Propuesta v{proposal.version}
-          </h2>
+          <h2>{teacher}</h2>
           <span className={`prop-status ${proposal.status}`}>{STATUS_LABEL[proposal.status] ?? proposal.status}</span>
         </div>
         {isDraft && !isSummer && (
@@ -390,13 +352,13 @@ export default function ProposalBuilder() {
                 {saving ? '…' : 'Guardar borrador'}
               </Button>
             )}
-            <span title={!canShare ? 'Los alumnos ya ven tu horario. Para cambiarlo, pide al administrador que te lo devuelva' : ruleBreaks.length ? 'Primero corrige el cruce' : ''}>
+            <span title={isFixed ? 'Los alumnos ya ven este horario. Para cambiarlo, pide al administrador que lo devuelva' : !canShare ? 'Se habilita cuando el administrador pasa a «Cursos en evaluación»' : ruleBreaks.length ? 'Primero corrige el cruce' : ''}>
               <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
                 disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
                 1. Compartir con alumnos
               </Button>
             </span>
-            <span title={!canSendSummer ? 'Se habilita cuando termina el sondeo 2 de los alumnos' : !proposal.shared_at ? 'Primero comparte tu horario con los alumnos' : ''}>
+            <span title={!canSendSummer ? 'Se habilita cuando termina el sondeo 2 de los alumnos' : !proposal.shared_at ? 'Primero comparte el horario con los alumnos' : ''}>
               <Button variant="primary" onClick={onSubmit}
                 disabled={saving || !canSendSummer || !proposal.shared_at || hasConflicts || ruleBreaks.length > 0}>
                 2. Enviar horario final
@@ -415,23 +377,23 @@ export default function ProposalBuilder() {
       {isSummer && isDraft && !isFinal && (
         <div className="alert alert--info">
           {proposal.shared_at
-            ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. {canShare ? 'Si cambias algo, vuelve a compartirlo.' : 'Ya lo están viendo; si necesitas cambiarlo, pide al administrador que te lo devuelva.'}</>
+            ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. {canShare ? 'Si cambias algo, vuelve a compartirlo.' : 'Ya lo están viendo; si necesitas cambiarlo, pide al administrador que lo devuelva.'}</>
             : proposal.returned_at
-              ? <><strong>El administrador te devolvió este horario.</strong> Los alumnos ven «Horario en revisión» hasta que lo compartas otra vez.</>
-              : <>Aún no lo compartes con los alumnos: ellos ven «Horario: todavía no disponible».</>}
+              ? <><strong>El administrador devolvió este horario.</strong>{returnComment && ` Pide: «${returnComment}».`} Los alumnos ven «Horario en revisión» hasta que lo compartas otra vez.</>
+              : <>Todavía no se comparte con los alumnos: ellos ven «Horario: todavía no disponible».</>}
           {' '}Orden en verano: compartir → los alumnos deciden en el sondeo 2 → enviar horario final.
         </div>
       )}
       {proposal.status === 'approved' && (
         <div className="alert alert--success">
-          Ya enviaste este horario como final{proposal.submitted_at ? ` el ${new Date(proposal.submitted_at).toLocaleString()}` : ''}.
-          {!isFinal && ' Si necesitas cambiarlo, pide al administrador que te lo devuelva.'}
+          Este horario ya se envió como final{proposal.submitted_at ? ` el ${new Date(proposal.submitted_at).toLocaleString()}` : ''}.
+          {!isFinal && ' Si necesitas cambiarlo, pide al administrador que lo devuelva.'}
         </div>
       )}
       {!isSummer && isDraft && pendingReqs > 0 && (
         <div className="alert alert--info">
-          Tienes {pendingReqs} {pendingReqs === 1 ? 'pedido de alumno sin responder' : 'pedidos de alumnos sin responder'} en «Solicitudes».
-          {' '}Si envías tu horario final ahora, esos pedidos se cierran y SICHA avisa a cada alumno cuál quedó como horario final.
+          Hay {pendingReqs} {pendingReqs === 1 ? 'pedido de alumno sin responder' : 'pedidos de alumnos sin responder'} en «Pedidos de cambio».
+          {' '}Si envías el horario final ahora, esos pedidos se cierran y SICHA avisa a cada alumno cuál quedó como horario final.
         </div>
       )}
       {shownError && <div className="alert alert--error">{shownError}</div>}
@@ -448,7 +410,7 @@ export default function ProposalBuilder() {
                 {c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
             ))}
           </ul>
-          <div style={{ marginTop: 6 }}>No podrás compartir ni enviar tu horario hasta que lo corrijas.</div>
+          <div style={{ marginTop: 6 }}>No podrás compartir ni enviar el horario hasta que lo corrijas.</div>
         </div>
       )}
       {draftBreaks.length > 0 && (
@@ -461,8 +423,8 @@ export default function ProposalBuilder() {
           </ul>
           <div style={{ marginTop: 6 }}>
             {proposal.shared_at
-              ? 'Ya compartiste tu horario, así que conservas tu lugar. El otro docente tendrá que cambiar el suyo para poder compartir.'
-              : 'Todavía puedes compartir. El primero que comparta conserva su lugar; el otro tendrá que cambiar la hora o el aula.'}
+              ? 'Este horario ya se compartió, así que conserva su lugar. Habrá que cambiar el del otro docente para poder compartirlo.'
+              : 'Todavía puedes compartir. El primero que se comparta conserva su lugar; en el otro habrá que cambiar la hora o el aula.'}
           </div>
         </div>
       )}
@@ -479,8 +441,8 @@ export default function ProposalBuilder() {
       {hasConflicts && (
         <div className="alert alert--warning">
           {isSummer
-            ? 'Tienes dos clases a la misma hora. Un docente no puede estar en dos lugares a la vez: quita uno de los bloques.'
-            : 'Hay conflictos de aula en tu propuesta. Corrígelos antes de enviar.'}
+            ? 'Hay dos clases a la misma hora. Un docente no puede estar en dos lugares a la vez: quita uno de los bloques.'
+            : 'Hay conflictos de aula en este horario. Corrígelos antes de enviar.'}
         </div>
       )}
       {shownConflicts.length > 0 && (
@@ -498,7 +460,7 @@ export default function ProposalBuilder() {
             ))}
           </ul>
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            Si el aula está ocupada o choca con un curso del mismo ciclo{!isSummer && ' y sección'}, no podrás enviar la propuesta.{!isSummer && ' Si es un cruce de docente, solo es un aviso.'}
+            Si el aula está ocupada o choca con un curso del mismo ciclo{!isSummer && ' y sección'}, no podrás enviar el horario.{!isSummer && ' Si es un cruce de docente, solo es un aviso.'}
           </div>
         </div>
       )}
@@ -514,18 +476,21 @@ export default function ProposalBuilder() {
               sections={sections}
               classrooms={classrooms}
               onAdd={addSlot}
-              onCheck={isSummer ? checkSlot : undefined}
+              onCheck={checkSlot}
+              weekOnly={isSummer}
               disabled={saving}
             />
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
               {summerLocked && isDraft && !isFinal
                 ? (canSendSummer
-                  ? 'Tu curso se abre. Los alumnos ya ven este horario, así que quedó fijo: solo falta enviarlo.'
+                  ? 'El curso se abre. Los alumnos ya ven este horario, así que quedó fijo: solo falta enviarlo.'
                   : 'Los alumnos ya ven este horario en el sondeo 2, así que quedó fijo. Cuando termine, solo falta enviarlo.')
-                : 'Esta propuesta ya no es editable.'}
+                : 'Este horario ya no se puede editar.'}
             </p>
           )}
+
+          <Availability value={availability} onSave={onAvailability} readOnly={isFinal} />
 
           {!isSummer && (
             <>
@@ -540,9 +505,9 @@ export default function ProposalBuilder() {
         {/* Columna central: rejilla + lista de slots */}
         <div className="builder__panel">
           <h3 className="builder__panel-title">Vista semanal</h3>
-          {slots.length === 0 ? (
+          {slots.length === 0 && availability.slots.length === 0 ? (
             <div className="week-empty">
-              Aún no has agregado bloques.
+              Aún no hay bloques.
               {references.length > 0 && (
                 <>
                   <br />
@@ -582,6 +547,7 @@ export default function ProposalBuilder() {
                 <WeekGrid
                   sections={sections}
                   conflictKeys={conflictSectionIds}
+                  available={availability.slots}
                   onBlockClick={isSummer && canEdit && !saving
                     ? (block, e) => setPicked({ block, anchor: { x: e.clientX, y: e.clientY } })
                     : undefined}
@@ -621,6 +587,7 @@ export default function ProposalBuilder() {
                           {s.day_of_week} {s.start_time}–{s.end_time}
                           {' · '}{s.category}
                           {room && ` · ${room.name}`}
+                          {s.teacher_name && s.teacher_name !== docente && ` · Dicta ${prettyPersonName(s.teacher_name)}`}
                         </div>
                       </div>
                       {canEdit && (
@@ -637,7 +604,7 @@ export default function ProposalBuilder() {
 
         {/* Columna derecha: secciones */}
         <div className="builder__panel">
-          <h3 className="builder__panel-title">{isSummer ? 'Tus cursos' : 'Secciones incluidas'}</h3>
+          <h3 className="builder__panel-title">{isSummer ? 'Sus cursos' : 'Sus secciones'}</h3>
           {sections.map(sec => (
             <div key={sec.section_id} style={{
               padding: '8px 0',
