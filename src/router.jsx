@@ -7,10 +7,10 @@ import { ProtectedRoute } from './guards/ProtectedRoute'
 import { RoleGate } from './guards/RoleGate'
 import SummerLayout from './modules/student/summer/SummerLayout'
 import SchedulePage from './modules/student/schedules/SchedulePage'
-import TeacherHome from './modules/teacher/TeacherHome'
-import ProposalsList from './modules/teacher/proposals/ProposalsList'
-import ProposalBuilder from './modules/teacher/proposals/ProposalBuilder'
-import SuggestionsInbox from './modules/teacher/suggestions/SuggestionsInbox'
+import ScheduleBoard from './modules/secretary/schedules/ScheduleBoard'
+import ScheduleBuilder from './modules/secretary/schedules/ScheduleBuilder'
+import RequestsInbox from './modules/secretary/requests/RequestsInbox'
+import NoAccess from './modules/auth/NoAccess'
 import ApprovalsQueue from './modules/approvals/ApprovalsQueue'
 import ProposalReview from './modules/approvals/ProposalReview'
 import RegularLayout from './modules/student/regular/RegularLayout'
@@ -19,7 +19,6 @@ import NegritaPage from './modules/student/negrita/NegritaPage'
 import AdminUsers from './modules/admin/AdminUsers'
 import AdminPeriods from './modules/admin/AdminPeriods'
 import AdminSummer from './modules/admin/AdminSummer'
-import AdminRequests from './modules/admin/AdminRequests'
 import AdminHistory from './modules/admin/AdminHistory'
 import { useRole } from './hooks/useRole'
 import Dashboard from './modules/dashboard/Dashboard'
@@ -29,6 +28,7 @@ import { HOME_BY_ROLE } from './layout/nav'
 /* Ya no hay página "Inicio": cada rol entra directo a su primera pantalla. */
 function HomeRedirect() {
   const { role } = useRole()
+  if (role === 'teacher') return <NoAccess />
   return <Navigate to={HOME_BY_ROLE[role] ?? '/login'} replace />
 }
 
@@ -56,7 +56,7 @@ export default function Router() {
       {/* ---------- Entrada: redirige según el rol ---------- */}
       <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
 
-      <Route path="/panel" element={<Page allow={['student','teacher','admin']}><Dashboard /></Page>} />
+      <Route path="/panel" element={<Page allow={['student','secretary','admin']}><Dashboard /></Page>} />
 
       {/* ---------- Estudiante ---------- */}
       {/* SummerLayout decide qué mostrar según el estado del periodo. */}
@@ -70,24 +70,18 @@ export default function Router() {
 
       <Route path="/negrita" element={<Page allow={['student']}><NegritaPage /></Page>} />
 
-      {/* ---------- Docente ---------- */}
-      <Route path="/docente" element={<Page allow={['teacher']}><TeacherHome /></Page>}>
-        <Route index              element={<Navigate to="solicitudes" replace />} />
-        <Route path="solicitudes" element={<SuggestionsInbox />} />
-        <Route path="horario"     element={<ProposalBuilder />} />
-        <Route path="propuestas"  element={<ProposalsList />} />
-      </Route>
-
-      {/* ---------- Demanda de verano (solo lectura para docentes y autoridades) ---------- */}
-      <Route path="/demanda-verano" element={<Page allow={['teacher']}><StaffSummerDemand /></Page>} />
-
+      {/* ---------- Secretaría (el administrador también puede entrar) ---------- */}
+      <Route path="/secretaria" element={<Navigate to="/secretaria/horarios" replace />} />
+      <Route path="/secretaria/horarios"          element={<Page allow={['secretary','admin']}><ScheduleBoard /></Page>} />
+      <Route path="/secretaria/horarios/:docente" element={<Page allow={['secretary','admin']}><ScheduleBuilder /></Page>} />
+      <Route path="/secretaria/pedidos"           element={<Page allow={['secretary','admin']}><RequestsInbox /></Page>} />
+      <Route path="/demanda-verano" element={<Page allow={['secretary']}><StaffSummerDemand /></Page>} />
 
       {/* ---------- Administrador ---------- */}
       <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
       <Route path="/admin/usuarios"       element={<Page allow={['admin']}><AdminUsers /></Page>} />
       <Route path="/admin/periodos"       element={<Page allow={['admin']}><AdminPeriods /></Page>} />
       <Route path="/admin/verano"         element={<Page allow={['admin']}><AdminSummer /></Page>} />
-      <Route path="/admin/solicitudes"    element={<Page allow={['admin']}><AdminRequests /></Page>} />
       <Route path="/admin/propuestas"     element={<Page allow={['admin']}><ApprovalsQueue /></Page>} />
       <Route path="/admin/propuestas/:id" element={<Page allow={['admin']}><ProposalReview /></Page>} />
       <Route path="/admin/historial"      element={<Page allow={['admin']}><AdminHistory /></Page>} />

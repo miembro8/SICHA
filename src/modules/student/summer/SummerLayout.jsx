@@ -16,7 +16,6 @@ import './summer.css'
 // Estados del periodo en la base (academic_periods.state)
 const STATE_COMPONENT = {
   sondeo_abierto:          Survey,
-  sondeo_cerrado:          Survey,             // en modo lectura
   cursos_en_evaluacion:    WaitingEvaluation,
   confirmacion_final:      SecondSurvey,
   sondeo_2_cerrado:        SecondSurvey,       // en modo lectura
@@ -24,20 +23,19 @@ const STATE_COMPONENT = {
   horarios_en_elaboracion: BuildingSchedules,
   // En verano no se eligen secciones: la matrícula oficial de la UNI las asigna.
   horario_publicado:       props => <SummerPlan {...props} mode="guide" />,
-  // Cerrado: el alumno sigue viendo su horario guía y el aviso de la matrícula UNI
+  // Ya no se usa: queda por si hay un verano antiguo en ese estado
   cerrado:                 props => <SummerPlan {...props} mode="guide" />
 }
 
 const STATE_LABEL = {
   sondeo_abierto:          'sondeo 1 abierto',
-  sondeo_cerrado:          'sondeo 1 cerrado',
-  cursos_en_evaluacion:    'cursos en evaluación (los docentes arman el horario)',
+  cursos_en_evaluacion:    'cursos en evaluación (la secretaría arma el horario)',
   confirmacion_final:      'sondeo 2',
   sondeo_2_cerrado:        'sondeo 2 cerrado',
-  cursos_confirmados:      'decisión final: cursos que se abren',
+  cursos_confirmados:      'cursos decididos, falta publicar el horario guía',
   horarios_en_elaboracion: 'horarios en elaboración',
-  horario_publicado:       'horario guía publicado',
-  cerrado:                 'matrícula oficial (en el portal de la UNI)'
+  horario_publicado:       'horario guía publicado, falta tu matrícula en la página de la UNI',
+  cerrado:                 'horario guía publicado, falta tu matrícula en la página de la UNI'
 }
 
 export default function SummerLayout() {

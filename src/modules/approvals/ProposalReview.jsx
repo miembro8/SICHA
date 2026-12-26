@@ -16,7 +16,7 @@ import './approvals.css'
 import CourseTitle from '../../components/CourseTitle'
 
 const STATUS_LABEL = {
-  draft: 'Borrador (devuelto al docente)', approved: 'Enviado (final)', rejected: 'Rechazado'
+  draft: 'Borrador (devuelto a la secretaría)', approved: 'Enviado (final)', rejected: 'Rechazado'
 }
 
 export default function ProposalReview() {
@@ -65,13 +65,13 @@ export default function ProposalReview() {
     })
   }, [data])
 
-  // Solo el admin entra aquí. Puede devolver un horario enviado al docente.
+  // Solo el admin entra aquí. Puede devolver a la secretaría un horario enviado.
   const isShared = data?.proposal?.status === 'draft' && !!data.proposal.shared_at   // verano: ya lo ven los alumnos
   const canAct = !data?.proposal?.is_final && (data?.proposal?.status === 'approved' || isShared)
 
   async function handleConfirm(comment) {
     await (isShared ? returnSharedSchedule : returnProposal)(id, comment)
-    setMsg('Horario devuelto al docente')
+    setMsg('Horario devuelto a la secretaría')
     await load()
   }
 
@@ -141,12 +141,12 @@ export default function ProposalReview() {
               <div className="review__actions">
                 <div className="review__action-info">
                   {isShared
-                    ? 'Los alumnos ya ven este horario. Si hace falta cambiarlo, devuélveselo al docente: ellos verán «Horario en revisión» hasta que lo publique otra vez.'
-                    : 'El docente ya envió este horario como final y se aplicó al horario vigente. Si hace falta corregirlo, devuélveselo.'}
+                    ? 'Los alumnos ya ven este horario. Si hace falta cambiarlo, devuélvelo a la secretaría: ellos verán «Horario en revisión» hasta que lo comparta otra vez.'
+                    : 'La secretaría ya envió este horario como final y se aplicó al horario vigente. Si hace falta corregirlo, devuélvelo.'}
                 </div>
                 <div className="review__action-buttons">
                   <Button variant="primary" onClick={() => setDialogMode('return')}>
-                    Devolver al docente
+                    Devolver a la secretaría
                   </Button>
                 </div>
               </div>
@@ -156,7 +156,7 @@ export default function ProposalReview() {
                   {proposal.is_final
                     ? 'El horario guía ya se publicó y es definitivo: ya no se puede devolver. Si algo cambia, avisa por WhatsApp.'
                     : proposal.status === 'draft'
-                    ? 'El docente está corrigiendo este horario. Volverá a aparecer cuando lo envíe.'
+                    ? 'La secretaría está corrigiendo este horario. Volverá a aparecer cuando lo envíe.'
                     : `Estado actual: ${STATUS_LABEL[proposal.status] ?? proposal.status}.`}
                 </div>
                 <Button variant="ghost" onClick={() => nav(-1)}>

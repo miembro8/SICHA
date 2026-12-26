@@ -61,7 +61,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Cómo pido un cambio de horario en el ciclo regular?',
-        a: 'Cuando el ciclo regular está activo, SICHA muestra el horario del ciclo regular anterior como referencia. Tocas una clase y propones otro día u hora, con la misma duración.\n\nEl docente ve qué cambio piden más, acepta o rechaza, y te llega un aviso. El horario final se publica en SICHA.',
+        a: 'Cuando el ciclo regular está activo, SICHA muestra el horario del ciclo regular anterior como referencia. Tocas una clase y propones otro día u hora, con la misma duración.\n\nLa secretaría ve qué cambio piden más, acepta o rechaza, y te llega un aviso. El horario final se publica en SICHA.',
       },
     ],
   },

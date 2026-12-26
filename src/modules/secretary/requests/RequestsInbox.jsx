@@ -1,52 +1,62 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext, Link } from 'react-router-dom'
-import { getMySuggestionGroups } from '../../../services/teacher.service'
+import { Link } from 'react-router-dom'
+import { getRequestGroups, getSchedulePeriod } from '../../../services/secretary.service'
 import Card from '../../../components/Card'
 import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
-import SuggestionGroupCard from './SuggestionGroupCard'
+import RequestGroupCard from './RequestGroupCard'
 import Heatmap from '../../../components/charts/Heatmap'
 import CourseTitle from '../../../components/CourseTitle'
 import { prettyCourseName } from '../../../shared/courseName'
+import { prettyPersonName } from '../../../shared/personName'
+import '../secretary.css'
 
-export default function SuggestionsInbox() {
-  const { period, profile } = useOutletContext()
+/* Pedidos de cambio de los alumnos en el ciclo regular. Los responde la secretaría (o el administrador). */
+export default function RequestsInbox() {
+  const [period, setPeriod] = useState(null)
   const [groups, setGroups] = useState([])
   const [busy, setBusy]     = useState(true)
   const [error, setError]   = useState(null)
   const [moved, setMoved]   = useState(null)
 
-  async function load() {
-    setBusy(true); setError(null)
-    try { setGroups(await getMySuggestionGroups(period.id, profile.id)) }
-    catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+  async function load(p = period) {
+    setError(null)
+    try { setGroups(await getRequestGroups(p.id)) } catch (e) { setError(e.message) }
   }
 
-  useEffect(() => { if (period?.id && period.type !== 'verano') load(); else setBusy(false) }, [period?.id])
+  useEffect(() => {
+    (async () => {
+      try {
+        const p = await getSchedulePeriod()
+        setPeriod(p)
+        if (p && p.type !== 'verano') await load(p)
+      } catch (e) { setError(e.message) } finally { setBusy(false) }
+    })()
+  }, [])
 
   function handleResolved(g, r) {
     setMoved(r?.moved ? g : null)
     load()
   }
 
-  if (period?.type === 'verano') {
+  if (busy) return <Spinner label="Cargando pedidos…" />
+  if (error) return <div className="alert alert--error">{error}</div>
+  if (!period) return <EmptyState icon="📅" title="No hay periodo activo" />
+  if (period.type === 'verano') {
     return (
-      <Card title="Solicitudes de estudiantes">
-        <EmptyState icon="☀️" title="En verano no hay solicitudes de cambio"
-          description="Los alumnos ven el horario que compartes y confirman si se quedan en el curso o se retiran. Las solicitudes son solo del ciclo regular." />
+      <Card title="Pedidos de los alumnos">
+        <EmptyState icon="☀️" title="En verano no hay pedidos de cambio"
+          description="Los alumnos ven el horario compartido y deciden si se quedan en el curso. Los pedidos son solo del ciclo regular." />
       </Card>
     )
   }
-  if (busy) return <Spinner label="Cargando solicitudes…" />
-  if (error) return <div className="alert alert--error">{error}</div>
 
   const movedAlert = moved && (
     <div className="alert alert--success" style={{ marginBottom: 12 }}>
       Listo: se movió {prettyCourseName(moved.course_name) || moved.course_code} · Sección {moved.section_code}
-      {moved.from_day ? ` de ${moved.from_day} ${moved.from_start}–${moved.from_end}` : ''} a {moved.proposed_day} {moved.proposed_start}–{moved.proposed_end} en tu propuesta.
-      {moved.accepted_text ? ` Reemplazó al horario que habías aceptado (${moved.accepted_text}); se avisó a esos alumnos.` : ''}
-      {' '}<Link to="/docente/horario">Revisa «Mi propuesta» y envía tu horario</Link>.
+      {moved.from_day ? ` de ${moved.from_day} ${moved.from_start}–${moved.from_end}` : ''} a {moved.proposed_day} {moved.proposed_start}–{moved.proposed_end} en el horario de {prettyPersonName(moved.teacher_name)}.
+      {moved.accepted_text ? ` Reemplazó al horario aceptado antes (${moved.accepted_text}); se avisó a esos alumnos.` : ''}
+      {' '}<Link to={`/secretaria/horarios/${encodeURIComponent(moved.teacher_name)}`}>Revísalo y envía el horario final</Link>.
     </div>
   )
 
@@ -54,9 +64,9 @@ export default function SuggestionsInbox() {
     return (
       <>
       {movedAlert}
-      <Card title="Solicitudes de estudiantes">
-        <EmptyState icon="📬" title="Sin solicitudes pendientes"
-          description="Cuando los estudiantes pidan cambios en tus secciones, aparecerán aquí." />
+      <Card title="Pedidos de los alumnos">
+        <EmptyState icon="📬" title="Sin pedidos pendientes"
+          description="Cuando los alumnos pidan cambios de horario, aparecerán aquí." />
       </Card>
       </>
     )
@@ -88,12 +98,12 @@ export default function SuggestionsInbox() {
         <Heatmap groups={groups} />
       </Card>
     </div>
-    <Card title={`Solicitudes agrupadas (${groups.length})`}>
+    <Card title={`Pedidos agrupados (${groups.length})`}>
       <p className="u-muted" style={{ fontSize: 13, marginBottom: 12 }}>
-        Los pedidos iguales se juntan. Arriba está el más pedido de cada sección. Tú decides cuál aceptar.
+        Los pedidos iguales se juntan. Arriba está el más pedido de cada sección. Consulta con el docente antes de aceptar.
       </p>
       {groups.map(g => (
-        <SuggestionGroupCard
+        <RequestGroupCard
           key={g.dedupe_hash}
           group={g}
           onResolved={r => handleResolved(g, r)}

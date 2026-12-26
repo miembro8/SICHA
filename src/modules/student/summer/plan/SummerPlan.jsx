@@ -74,10 +74,17 @@ export default function SummerPlan({ period, mode }) {
 
   return (
     <div className="plan">
-      <div className="alert alert--warning">
-        Este es un <strong>horario guía</strong>. La sección la designa la facultad y sale con el horario oficial;
-        SICHA solo estima cuántos alumnos habrá por curso.
-      </div>
+      {mode === 'guide' ? (
+        <div className="alert alert--warning">
+          Este es un <strong>horario guía</strong>. La sección la designa la facultad y sale con el horario oficial;
+          SICHA solo estima cuántos alumnos habrá por curso.
+        </div>
+      ) : visible.length > 0 && (
+        <div className="alert alert--info">
+          <strong>{visible.length === 1 ? 'Tu curso se abre este verano.' : 'Tus cursos se abren este verano.'}</strong> El
+          horario que ves es una propuesta y todavía puede cambiar. SICHA te avisará cuando se publique el horario guía.
+        </div>
+      )}
 
       {notOpen.length > 0 && (
         <div className="alert alert--warning">
@@ -93,11 +100,11 @@ export default function SummerPlan({ period, mode }) {
       {visible.length === 0 ? (
         <Card title="Tus cursos de verano">
           <EmptyState icon="☀️" title="No tienes cursos que se abran este verano"
-            description="No tienes horario guía porque no llevas ningún curso que se abra." />
+            description={mode === 'guide' ? 'No tienes horario guía porque no llevas ningún curso que se abra.' : 'No tendrás horario guía porque no llevas ningún curso que se abra.'} />
         </Card>
       ) : (
       <div className="plan__grid">
-        <Card title={mode === 'guide' ? 'Tu horario guía' : 'Horario de tus cursos'}>
+        <Card title={mode === 'guide' ? 'Tu horario guía' : 'Horario propuesto'}>
           {gridSections.length === 0
             ? <div className="week-empty">El horario de tus cursos está en revisión o todavía no está disponible.</div>
             : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
@@ -117,7 +124,7 @@ export default function SummerPlan({ period, mode }) {
               <Card key={c.course_id} title={`${prettyCourseName(c.course_name) || c.course_code} · ${c.course_code}`}>
                 <div className="plan-course__meta">
                   {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested})
-                  {c.source === 'propuesta' && mode !== 'guide' && ' · horario propuesto'}
+                  {mode !== 'guide' && c.groups.length > 0 && ' · horario propuesto'}
                 </div>
                 {c.groups.length > 0 ? c.groups.map(g => (
                   <div key={g.key}>

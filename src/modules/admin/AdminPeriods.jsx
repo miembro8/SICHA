@@ -72,7 +72,7 @@ function RegularPeriod({ p, busy, run }) {
           {!confirmPublish ? (
             <Button size="sm" variant="accent" disabled={busy} onClick={() => {
               setConfirmPublish(true); setReadiness(null)
-              getPublishReadiness(p.id).then(setReadiness).catch(() => setReadiness({ pending: [], unlinked: 0 }))
+              getPublishReadiness(p.id).then(setReadiness).catch(() => setReadiness({ pending: [] }))
             }}>Publicar</Button>
           ) : (
             <>
@@ -84,29 +84,24 @@ function RegularPeriod({ p, busy, run }) {
             </>
           )}
         </div>
-        {confirmPublish && !readiness && <span className="admin__muted">Revisando qué docentes ya enviaron…</span>}
+        {confirmPublish && !readiness && <span className="admin__muted">Revisando qué horarios ya se enviaron…</span>}
         {confirmPublish && readiness && (
           readiness.pending.length > 0 ? (
             <div className="alert alert--warning" style={{ marginTop: 6, display: 'block' }}>
-              Faltan {readiness.pending.length} {readiness.pending.length === 1 ? 'docente' : 'docentes'} por enviar su horario final:
-              <ul style={{ margin: '4px 0 4px 18px' }}>
+              Falta enviar el horario final de {readiness.pending.length} {readiness.pending.length === 1 ? 'docente' : 'docentes'}:
+              <ul style={{ margin: '4px 0 4px 18px', maxHeight: 220, overflowY: 'auto' }}>
                 {readiness.pending.map(t => (
-                  <li key={t.teacher_id}>
-                    {t.teacher_name} · {t.sections} {sections(t.sections)}
-                    {t.has_draft ? ' (tiene un borrador sin enviar)' : ' (no ha empezado)'}
+                  <li key={t.teacher_name ?? ''}>
+                    {t.teacher_name ?? 'Sin docente'} · {t.sections} {sections(t.sections)}
+                    {t.has_draft ? ' (tiene un borrador sin enviar)' : ' (sin cambios)'}
                   </li>
                 ))}
               </ul>
               <div>Si publicas ahora, sus cursos salen con el horario que tienen hoy. Se avisará a los alumnos.</div>
             </div>
           ) : (
-            <span className="admin__muted">Todos los docentes vinculados ya enviaron su horario. ¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>
+            <span className="admin__muted">La secretaría ya envió todos los horarios. ¿Publicar el horario de {p.name}? Se avisará a los alumnos.</span>
           )
-        )}
-        {confirmPublish && readiness?.unlinked > 0 && (
-          <span className="admin__muted">
-            Además hay {readiness.unlinked} {sections(readiness.unlinked)} sin cuenta de docente vinculada; salen con el horario que tienen hoy.
-          </span>
         )}
         <span className="admin__muted">Guarda una copia del horario y pasa el periodo a «Horario publicado».</span>
       </div>

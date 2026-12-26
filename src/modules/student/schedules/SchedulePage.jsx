@@ -168,7 +168,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
     <>
     {isReference && (
       <div className="alert alert--info" style={{ marginBottom: 12 }}>
-        <strong>Horario de referencia.</strong> Es el horario del ciclo anterior y los docentes lo están revisando,
+        <strong>Horario de referencia.</strong> Es el horario del ciclo anterior y la secretaría lo está revisando,
         así que puede cambiar. Arma tu horario tentativo: si un curso que guardaste cambia, te avisamos.
         ¿Algo no te cuadra? Haz clic en el curso en la vista semanal para pedir un cambio; tus pedidos quedan en <Link to="/regular/solicitudes">Mis pedidos</Link>.
       </div>
@@ -184,7 +184,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <div className="alert alert--success" style={{ marginBottom: 12 }}>
         <strong>{accepted.length === 1 ? 'Tienes 1 cambio aceptado' : `Tienes ${accepted.length} cambios aceptados`} que aún no se ve{accepted.length === 1 ? '' : 'n'} aquí:</strong>{' '}
         {accepted.map(r => `${prettyCourseName(r.sections?.courses?.name) || r.sections?.courses?.code} · ${r.sections?.code} → ${DAY_NAMES[r.proposed_day - 1]} ${String(r.proposed_start).slice(0, 5)}–${String(r.proposed_end).slice(0, 5)}`).join('; ')}.
-        {' '}Se aplica{accepted.length === 1 ? '' : 'n'} cuando el docente envíe su horario final.
+        {' '}Se aplica{accepted.length === 1 ? '' : 'n'} cuando la secretaría envíe el horario final.
       </div>
     )}
     <div className="sched-page">

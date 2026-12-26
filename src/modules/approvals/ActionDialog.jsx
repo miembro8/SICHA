@@ -13,7 +13,7 @@ export default function ActionDialog({ open, mode, onClose, onConfirm }) {
   async function confirm() {
     setError(null)
     if (!comment.trim()) {
-      setError(isReject ? 'Indica el motivo del rechazo' : 'Indica qué debe corregir el docente')
+      setError(isReject ? 'Indica el motivo del rechazo' : 'Indica qué hay que corregir')
       return
     }
     setBusy(true)
@@ -39,12 +39,12 @@ export default function ActionDialog({ open, mode, onClose, onConfirm }) {
     <div className="modal-overlay" onClick={cancel}>
       <div className="modal" onClick={e => e.stopPropagation()}>
         <h3 className="modal__title">
-          {isReject ? 'Rechazar horario' : 'Devolver al docente'}
+          {isReject ? 'Rechazar horario' : 'Devolver a la secretaría'}
         </h3>
         <p className="modal__hint">
           {isReject
             ? 'El horario queda rechazado y no se podrá volver a enviar. Indica el motivo.'
-            : 'El horario vuelve a borrador para que el docente lo corrija y lo envíe de nuevo.'}
+            : 'El horario vuelve a borrador para que la secretaría lo corrija y lo envíe de nuevo.'}
         </p>
 
         <textarea

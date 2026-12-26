@@ -5,7 +5,7 @@ export function useRole() {
   return {
     role,
     isStudent:  role === 'student',
-    isTeacher:  role === 'teacher',
+    isSecretary: role === 'secretary',
     isAdmin:    role === 'admin'
   }
 }

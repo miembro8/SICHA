@@ -2,7 +2,7 @@ export default function ReferencePanel({ items }) {
   if (!items || items.length === 0) {
     return (
       <p className="u-muted" style={{ fontSize: 13 }}>
-        No hay horario de referencia del periodo anterior para tu nombre.
+        No hay horario de referencia del periodo anterior de este docente.
       </p>
     )
   }

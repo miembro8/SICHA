@@ -98,7 +98,7 @@ export default function ChangePopover({ block, anchor, canRequest: stageOpen, on
       return setError('Ese es el horario actual. Elige otro día u hora.')
     }
     if (day === form.day && start === form.start && end === form.end && clashes.length > 0) {
-      return setError('Ese horario choca con otro curso de tu ciclo; el docente no podría aceptarlo.')
+      return setError('Ese horario choca con otro curso de tu ciclo; no se podría aceptar.')
     }
     setSending(true)
     try {
@@ -148,7 +148,7 @@ export default function ChangePopover({ block, anchor, canRequest: stageOpen, on
                     <div className="chg-pop__muted">
                       {d === block.day && hhmm(g.proposed_start) === hhmm(block.start) && hhmm(g.proposed_end) === hhmm(block.end)
                         ? 'Ya está en tu horario.'
-                        : 'Se verá aquí cuando el docente envíe su horario final.'}
+                        : 'Se verá aquí cuando la secretaría envíe el horario final.'}
                     </div>
                   )}
                 </div>
@@ -168,7 +168,7 @@ export default function ChangePopover({ block, anchor, canRequest: stageOpen, on
       {!canRequest ? (
         <div className="chg-pop__muted" style={{ marginTop: 8 }}>
           {final
-            ? 'El docente ya envió el horario final de este curso, así que ya no se reciben pedidos.'
+            ? 'La secretaría ya envió el horario final de este curso, así que ya no se reciben pedidos.'
             : 'En esta etapa no se reciben pedidos de cambio.'}
         </div>
       ) : done ? (
@@ -176,7 +176,7 @@ export default function ChangePopover({ block, anchor, canRequest: stageOpen, on
           Pedido enviado. {done.supporters > 1
             ? `Ya son ${done.supporters} compañeros pidiendo lo mismo.`
             : 'Eres el primero en pedirlo.'}
-          {(done.conflicts ?? []).length > 0 && ' Ojo: a esa hora el aula o el docente ya tienen otra clase; el docente lo tendrá en cuenta.'}
+          {(done.conflicts ?? []).length > 0 && ' Ojo: a esa hora el aula o el docente ya tienen otra clase; la secretaría lo tendrá en cuenta.'}
           <div style={{ marginTop: 6 }}>
             <Link to="/regular/solicitudes">Ver mis pedidos</Link>
           </div>
@@ -199,7 +199,7 @@ export default function ChangePopover({ block, anchor, canRequest: stageOpen, on
           {clashes.length > 0 && (
             <div className="alert alert--warning chg-pop__warn">
               Ese horario choca con {clashes.map(c => `${prettyCourseName(c.course_name) || c.course_code} · ${c.section_code} (${DAY_NAMES[c.day_of_week - 1]} ${hhmm(c.start_time)}–${hhmm(c.end_time)})`).join(', ')},
-              {' '}de tu mismo ciclo. El docente no podría aceptarlo: elige otra hora.
+              {' '}de tu mismo ciclo. No se podría aceptar: elige otra hora.
             </div>
           )}
           <textarea className="form-input" rows={2} placeholder="¿Por qué lo necesitas?"

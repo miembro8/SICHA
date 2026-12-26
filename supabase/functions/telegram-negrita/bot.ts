@@ -73,7 +73,6 @@ const BOTON_REGLAS = { inline_keyboard: [[{ text: '🎓 Reglas de los cursos de 
 const ETAPA_VERANO: Record<string, string> = {
   configuracion: 'En preparación',
   sondeo_abierto: 'Sondeo 1 abierto',
-  sondeo_cerrado: 'Sondeo 1 cerrado',
   cursos_en_evaluacion: 'Cursos en evaluación',
   confirmacion_final: 'Sondeo 2 abierto',
   sondeo_2_cerrado: 'Sondeo 2 cerrado',
@@ -231,7 +230,6 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
       return cabeza + 'El sondeo todavía no se abre.'
     case 'sondeo_abierto':
       return plazo(p.survey_closes_at, 'El sondeo 1', `Hasta entonces puedes cambiar tus cursos en ${WEB_URL}`)
-    case 'sondeo_cerrado':
     case 'cursos_en_evaluacion':
       return cabeza + 'El sondeo 1 ya cerró. Sigue el sondeo 2, donde podrás decidir de nuevo.'
     case 'confirmacion_final':
@@ -257,7 +255,6 @@ const ETAPA_REGULAR: Record<string, string> = {
 const QUE_HACER: Record<string, string> = {
   configuracion: 'El sondeo todavía no se abre.',
   sondeo_abierto: `Elige hasta 2 cursos y marca cada uno como «sí o sí» u «opcional» en ${WEB_URL}`,
-  sondeo_cerrado: 'Se está revisando qué cursos tienen demanda. Después viene el sondeo 2.',
   cursos_en_evaluacion: 'Se están buscando docentes. En el sondeo 2 podrás decidir de nuevo, con el docente, el horario y el precio que vayan saliendo.',
   confirmacion_final: `Decide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
   sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
