@@ -20,6 +20,7 @@ import AdminUsers from './modules/admin/AdminUsers'
 import AdminPeriods from './modules/admin/AdminPeriods'
 import AdminSummer from './modules/admin/AdminSummer'
 import AdminRequests from './modules/admin/AdminRequests'
+import AdminHistory from './modules/admin/AdminHistory'
 import { useRole } from './hooks/useRole'
 import Dashboard from './modules/dashboard/Dashboard'
 import StaffSummerDemand from './modules/staff/StaffSummerDemand'
@@ -89,6 +90,7 @@ export default function Router() {
       <Route path="/admin/solicitudes"    element={<Page allow={['admin']}><AdminRequests /></Page>} />
       <Route path="/admin/propuestas"     element={<Page allow={['admin']}><ApprovalsQueue /></Page>} />
       <Route path="/admin/propuestas/:id" element={<Page allow={['admin']}><ProposalReview /></Page>} />
+      <Route path="/admin/historial"      element={<Page allow={['admin']}><AdminHistory /></Page>} />
 
       {/* ---------- Fallback ---------- */}
       <Route path="*" element={<Navigate to="/" replace />} />
