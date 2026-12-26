@@ -16,7 +16,7 @@ const isFuture = iso => Boolean(iso) && new Date(iso) > new Date()
 const DATES = {
   survey_closes_at:       { label: 'Cierre del sondeo 1', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
   confirmation_closes_at: { label: 'Cierre del sondeo 2', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
-  change_closes_at:       { label: 'Plazo para cambiar de curso', help: 'Solo para los alumnos de un curso que no se abre: hasta esta fecha pueden pasar a otro o decidir no llevar ninguno.' }
+  change_closes_at:       { label: 'Plazo para cambiar de curso', help: 'Solo para los alumnos de un curso que no se abre. Empieza cuando aplicas la decisión final: desde ahí y hasta esta fecha pueden pasar a otro o decidir no llevar ninguno.' }
 }
 // Qué fecha sirve en cada etapa
 const DATE_OF = {
