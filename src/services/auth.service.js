@@ -19,8 +19,8 @@ export async function signInWithGoogle() {
     provider: 'google',
     options: {
       redirectTo: window.location.origin + '/login',
-      // hd: solo cuentas de instituciones; select_account: deja elegir si hay varias abiertas
-      queryParams: { hd: '*', prompt: 'select_account' }
+      // Deja elegir la cuenta si hay varias abiertas. Quién puede entrar lo decide la tabla accesos.
+      queryParams: { prompt: 'select_account' }
     }
   })
   if (error) throw error

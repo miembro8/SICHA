@@ -3,7 +3,7 @@ import { CONTACT_EMAIL } from '../../config/contact'
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacidad en SICHA" updated="25 de diciembre de 2026">
+    <LegalPage title="Privacidad en SICHA" updated="26 de diciembre de 2026">
       <p>
         SICHA ayuda a estudiantes y docentes de la FIEECS-UNI a coordinar cursos y horarios.
         No reemplaza la matrícula oficial. Aquí explicamos qué datos guarda y para qué.
@@ -41,9 +41,8 @@ export default function Privacy() {
       <h2>Cuánto tiempo y qué puedes pedir</h2>
       <p>
         Conservamos la información de ciclos anteriores para analizar la demanda de cursos.
-        Puedes pedir ver, corregir o borrar tus datos{CONTACT_EMAIL
-          ? <> escribiendo a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</>
-          : ' al administrador de SICHA.'}
+        Puedes pedir ver, corregir o borrar tus datos
+        escribiendo a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
     </LegalPage>
   )

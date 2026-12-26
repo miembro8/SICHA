@@ -1,2 +1,2 @@
-// Correo público para pedidos sobre datos personales. Falta que Helfer lo elija; vacío = no se muestra.
-export const CONTACT_EMAIL = ''
+// Correo público para pedidos sobre datos personales (lo eligió Helfer, 26 dic)
+export const CONTACT_EMAIL = 'aerologitoquispe@gmail.com'

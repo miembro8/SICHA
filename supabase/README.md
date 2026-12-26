@@ -14,6 +14,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `0700_funciones` | Funciones (RPC) que usa el frontend. |
 | `20261225180000_sin_notas` | Quita las notas por periodo y los rangos de promedio. SICHA solo guarda créditos aprobados. |
 | `20261225200000_acceso_con_google` | Tabla `accesos`: qué correos UNI pueden entrar con Google y a quién corresponden. Sin registro. Sus datos no van al repositorio. |
+| `20261226110000_admin_correo_propio` | La cuenta de administrador puede usar un correo que no es de la UNI. Se agrega a `accesos` a mano, fuera del repositorio. |
 
 ## Reglas que hace cumplir la base
 
@@ -77,6 +78,6 @@ y enviar `school_code` en lugar de `role` al registrarse.
 - Asesor de seguridad: quedan dos avisos esperados. Las funciones `security definer` las puede
   llamar cualquier usuario con sesión porque cada una revisa el rol por dentro; y
   `timerange`/`timemultirange` son constructores automáticos del tipo (no se pueden modificar).
-- Primer administrador: agrega tu correo a `accesos`, entra con Google y luego, en el SQL Editor:
-  `update public.profiles set role = 'admin' where email = '<tu correo>';`
+- Primer administrador: en el SQL Editor, agrega tu correo y entra con Google:
+  `insert into public.accesos (email, role, full_name) values ('<tu correo>', 'admin', '<tu nombre>');`
   Desde ahí los demás roles se asignan con `set_user_role` (panel de admin).
