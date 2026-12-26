@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { supabase } from '../../../../services/supabase'
+import { useEffect, useState } from 'react'
 import { getDemand, getInterestedStudents, getPlanCourseIds } from '../../../../services/summer.service'
 import CommitmentCharts from './CommitmentCharts'
+import { watchDemand } from './liveDemand'
 
 /* schoolId: si se indica, solo se muestran los cursos del plan de esa escuela
-   (EPIES o EPIEC). El conteo de un curso común a ambas es el total. */
-export default function DemandPanel({ periodId, schoolId = null, title = 'Demanda en vivo' }) {
+   (EPIES o EPIEC). El conteo de un curso común a ambas es el total.
+   refreshKey: al cambiar, recarga al momento (el alumno acaba de guardar su voto). */
+export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0, title = 'Demanda en vivo' }) {
   const [rows, setRows] = useState([])
   const [students, setStudents] = useState(null)   // alumnos distintos, no elecciones
   const [busy, setBusy] = useState(true)
-  const debounceRef = useRef(null)
 
   async function load() {
     try {
@@ -28,25 +28,10 @@ export default function DemandPanel({ periodId, schoolId = null, title = 'Demand
   useEffect(() => {
     if (!periodId) return
     load()
-
-    const channel = supabase
-      .channel(`demand-${periodId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'summer_demand_counts', filter: `period_id=eq.${periodId}` },
-        () => {
-          // Debounce: agrupar ráfagas de cambios en una sola recarga
-          if (debounceRef.current) clearTimeout(debounceRef.current)
-          debounceRef.current = setTimeout(load, 1500)
-        }
-      )
-      .subscribe()
-
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-      supabase.removeChannel(channel)
-    }
+    return watchDemand(`demand-${periodId}`, periodId, load)
   }, [periodId, schoolId])
+
+  useEffect(() => { if (refreshKey) load() }, [refreshKey])
 
   if (busy) {
     return (

@@ -97,7 +97,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const [error, setError]       = useState(null)
   const [msg, setMsg]           = useState(null)
 
-  const { rows: demand } = useSummerDemand(period.id)          // alumnos y precio, en vivo
+  const { rows: demand, reload: reloadDemand } = useSummerDemand(period.id)          // alumnos y precio, en vivo
   const liveOf = o => demand.find(d => d.course_id === o.course_id) ?? o
 
   const MAX = period.max_courses_per_student ?? 2
@@ -204,6 +204,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     setSaving(true)
     try {
       await submitRound2(period.id, chosen.map(c => ({ course_id: c.course_id, ...answers[c.course_id] })))
+      reloadDemand()
       await load()
       setMsg(chosen.length === 0
         ? 'Decisión guardada: no llevarás ningún curso.'
