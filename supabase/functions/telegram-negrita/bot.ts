@@ -13,9 +13,10 @@ const TZ = 'America/Lima'
 export const COMMANDS = [
   { command: 'start', description: 'Saludo y menú principal' },
   { command: 'verano', description: 'Demanda de cursos del sondeo de verano' },
+  { command: 'precios', description: 'Precio estimado de los cursos de verano' },
   { command: 'cierre', description: '¿Hasta cuándo está abierto el sondeo?' },
-  { command: 'avisos', description: 'Últimos anuncios de SICHA' },
-  { command: 'ayuda', description: 'Matrícula, extracurriculares, semilleros y asociaciones' },
+  { command: 'avisos', description: 'En qué va el verano y últimos anuncios' },
+  { command: 'ayuda', description: 'Reglas de verano, matrícula, exámenes y trámites' },
   { command: 'web', description: 'Abrir SICHA en el navegador' },
 ]
 
@@ -23,8 +24,10 @@ import { TOPICS } from './faq.ts'
 
 const MENU = {
   inline_keyboard: [
-    [{ text: '☀️ Demanda verano', callback_data: 'verano' }, { text: '⏰ Cierre del sondeo', callback_data: 'cierre' }],
-    [{ text: '📢 Avisos', callback_data: 'avisos' }, { text: '❓ Preguntas frecuentes', callback_data: 'ayuda' }],
+    [{ text: '☀️ Demanda verano', callback_data: 'verano' }, { text: '💰 Precios', callback_data: 'precios' }],
+    [{ text: '⏰ Fechas límite', callback_data: 'cierre' }, { text: '📢 Avisos', callback_data: 'avisos' }],
+    [{ text: '🎓 Reglas de los cursos de verano', callback_data: 'faq:verano' }],
+    [{ text: '❓ Más preguntas frecuentes', callback_data: 'ayuda' }],
     [{ text: '🌐 Abrir SICHA', url: WEB_URL }],
   ],
 }
@@ -64,7 +67,8 @@ async function periodoActivo(db: Deps['db']): Promise<Fila | null> {
 }
 
 const SIN_VERANO = 'No hay un ciclo de verano activo por ahora. 🐾\n\n' +
-  'Cuando se abra el sondeo, aquí verás la demanda de cada curso y la fecha de cierre. Mientras tanto, en /ayuda están las reglas de los cursos de verano.'
+  'Cuando se abra el sondeo, aquí verás la demanda, los precios estimados y las fechas límite. Mientras tanto, mira las reglas de los cursos de verano.'
+const BOTON_REGLAS = { inline_keyboard: [[{ text: '🎓 Reglas de los cursos de verano', callback_data: 'faq:verano' }]] }
 
 const ETAPA_VERANO: Record<string, string> = {
   configuracion: 'En preparación',
@@ -96,13 +100,15 @@ export function nombreCurso(name: unknown): string {
   }).join(' ')
 }
 
+const soles = (n: unknown) => `S/ ${Number(n).toFixed(2)}`
+
 function lineaDemanda(r: Fila): string {
   const total = Number(r.interested), min = Number(r.min_interested)
   let t = `${total >= min ? '🟢' : '⚪'} <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` +
     `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}\n` +
     `${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
   if (r.course_status === 'confirmado' && r.price_per_student != null) {
-    t += `\nPrecio estimado: S/ ${Number(r.price_per_student).toFixed(2)}`
+    t += `\nPrecio estimado: ${soles(r.price_per_student)}`
   }
   return t
 }
@@ -172,7 +178,33 @@ export async function textoVerano(db: Deps['db'], escuela = '', now = new Date()
   const { texto, fuera } = unir(bloques, '\n\n', MAX_LISTA)
   t += texto
   if (fuera) t += `\n\n… y ${fuera} más en la web.`
-  return t + '\n\n🟢 llegó al mínimo · ⚪ todavía no\nLlegar al mínimo no asegura la apertura: también hace falta un docente.' + pie
+  return t + '\n\n🟢 llegó al mínimo · ⚪ todavía no\nLlegar al mínimo no asegura la apertura: también hace falta un docente.' +
+    (visibles.some((r) => r.course_status === 'confirmado' && r.price_per_student != null) ? '\nEl precio es un estimado de SICHA, no el monto oficial.' : '') + pie
+}
+
+// Mismo precio que muestra la web (v_summer_demand): se divide entre todos los alumnos del curso
+export async function textoPrecios(db: Deps['db'], now = new Date()): Promise<string> {
+  const p = await periodoActivo(db)
+  if (p?.type !== 'verano') return SIN_VERANO
+  const cabeza = `<b>💰 ${esc(p.name)}: precios estimados</b>\n\n`
+  if (p.state === 'configuracion') return cabeza + 'Todavía no hay precios: el sondeo no se ha abierto.'
+  const { data, error } = await db
+    .from('v_summer_demand')
+    .select('course_code, course_name, interested, weekly_hours, price_per_student')
+    .eq('period_id', p.id)
+    .eq('course_status', 'confirmado')
+    .order('course_name')
+  if (error) throw error
+  if (!data?.length) return cabeza + 'Todavía no hay cursos abiertos. El precio aparece cuando se abre un curso y se conoce el costo de la hora.'
+  const { texto, fuera } = unir(data.map((r: Fila) => {
+    const n = Number(r.interested)
+    return `<b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` + (r.price_per_student != null
+      ? `<b>${soles(r.price_per_student)}</b> por alumno · ${n} alumno${n === 1 ? '' : 's'}${r.weekly_hours != null ? ` · ${Number(r.weekly_hours)} h por semana` : ''}`
+      : 'Precio: todavía no disponible')
+  }), '\n\n', MAX_LISTA)
+  return cabeza + texto + (fuera ? `\n\n… y ${fuera} más en la web.` : '') +
+    '\n\nEs un <b>estimado de SICHA</b>, no el monto oficial, que lo aprueba la facultad. Se calcula con los alumnos que hay ahora: baja si se suman más y sube si alguno se va.' +
+    `\n\n<i>Actualizado a las ${esc(now.toLocaleTimeString('es-PE', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }))}</i>`
 }
 
 function botonesVerano(escuela: string) {
@@ -221,15 +253,36 @@ const ETAPA_REGULAR: Record<string, string> = {
   horario_publicado: 'El horario final ya está publicado en SICHA.',
 }
 
+// Qué significa cada etapa para el alumno
+const QUE_HACER: Record<string, string> = {
+  configuracion: 'El sondeo todavía no se abre.',
+  sondeo_abierto: `Elige hasta 2 cursos y marca cada uno como «sí o sí» u «opcional» en ${WEB_URL}`,
+  sondeo_cerrado: 'Se está revisando qué cursos tienen demanda. Después viene el sondeo 2.',
+  cursos_en_evaluacion: 'Se están buscando docentes. En el sondeo 2 podrás decidir de nuevo, con el docente, el horario y el precio que vayan saliendo.',
+  confirmacion_final: `Decide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
+  sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
+  cursos_confirmados: 'Ya se sabe qué cursos se abren: míralos en /verano.',
+  horarios_en_elaboracion: 'Se están terminando los horarios de los cursos que se abren.',
+  horario_publicado: `El horario guía está en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.`,
+  cerrado: 'El ciclo de verano ya cerró en SICHA.',
+}
+
 // Etapa del periodo activo, para que /avisos diga algo útil aunque no haya anuncios
-function textoEtapa(p: Fila | null): string {
+function textoEtapa(p: Fila | null, now: Date): string {
   if (!p) return ''
-  const etapa = p.type === 'verano' ? ETAPA_VERANO[p.state] : ETAPA_REGULAR[p.state]
-  return etapa ? `<b>📍 ${esc(p.name)}</b>\n${etapa}\n\n` : ''
+  if (p.type !== 'verano') {
+    return ETAPA_REGULAR[p.state] ? `<b>📍 ${esc(p.name)}</b>\n${ETAPA_REGULAR[p.state]}\n\n` : ''
+  }
+  const limite = { sondeo_abierto: p.survey_closes_at, confirmacion_final: p.confirmation_closes_at, cursos_confirmados: p.change_closes_at }[p.state as string]
+  let t = `<b>📍 ${esc(p.name)}: ${(ETAPA_VERANO[p.state] ?? '').toLowerCase()}</b>\n${QUE_HACER[p.state] ?? ''}`
+  if (limite && new Date(limite) > now) {
+    t += `\n⏰ ${p.state === 'cursos_confirmados' ? 'Plazo para cambiar si tu curso no se abre' : 'Cierra'}: <b>${esc(fecha(limite))}</b>, ${falta(limite, now)}.`
+  }
+  return t + '\n\n'
 }
 
 export async function textoAvisos(db: Deps['db'], now = new Date()): Promise<string> {
-  const etapa = textoEtapa(await periodoActivo(db))
+  const etapa = textoEtapa(await periodoActivo(db), now)
   const { data, error } = await db
     .from('announcements')
     .select('title, body, created_at, expires_at, is_pinned')
@@ -239,7 +292,7 @@ export async function textoAvisos(db: Deps['db'], now = new Date()): Promise<str
     .order('created_at', { ascending: false })
     .limit(5)
   if (error) throw error
-  if (!data?.length) return etapa + 'No hay avisos publicados por ahora. 🐾'
+  if (!data?.length) return etapa + (etapa ? 'No hay más avisos por ahora. 🐾' : 'No hay avisos publicados por ahora. 🐾')
   const corto = (s: string) => (s.length > 400 ? s.slice(0, 400) + '…' : s)
   return etapa + '<b>📢 Últimos avisos</b>\n\n' + data.map((a: Record<string, string>) =>
     `${a.is_pinned ? '📌 ' : ''}<b>${esc(a.title)}</b> <i>(${esc(new Date(a.created_at).toLocaleDateString('es-PE', { timeZone: TZ }))})</i>\n${esc(corto(a.body))}`,
@@ -287,8 +340,8 @@ export function ayudaRespuesta(key: string, i: number) {
 }
 
 const SALUDO = '¡Guau! 🐾 Soy <b>Negrita</b>, la asistente de SICHA (FIEECS-UNI).\n\n' +
-  'Te cuento cómo va el sondeo de verano, cuándo cierra, los últimos avisos y las reglas de matrícula, exámenes y trámites. Elige una opción o escribe un comando:\n\n' +
-  '/verano · demanda de cursos\n/cierre · hasta cuándo puedes elegir\n/avisos · últimos anuncios\n/ayuda · preguntas frecuentes\n/web · abrir SICHA'
+  'Te cuento cómo va el ciclo de verano: demanda, precios estimados, fechas límite y reglas. También respondo sobre matrícula, exámenes y trámites. Elige una opción o escribe un comando:\n\n' +
+  '/verano · demanda de cursos\n/precios · precio estimado\n/cierre · hasta cuándo puedes elegir\n/avisos · en qué va el verano\n/ayuda · preguntas frecuentes\n/web · abrir SICHA'
 
 // Responde un comando y devuelve el mensaje a enviar
 export async function responder(cmd: string, db: Deps['db']) {
@@ -299,14 +352,16 @@ export async function responder(cmd: string, db: Deps['db']) {
   if (cmd === 'verano' || cmd.startsWith('verano:')) {
     const escuela = cmd.split(':')[1] || 'todos'
     const text = await textoVerano(db, escuela)
-    return { text, reply_markup: text === SIN_VERANO ? undefined : botonesVerano(escuela) }
+    return { text, reply_markup: text === SIN_VERANO ? BOTON_REGLAS : botonesVerano(escuela) }
   }
   switch (cmd) {
     case 'start':
     case 'menu':
       return { text: SALUDO, reply_markup: MENU }
+    case 'precios':
+      return { text: await textoPrecios(db), reply_markup: BOTON_REGLAS }
     case 'cierre':
-      return { text: await textoCierre(db) }
+      return { text: await textoCierre(db), reply_markup: BOTON_REGLAS }
     case 'avisos':
       return { text: await textoAvisos(db) }
     case 'ayuda':

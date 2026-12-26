@@ -9,8 +9,9 @@ Bot gratuito de SICHA: **@SichaNegritaBot** (https://t.me/SichaNegritaBot). Corr
 |---|---|
 | `/start` | Saludo de Negrita y menú con botones |
 | `/verano` | Demanda del verano activo (total, mínimo, sí o sí, opcional y precio estimado), con filtro por escuela. Tras la decisión final, solo los cursos que se abren |
+| `/precios` | Precio estimado de los cursos abiertos, igual que en la web. Se presenta como estimado de SICHA, no como monto oficial |
 | `/cierre` | Según la etapa: cierre del sondeo 1, del sondeo 2 o del plazo para cambiar de curso |
-| `/avisos` | Etapa del periodo activo y últimos 5 anuncios para todo público (fijados primero, sin vencidos) |
+| `/avisos` | Etapa del periodo activo, qué hacer en ella, fecha límite y últimos 5 anuncios para todo público (fijados primero, sin vencidos) |
 | `/ayuda` | Preguntas frecuentes por tema con botones; cada respuesta ofrece el Gem del tema |
 | `/web` | Enlace a https://sicha-dkv.pages.dev |
 

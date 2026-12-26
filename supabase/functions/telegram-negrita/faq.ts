@@ -48,7 +48,8 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Cómo se calcula el precio que veo?',
-        a: 'Es un **precio estimado**: el costo total del curso (8 semanas × horas por semana × costo de la hora) dividido entre los alumnos que hay en ese momento. Baja si se suman alumnos y sube si alguno se va.\n\nEl monto que pagas lo aprueba la facultad.',
+        a: 'Es un **estimado de SICHA**: el costo total del curso (8 semanas × horas por semana × costo de la hora) dividido entre **todos los alumnos que lo eligieron** hasta ese momento. Baja si se suman alumnos y sube si alguno se va.\n\n' +
+          'No es el monto oficial. La facultad aprueba lo que se paga y lo calcula con el mínimo de alumnos de la sección, así que puede ser distinto. Míralo en /precios.',
       },
       {
         q: '¿Por qué no me aparecen todos los cursos?',
@@ -68,6 +69,17 @@ export const TOPICS: Topic[] = [
     key: 'verano',
     title: '🎓 Reglas de los cursos de verano',
     faqs: [
+      {
+        q: '¿Cuándo empiezan los cursos de verano 2027?',
+        a: 'Al 26 de diciembre de 2026 la universidad todavía **no publica el cronograma** de verano 2027. Lo aprueba el Consejo Universitario.\n\n' +
+          'Como referencia, para el verano 2026 se previó al inicio:\n• Matrícula: 8 al 10 de enero.\n• Clases: desde el 12 de enero.\n• Evaluaciones finales: 2 al 7 de marzo.\n• Cierre de notas: 11 de marzo.\n\n' +
+          'Son fechas del año pasado: las de 2027 pueden ser distintas.',
+      },
+      {
+        q: '¿Quién decide qué cursos se abren?',
+        a: 'La facultad. En la primera semana de enero la Escuela propone los cursos, y el Consejo de Facultad aprueba las fechas, los horarios, los docentes, el costo de la hora, el mínimo de alumnos y el monto a pagar.\n\n' +
+          'Ese acuerdo se envía al Vicerrectorado Académico a más tardar la **segunda semana de enero**. Si la facultad no cumple el plazo, no puede dictar los cursos.\n\nEl sondeo de SICHA ayuda a ver qué cursos tienen demanda.',
+      },
       {
         q: '¿Cuántos cursos puedo llevar en verano?',
         a: 'Máximo **2 cursos**. Son los cursos de nivelación académica: sirven para completar los cursos que te faltan hasta tu ciclo relativo.',
@@ -99,12 +111,21 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Cuánto cuesta un curso de verano?',
-        a: 'Los cursos de verano los pagan los alumnos que los llevan. El monto por alumno es:\n\n**8 × horas por semana × costo de la hora ÷ mínimo de alumnos de la sección**\n\n' +
-          'El costo de la hora y el mínimo los fija la facultad cada verano.',
+        a: 'Los cursos de verano los pagan los alumnos que los llevan. El **monto oficial** lo aprueba el Consejo de Facultad cada verano y sale de:\n\n' +
+          '**8 semanas × horas por semana × costo de la hora ÷ mínimo de alumnos de la sección**\n\n' +
+          'Lo que ves en /precios es un **estimado de SICHA**, no el monto oficial.',
       },
       {
         q: '¿Y si no se llega al mínimo de alumnos?',
         a: 'El curso no se dicta y se devuelve el dinero a quienes ya pagaron.\n\nExcepción: puede dictarse si **todos** los matriculados aceptan repartirse el costo total del curso.',
+      },
+      {
+        q: '¿Puedo llevar verano si vuelvo de una suspensión?',
+        a: 'Sí, pero solo en los cursos que causaron tu suspensión por bajo rendimiento, y después de cumplirla.\n\nAntes debes **reincorporarte** dentro de los días de matrícula de los cursos de verano.',
+      },
+      {
+        q: '¿Y si termino la carrera en verano?',
+        a: 'Se considera que terminaste tu plan de estudios en el ciclo regular **inmediato anterior**.',
       },
     ],
   },
