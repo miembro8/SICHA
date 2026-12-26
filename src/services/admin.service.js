@@ -24,23 +24,17 @@ export async function setUserActive(userId, active) {
   if (error) throw error
 }
 
-/* Registro de docentes: nombre del horario y cuenta vinculada (teacher_id null: sin cuenta) */
-export async function listDocentes() {
-  const { data, error } = await supabase
-    .from('docentes')
-    .select('id, full_name, profile_id')
-    .order('full_name')
+/* Correo que podrá entrar con Google como secretaría */
+export async function addSecretary({ email, fullName }) {
+  const { error } = await supabase.rpc('add_secretary', { p_email: email, p_full_name: fullName })
   if (error) throw error
-  return (data ?? []).map(d => ({ id: d.id, teacher_name: d.full_name, teacher_id: d.profile_id }))
 }
 
-export async function linkTeacherName(teacherName, teacherId) {
-  const { data, error } = await supabase.rpc('link_teacher_name', {
-    p_teacher_name: teacherName,
-    p_teacher_id: teacherId
-  })
+/* Nombres del registro de docentes. Los docentes no tienen cuenta */
+export async function listDocentes() {
+  const { data, error } = await supabase.from('docentes').select('full_name').order('full_name')
   if (error) throw error
-  return data
+  return (data ?? []).map(d => d.full_name)
 }
 
 /* ---------- Historial: quién cambió qué y cuándo ---------- */
@@ -85,11 +79,9 @@ export async function setPeriodState(periodId, state, comment = null) {
   if (error) throw error
 }
 
-/* `allowPending`: en verano, publicar aunque falten docentes por enviar su horario final */
-export async function publishSchedule(periodId, note = null, allowPending = false) {
-  const { data, error } = await supabase.rpc('publish_schedule', {
-    p_period_id: periodId, p_note: note, p_allow_pending: allowPending
-  })
+/* En verano la base no deja publicar si falta el horario final de algún curso */
+export async function publishSchedule(periodId, note = null) {
+  const { data, error } = await supabase.rpc('publish_schedule', { p_period_id: periodId, p_note: note })
   if (error) throw error
   return data
 }
@@ -143,11 +135,10 @@ export async function getChangeAnswers(periodId) {
   return data ?? []
 }
 
-/* Abre el curso con un grupo por docente propuesto (1 o 2; puede repetirse), en el orden de `teachers`:
-   { teacher_name } si figura en el registro, { teacher_id } si es una cuenta que aún no figura. */
-export async function openSummerCourse({ periodId, courseId, teachers, min = null, capacity = null }) {
+/* Abre el curso con un grupo por docente propuesto (1 o 2; puede repetirse), en el orden de `teacherNames`. */
+export async function openSummerCourse({ periodId, courseId, teacherNames, min = null, capacity = null }) {
   const { error } = await supabase.rpc('open_summer_course', {
-    p_period_id: periodId, p_course_id: courseId, p_teachers: teachers, p_min: min, p_capacity: capacity
+    p_period_id: periodId, p_course_id: courseId, p_teachers: teacherNames.map(teacher_name => ({ teacher_name })), p_min: min, p_capacity: capacity
   })
   if (error) throw error
 }
@@ -162,20 +153,8 @@ export async function getTeacherHistory() {
 /* Grupos abiertos del periodo, con su docente */
 export async function getOpenSections(periodId) {
   const { data, error } = await supabase.from('sections')
-    .select('course_id, code, teacher_id, teacher_name')
+    .select('course_id, code, teacher_name')
     .eq('period_id', periodId).eq('is_open', true).order('code')
-  if (error) throw error
-  return data ?? []
-}
-
-/* Docentes para asignar cursos */
-export async function listTeachers() {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, full_name, email, role')
-    .eq('role', 'teacher')
-    .eq('is_active', true)
-    .order('full_name')
   if (error) throw error
   return data ?? []
 }
@@ -188,16 +167,14 @@ export async function upsertSummerCourse(periodId, courseId, fields) {
   if (error) throw error
 }
 
-/* Antes de publicar: docentes que aún no envían su horario final, secciones sin docente vinculado y cursos abiertos sin precio */
+/* Antes de publicar: cursos sin horario final y cursos abiertos sin precio */
 export async function getPublishReadiness(periodId) {
-  const [pend, unl, unpriced] = await Promise.all([
+  const [pend, unpriced] = await Promise.all([
     supabase.rpc('period_pending_teachers', { p_period_id: periodId }),
-    supabase.rpc('period_unlinked_sections', { p_period_id: periodId }),
     supabase.from('v_summer_demand').select('course_name')
       .eq('period_id', periodId).eq('course_status', 'confirmado').is('price_total', null)
   ])
   if (pend.error) throw pend.error
-  if (unl.error) throw unl.error
   if (unpriced.error) throw unpriced.error
-  return { pending: pend.data ?? [], unlinked: unl.data ?? 0, unpriced: (unpriced.data ?? []).map(c => c.course_name) }
+  return { pending: pend.data ?? [], unpriced: (unpriced.data ?? []).map(c => c.course_name) }
 }

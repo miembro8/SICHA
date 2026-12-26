@@ -9,7 +9,7 @@ import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import '../student/summer/summer.css'
 
-/* Demanda del sondeo de verano en solo lectura, para docentes.
+/* Demanda del sondeo de verano en solo lectura, para la secretaría.
    Se actualiza en vivo; las decisiones (abrir / descartar) las toma el admin. */
 export default function StaffSummerDemand() {
   const [period, setPeriod] = useState(undefined)

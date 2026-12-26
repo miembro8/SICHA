@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { resolveSuggestionGroup } from '../../../services/teacher.service'
+import { resolveRequestGroup } from '../../../services/secretary.service'
 import Button from '../../../components/Button'
 import CourseTitle from '../../../components/CourseTitle'
+import { prettyPersonName } from '../../../shared/personName'
 
 const TYPE_LABEL = {
   mover_horario:   'Cambiar el día u hora',
@@ -18,7 +19,7 @@ function describe(g) {
   return g.details || TYPE_LABEL[g.type] || g.type
 }
 
-export default function SuggestionGroupCard({ group, onResolved }) {
+export default function RequestGroupCard({ group, onResolved }) {
   const [busy, setBusy] = useState(false)
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
@@ -28,7 +29,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
   async function resolve(status) {
     setBusy(true); setError(null)
     try {
-      const r = await resolveSuggestionGroup(group.dedupe_hash, status, comment || null)
+      const r = await resolveRequestGroup(group.dedupe_hash, status, comment || null)
       onResolved?.(r)
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
@@ -42,6 +43,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
         <div>
           <div className="sug-group__course">
             <CourseTitle name={group.course_name} code={group.course_code} section={group.section_code} />
+            {group.teacher_name && <div className="sug-group__section">Docente: {prettyPersonName(group.teacher_name)}</div>}
           </div>
           <div style={{ fontSize: 16, fontWeight: 600, margin: '6px 0' }}>
             {describe(group)}
@@ -96,9 +98,9 @@ export default function SuggestionGroupCard({ group, onResolved }) {
 
       {group.accepted_text && (
         <div className="alert alert--warning" style={{ fontSize: 13 }}>
-          Ya aceptaste {group.accepted_text} para esta clase. Si aceptas este, el bloque pasa a
+          Ya se aceptó {group.accepted_text} para esta clase. Si aceptas este, el bloque pasa a
           {' '}{group.proposed_day} {group.proposed_start}–{group.proposed_end} y a los alumnos del pedido anterior
-          se les avisa que lo reemplazaste.
+          se les avisa que se reemplazó.
         </div>
       )}
 
@@ -124,7 +126,7 @@ export default function SuggestionGroupCard({ group, onResolved }) {
       </div>
       {group.type === 'mover_horario' && (
         <div className="u-muted" style={{ fontSize: 12, marginTop: 6 }}>
-          Al aceptar, SICHA mueve el bloque en «Mi propuesta» (si no choca con otro curso del mismo ciclo). Luego revisa y envía tu horario.
+          Al aceptar, SICHA mueve el bloque en el horario del docente (si no choca con otro curso del mismo ciclo). Luego revisa y envía el horario final.
         </div>
       )}
     </div>

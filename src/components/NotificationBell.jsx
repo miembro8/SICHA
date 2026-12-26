@@ -10,7 +10,7 @@ import './NotificationBell.css'
  * tiempo real por persona: el plan gratis tiene un tope y lo usa la demanda en vivo. */
 const REFRESH_MS = 60_000
 
-const ROLE_NAME = { student: 'Estudiante', teacher: 'Docente', admin: 'Administrador' }
+const ROLE_NAME = { student: 'Estudiante', secretary: 'Secretaría', teacher: 'Docente', admin: 'Administrador' }
 const COURSE = /\b([A-Z]{2,4}\d{2,3}) ([A-ZÁÉÍÓÚÜÑ]+(?: [A-ZÁÉÍÓÚÜÑ]+)*)(?![\wáéíóúüñ])/g
 
 /* Los avisos guardan el curso como «BMA02 CALCULO INTEGRAL»: se destaca el nombre y el código va pequeño. */

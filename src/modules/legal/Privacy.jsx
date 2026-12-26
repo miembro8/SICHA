@@ -5,7 +5,7 @@ export default function Privacy() {
   return (
     <LegalPage title="Privacidad en SICHA" updated="26 de diciembre de 2026">
       <p>
-        SICHA ayuda a estudiantes y docentes de la FIEECS-UNI a coordinar cursos y horarios.
+        SICHA ayuda a los estudiantes y a la secretaría de la FIEECS-UNI a coordinar cursos y horarios.
         No reemplaza la matrícula oficial. Aquí explicamos qué datos guarda y para qué.
       </p>
 
@@ -13,7 +13,7 @@ export default function Privacy() {
       <ul>
         <li><strong>Para entrar:</strong> Google nos da tu nombre, tu correo UNI y tu foto de perfil. No vemos tu contraseña, tus correos ni tus archivos.</li>
         <li><strong>Si eres estudiante:</strong> tu código, tu escuela y tus créditos aprobados, según las listas de la facultad.</li>
-        <li><strong>Si eres docente:</strong> los cursos, secciones y horarios que dictas.</li>
+        <li><strong>Si eres docente:</strong> los cursos, secciones y horarios que dictas. No necesitas cuenta.</li>
         <li><strong>Lo que haces en SICHA:</strong> tus respuestas a los sondeos, los pedidos de cambio con su motivo, los horarios que guardas o propones y tus avisos. También queda un registro de los cambios, para poder revisarlos.</li>
       </ul>
 
@@ -27,7 +27,8 @@ export default function Privacy() {
       <h2>Quién los ve</h2>
       <ul>
         <li><strong>Otros estudiantes:</strong> no ven tus datos ni tus respuestas; solo totales por curso.</li>
-        <li><strong>Docentes:</strong> no ven tus créditos, tu correo ni tus respuestas. Del sondeo de verano solo ven totales por curso, y de los pedidos de cambio de sus secciones, cuántos estudiantes piden cada uno y los motivos, sin nombres. El nombre del docente aparece en los horarios.</li>
+        <li><strong>Secretaría:</strong> arma los horarios. No ve tus créditos, tu correo ni tus respuestas. Del sondeo de verano solo ve totales por curso, y de los pedidos de cambio, cuántos estudiantes piden cada uno y los motivos, sin nombres.</li>
+        <li><strong>Docentes:</strong> no entran a SICHA. Su nombre aparece en los horarios.</li>
         <li><strong>El administrador de SICHA:</strong> ve toda la información, incluidos los créditos de cada estudiante, sus respuestas al sondeo y sus horarios guardados, para gestionar la plataforma.</li>
       </ul>
 

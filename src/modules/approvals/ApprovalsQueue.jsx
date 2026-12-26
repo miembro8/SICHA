@@ -7,13 +7,13 @@ import EmptyState from '../../components/EmptyState'
 import Button from '../../components/Button'
 import './approvals.css'
 
-// Solo el admin: horarios que los docentes ya enviaron como finales.
+// Solo el admin: horarios que la secretaría ya envió como finales.
 // Ya no hay cadena de aprobación (jefe → director → decano).
 const ctx = {
   base: '/admin/propuestas',
-  title: 'Horarios enviados por los docentes',
+  title: 'Horarios enviados por la secretaría',
   emptyTitle: 'Aún no hay horarios enviados',
-  emptyDesc: 'Cuando un docente envíe su horario final aparecerá aquí. Puedes revisarlo y, si hace falta, devolvérselo.'
+  emptyDesc: 'Cuando la secretaría envíe un horario final aparecerá aquí. Puedes revisarlo y, si hace falta, devolverlo.'
 }
 
 export default function ApprovalsQueue() {
@@ -43,7 +43,7 @@ export default function ApprovalsQueue() {
   const sharedCard = shared.length > 0 && (
     <Card title={`Horarios que ya ven los alumnos (${shared.length})`}>
       <p className="u-muted" style={{ marginTop: 0 }}>
-        Son del sondeo 2. Si hace falta un cambio, devuélveselo al docente: los alumnos verán «Horario en revisión» hasta que lo publique otra vez.
+        Son del sondeo 2. Si hace falta un cambio, devuélvelo a la secretaría: los alumnos verán «Horario en revisión» hasta que lo comparta otra vez.
       </p>
       {shared.map(row => (
         <div key={row.proposal_id} className="queue__item">
@@ -77,9 +77,7 @@ export default function ApprovalsQueue() {
         <div key={row.proposal_id} className="queue__item">
           <div className="queue__info">
             <div className="queue__title">{row.teacher_name}</div>
-            <div className="queue__meta">
-              {row.school_name ?? '—'}
-            </div>
+            {row.school_name && <div className="queue__meta">{row.school_name}</div>}
             <div className="queue__stats">
               <span><strong>{row.sections_count}</strong> {row.is_summer ? 'grupo(s)' : 'secciones'}</span>
               <span><strong>{row.slots_count}</strong> bloques</span>

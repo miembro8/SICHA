@@ -279,14 +279,18 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           Puedes pasar a otro que sí se abre o decidir que no llevas {locked.length > 0 ? 'otro' : 'ninguno'}{closesAt && <>, hasta el <strong>{fmt(closesAt)}</strong></>}.
           {locked.length > 0 && ' Tu otro curso se mantiene.'}
         </div>
-      ) : (
+      ) : isOpen ? (
         <div className="alert alert--info">
           <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX}: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
           El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
         </div>
+      ) : (
+        <div className="alert alert--info">
+          <strong>El sondeo 2 ya cerró.</strong> Puedes ver tu decisión, pero no cambiarla. Falta la decisión final de qué cursos se abren: SICHA te avisará.
+        </div>
       )}
-      {!isOpen && <div className="alert alert--warning">{isChange ? 'El plazo' : 'El sondeo 2'} ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}
+      {isChange && !isOpen && <div className="alert alert--warning">El plazo ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}
       <DiscardedNotice courses={notOpen} hint={!isChange && isOpen ? 'Puedes elegir otro de la lista.' : undefined} />
       {error && <div className="alert alert--error" role="alert">{error}</div>}
       {msg && <div className="alert alert--success" role="status">{msg}</div>}
@@ -328,7 +332,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               </Card>
             )}
 
-            <Card title={isChange ? 'Cursos que sí se abren' : 'Elige tus cursos'}>
+            <Card title={isChange ? 'Cursos que sí se abren' : isOpen ? 'Elige tus cursos' : 'Cursos del sondeo 2'}>
               {!isChange && !historyIncludesCurrent && creditsField}
               <div className={`counter ${picked.length >= limit ? 'is-full' : ''}`} style={{ marginBottom: 12 }}>
                 Cursos elegidos: {picked.length}/{limit}
@@ -386,7 +390,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                 {chosen.length === 0
                   ? <p className="u-muted" style={{ margin: 0 }}>Cuando elijas un curso, su horario aparece aquí.</p>
                   : gridSections.every(s => s.slots.length === 0)
-                    ? <p className="u-muted" style={{ margin: 0 }}>Lo que elegiste todavía no tiene horario. Aparecerá aquí cuando el docente lo comparta.</p>
+                    ? <p className="u-muted" style={{ margin: 0 }}>Lo que elegiste todavía no tiene horario. Aparecerá aquí cuando la secretaría lo comparta.</p>
                     : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
               </Card>
             )}

@@ -1,11 +1,12 @@
 const ACTION_LABEL = {
-  submit:  'Enviado por el docente',
+  submit:  'Enviado como final',
   approve: 'Aprobado (antes había revisión)',
   reject:  'Rechazado',
-  return:  'Devuelto al docente para corregir'
+  return:  'Devuelto para corregir'
 }
 
 const ROLE_LABEL = {
+  secretary: 'Secretaría',
   teacher:   'Docente',
   dept_head: 'Jefe de departamento (antes)',
   director:  'Director de escuela (antes)',
