@@ -377,7 +377,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               )}
               {options.some(o => o.course_status === 'confirmado' && liveOf(o).price_per_student != null) && (
                 <p className="u-muted" style={{ fontSize: 12, margin: 0 }}>
-                  El precio se calcula con los alumnos que hay ahora: baja si se suman más y sube si alguno se va.
+                  El precio se calcula con los alumnos que hay ahora: baja si se suman más y sube si alguno se va o si se abre un segundo grupo.
                 </p>
               )}
             </Card>
