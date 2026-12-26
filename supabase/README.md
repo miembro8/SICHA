@@ -45,7 +45,7 @@ Después de las migraciones se ejecutan, en orden:
 | Archivo | Contenido |
 |---|---|
 | `01_catalogo.sql` | Escuelas, 153 cursos, planes EPIES y EPIEC (167 filas), 136 prerrequisitos y rangos de ciclo relativo. |
-| `02_horarios_2026_1.sql` | Horario del ciclo 2026-1: 218 secciones y 495 bloques en 31 aulas. |
+| `02_horarios_2026_2.sql` | Horario del ciclo 2026-2: 221 secciones y 500 bloques. |
 
 El 16 de diciembre se añadió FEP91 al plan de Economía (9.º ciclo, prerrequisito FEP81): el
 catálogo tiene ahora 168 filas de plan y 137 prerrequisitos.
@@ -58,8 +58,12 @@ sin aula asignada.
 Los créditos de los 926 alumnos (Excel) **no** están en el repositorio porque son datos
 personales. Se cargan directamente en la base.
 
-Nota: el horario 2026-1 tiene 8 cruces de aula, en su mayoría secciones que comparten la
-misma clase de teoría. Por eso los cruces se **avisan** (`slot_conflicts`) en lugar de
+El 26 de diciembre se confirmó que el horario copiado como 2026-1 era el del 2026-2. Se
+renombró y se corrigió con la carga oficial de la FIEECS (códigos FEI81, FEI91, FEP91 y
+FEP71-L, secciones FST51-B y BRN01-B, y dos aulas).
+
+Nota: el horario 2026-2 tiene 7 cruces de aula, todos de secciones que comparten la
+misma clase. Por eso los cruces se **avisan** (`slot_conflicts`) en lugar de
 prohibirse con una restricción.
 
 ## Pendiente en el frontend
