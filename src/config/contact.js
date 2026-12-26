@@ -1,2 +1,2 @@
-// Correo público para pedidos sobre datos personales (lo eligió Helfer, 26 dic)
-export const CONTACT_EMAIL = 'aerologitoquispe@gmail.com'
+// Correo público de contacto en Privacidad y Condiciones (lo eligió Helfer, 26 dic)
+export const CONTACT_EMAIL = 'tercio.fieecs@uni.edu.pe'
