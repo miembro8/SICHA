@@ -17,6 +17,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261226110000_admin_correo_propio` | La cuenta de administrador puede usar un correo que no es de la UNI. Se agrega a `accesos` a mano, fuera del repositorio. |
 | `20261226230000_rol_secretaria` | Agrega el rol `secretary`. Va aparte porque Postgres no deja usar un valor nuevo en la misma transacción. |
 | `20261226230100_secretaria` | La secretaría arma los horarios; los docentes ya no usan SICHA. Los horarios se identifican por el nombre del docente, no por su cuenta. |
+| `20261226235000_secretaria_de_prueba` | Permite una cuenta de secretaría de prueba con un correo que no es de la UNI. |
 
 ## Reglas que hace cumplir la base
 
