@@ -32,13 +32,14 @@ function NumberField({ value, step, label, onSave }) {
   )
 }
 
-/* Precio estimado por alumno: C = 8 · N · H / A
-   N = horas por semana, H = costo de la hora dictada, A = total de alumnos del curso. */
+/* Precio estimado por alumno: C = 8 · N · H · grupos / A
+   N = horas por semana, H = costo de la hora dictada, A = total de alumnos del curso.
+   Con dos grupos se pagan los dos. */
 export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHours }) {
   return (
     <Card title="Precio por alumno">
       <p className="admin__muted" style={{ marginTop: 0 }}>
-        Precio = 8 semanas × horas por semana × costo de la hora ÷ total de alumnos.{' '}
+        Precio = 8 semanas × horas por semana × costo de la hora × grupos ÷ total de alumnos. Con dos grupos se pagan los dos.{' '}
         {locked
           ? 'Quedó fijo al publicar el horario guía.'
           : 'Cambia en vivo con el sondeo y queda fijo al publicar el horario guía. Los alumnos lo ven cuando el curso ya tiene sus horas y el costo de la hora; mientras tanto les sale «todavía no disponible».'}
@@ -55,7 +56,7 @@ export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHou
         <div className="admin__table">
           <table className="tbl">
             <thead>
-              <tr><th>Curso</th><th>Horas por semana</th><th>Sí o sí</th><th>Opcional</th><th>Total de alumnos</th><th>Monto total</th><th>Precio por alumno</th></tr>
+              <tr><th>Curso</th><th>Horas por semana</th><th>Grupos</th><th>Sí o sí</th><th>Opcional</th><th>Total de alumnos</th><th>Monto total</th><th>Precio por alumno</th></tr>
             </thead>
             <tbody>
               {rows.map(r => (
@@ -64,9 +65,10 @@ export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHou
                   <td data-label="Horas por semana">
                     {locked
                       ? (r.weekly_hours ?? '—')
-                      : <NumberField value={r.weekly_hours} step="0.5" label={`Horas por semana de ${prettyCourseName(r.name) || r.code}`}
+                      : <NumberField value={r.weekly_hours} step="0.5" label={`Horas por semana de cada grupo de ${prettyCourseName(r.name) || r.code}`}
                           onSave={v => onHours(r.course_id, v)} />}
                   </td>
+                  <td data-label="Grupos">{r.open_groups ?? 1}</td>
                   <td data-label="Sí o sí">{r.sure}</td>
                   <td data-label="Opcional">{r.optional}</td>
                   <td data-label="Total de alumnos">{r.interested}</td>
