@@ -1,6 +1,7 @@
 import Card from '../../../components/Card'
 import { NEGRITA_ASSISTANTS } from './negrita.config'
-import { CHRISTMAS, NEGRITA_IMG } from '../../../config/season'
+import { SEASON, SEASON_CLASS, NEGRITA_IMG } from '../../../config/season'
+import Fireworks from '../../../components/Fireworks'
 import './negrita.css'
 
 const TELEGRAM_URL = 'https://t.me/SichaNegritaBot'
@@ -8,10 +9,11 @@ const TELEGRAM_URL = 'https://t.me/SichaNegritaBot'
 export default function NegritaPage() {
   return (
     <div className="negrita">
-      <section className={`negrita__hero ${CHRISTMAS ? 'is-xmas' : ''}`}>
+      <section className={`negrita__hero ${SEASON_CLASS}`}>
+        <Fireworks />
         <div className="negrita__hero-text">
           <p className="negrita__eyebrow">Asistente virtual · FIEECS</p>
-          <h1>{CHRISTMAS ? '¡Felices fiestas! Soy Negrita.' : 'Hola, soy Negrita.'} <span className="serif-accent ai-text">¿En qué te ayudo?</span></h1>
+          <h1>{SEASON ? `${SEASON.hello} Soy Negrita.` : 'Hola, soy Negrita.'} <span className="serif-accent ai-text">¿En qué te ayudo?</span></h1>
           <p>
             Elige el tema de tu consulta y te llevo al asistente especializado.
             Respondo sobre matrícula, trámites y la vida en la facultad.

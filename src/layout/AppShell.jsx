@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Credit from '../components/Credit'
-import Snowfall from '../components/Snowfall'
+import SeasonEffects from '../components/SeasonEffects'
 import NegritaFab from '../components/NegritaFab'
 import './AppShell.css'
 
@@ -28,7 +28,7 @@ export default function AppShell({ children }) {
 
   return (
     <div className={`shell ${isSidebarOpen ? 'is-sidebar-open' : ''}`}>
-      <Snowfall />
+      <SeasonEffects />
       <NegritaFab />
       <Sidebar
         isOpen={isSidebarOpen}

@@ -1,14 +1,15 @@
 import ThemeToggle from '../../components/ThemeToggle'
 import Credit from '../../components/Credit'
-import Snowfall from '../../components/Snowfall'
-import { CHRISTMAS, NEGRITA_IMG } from '../../config/season'
+import SeasonEffects from '../../components/SeasonEffects'
+import Fireworks from '../../components/Fireworks'
+import { SEASON, NEGRITA_IMG } from '../../config/season'
 import './auth.css'
 
 /* Formulario a la izquierda; panel negro con anillo de luz a la derecha. */
 export default function AuthLayout({ children }) {
   return (
     <div className="auth">
-      <Snowfall />
+      <SeasonEffects />
       <main className="auth__panel">
         <div className="auth__panel-top">
           <div className="auth__brand">
@@ -24,7 +25,8 @@ export default function AuthLayout({ children }) {
       <aside className="auth__hero">
         <div className="auth__photo" aria-hidden="true" />
         <div className="auth__ring" aria-hidden="true" />
-        {CHRISTMAS && <img className="auth__mascot" src={NEGRITA_IMG} alt="Negrita con gorro navideño" />}
+        <Fireworks />
+        {SEASON && <img className="auth__mascot" src={NEGRITA_IMG} alt={SEASON.imgAlt} />}
         <div className="auth__hero-body">
           <p className="auth__eyebrow">FIEECS · Universidad Nacional de Ingeniería</p>
           <h2 className="auth__headline">
@@ -34,7 +36,7 @@ export default function AuthLayout({ children }) {
             Sondeo de verano, horarios del ciclo regular y solicitudes de cambio,
             con la demanda de cada curso a la vista.
           </p>
-          {CHRISTMAS && <p className="auth__xmas">🎄 Felices fiestas de parte de Negrita y el equipo SICHA</p>}
+          {SEASON && <p className="auth__season">{SEASON.login}</p>}
         </div>
         <Credit className="auth__hero-credit" />
       </aside>

@@ -5,7 +5,7 @@ import NotificationBell from '../components/NotificationBell'
 import Icon from '../components/Icon'
 import { pageTitle } from './nav'
 import { prettyPersonName } from '../shared/personName'
-import { CHRISTMAS } from '../config/season'
+import { SEASON, SEASON_CLASS } from '../config/season'
 import './TopBar.css'
 
 const ROLE_LABEL = {
@@ -29,7 +29,7 @@ export default function TopBar({ onMenuClick }) {
       <h1 className="topbar__title">{pageTitle(pathname, profile?.role)}</h1>
 
       <div className="topbar__right">
-        {CHRISTMAS && <span className="topbar__season">🎄 Felices fiestas</span>}
+        {SEASON && <span className={`topbar__season ${SEASON_CLASS}`}>{SEASON.chip}</span>}
         <NotificationBell />
         <ThemeToggle />
         <div className="topbar__user">
