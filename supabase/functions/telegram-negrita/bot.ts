@@ -18,6 +18,8 @@ export const COMMANDS = [
   { command: 'avisos', description: 'En qué va el verano y últimos anuncios' },
   { command: 'ayuda', description: 'Reglas de verano, matrícula, exámenes y trámites' },
   { command: 'web', description: 'Abrir SICHA en el navegador' },
+  { command: 'silenciar', description: 'Dejar de recibir avisos automáticos' },
+  { command: 'activar', description: 'Volver a recibir avisos automáticos' },
 ]
 
 import { TOPICS } from './faq.ts'
@@ -36,13 +38,13 @@ export function esc(s: unknown): string {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-function fecha(iso: string): string {
+export function fecha(iso: string): string {
   return new Date(iso).toLocaleString('es-PE', {
     timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
   })
 }
 
-function falta(iso: string, now: Date): string {
+export function falta(iso: string, now: Date): string {
   const ms = new Date(iso).getTime() - now.getTime()
   if (ms <= 0) return 'ya cerró'
   const h = Math.floor(ms / 3_600_000)
@@ -338,7 +340,8 @@ export function ayudaRespuesta(key: string, i: number) {
 
 const SALUDO = '¡Guau! 🐾 Soy <b>Negrita</b>, la asistente de SICHA (FIEECS-UNI).\n\n' +
   'Te cuento cómo va el ciclo de verano: demanda, precios estimados, fechas límite y reglas. También respondo sobre matrícula, exámenes y trámites. Elige una opción o escribe un comando:\n\n' +
-  '/verano · demanda de cursos\n/precios · precio estimado\n/cierre · hasta cuándo puedes elegir\n/avisos · en qué va el verano\n/ayuda · preguntas frecuentes\n/web · abrir SICHA'
+  '/verano · demanda de cursos\n/precios · precio estimado\n/cierre · hasta cuándo puedes elegir\n/avisos · en qué va el verano\n/ayuda · preguntas frecuentes\n/web · abrir SICHA\n\n' +
+  '🔔 Cuando haya novedades del verano te escribo por aquí. Si no quieres, usa /silenciar.'
 
 // Responde un comando y devuelve el mensaje a enviar
 export async function responder(cmd: string, db: Deps['db']) {
@@ -371,6 +374,26 @@ export async function responder(cmd: string, db: Deps['db']) {
   }
 }
 
+// Avisos automáticos: quien escribe en privado queda suscrito. Un fallo aquí no debe dejar sin respuesta.
+async function suscripcion(db: Deps['db'], chatId: number, cmd: string, codigo: string | null) {
+  try {
+    const { data, error } = await db.rpc('telegram_registrar', { p_chat_id: chatId, p_codigo: codigo })
+    if (error) throw error
+    if (data) return { text: '🧪 Listo: este chat recibirá los avisos de prueba.' }
+    if (cmd === 'silenciar' || cmd === 'activar') {
+      const { error: e } = await db.from('telegram_suscriptores').update({ activo: cmd === 'activar' }).eq('chat_id', chatId)
+      if (e) throw e
+      return { text: cmd === 'activar'
+        ? '🔔 Listo, te escribiré cuando haya novedades del verano.'
+        : '🔕 Listo, ya no te enviaré avisos. Puedes seguir preguntándome cuando quieras, y volver a recibirlos con /activar.' }
+    }
+  } catch (e) {
+    console.error('Error guardando la suscripción', e)
+    if (cmd === 'silenciar' || cmd === 'activar') return { text: 'Uy, no pude guardar el cambio 😿. Intenta de nuevo en unos minutos.' }
+  }
+  return null
+}
+
 // /verano@NegritaBot extra → "verano"
 export function comando(text: string): string {
   const m = text.trim().match(/^\/([a-zA-Z_]+)(@\w+)?/)
@@ -382,16 +405,21 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
   let chatId: number | undefined
   let messageId: number | undefined
   let cmd = ''
+  let privado = false
+  let codigo: string | null = null
 
   if (update.callback_query) {
     const q = update.callback_query
     await tg('answerCallbackQuery', { callback_query_id: q.id })
     chatId = q.message?.chat?.id
     messageId = q.message?.message_id
+    privado = q.message?.chat?.type === 'private'
     cmd = String(q.data ?? '')
   } else if (update.message?.text) {
     chatId = update.message.chat.id
     cmd = comando(update.message.text)
+    privado = update.message.chat.type === 'private'
+    codigo = update.message.text.match(/^\/start prueba_(\w+)$/)?.[1] ?? null
     // En grupos solo respondemos a comandos, para no interrumpir conversaciones
     if (!cmd && update.message.chat.type !== 'private') return
   } else {
@@ -401,7 +429,7 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
 
   let msg
   try {
-    msg = await responder(cmd, db)
+    msg = (privado ? await suscripcion(db, chatId, cmd, codigo) : null) ?? await responder(cmd, db)
   } catch (e) {
     console.error('Error consultando SICHA', e)
     msg = { text: 'Uy, no pude consultar SICHA en este momento 😿. Intenta de nuevo en unos minutos.' }

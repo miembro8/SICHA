@@ -14,6 +14,7 @@ Bot gratuito de SICHA: **@SichaNegritaBot** (https://t.me/SichaNegritaBot). Corr
 | `/avisos` | Etapa del periodo activo, qué hacer en ella, fecha límite y últimos 5 anuncios para todo público (fijados primero, sin vencidos) |
 | `/ayuda` | Preguntas frecuentes por tema con botones; cada respuesta ofrece el Gem del tema |
 | `/web` | Enlace a https://sicha-dkv.pages.dev |
+| `/silenciar`, `/activar` | Dejar de recibir avisos automáticos, o volver a recibirlos |
 
 Lo puede usar cualquier persona. Solo muestra datos públicos: conteos de demanda,
 fechas y anuncios con `audience_role` vacío. Nunca datos de alumnos.
@@ -23,10 +24,36 @@ Si no hay un periodo de verano activo, lo dice y no muestra demanda antigua.
 
 - `index.ts`: recibe los avisos de Telegram, comprueba el secreto y responde.
 - `bot.ts`: comandos, consultas y menús.
+- `avisos.ts`: escribe y envía los avisos automáticos.
 - `faq.ts`: preguntas frecuentes por tema (sondeo, cursos de verano, matrícula, exámenes,
   constancias, horas extracurriculares, semilleros, asociaciones), escritas desde los Gems
   y la normativa vigente a diciembre de 2026. Sin nombres de documentos ni
   artículos. Cada tema tiene un botón al Gem para casos particulares.
+
+## Avisos automáticos (solo verano)
+
+Quien le escribe al bot en privado queda suscrito (`telegram_suscriptores`, solo el número de chat).
+Telegram no deja escribirle a alguien que nunca abrió el bot.
+
+| Aviso | Cuándo sale |
+|---|---|
+| Etapa | Se abre el sondeo 1 o el 2, sale la decisión final o el horario guía (2 minutos después) |
+| Fecha | Se fija o cambia la fecha límite de la etapa actual (2 minutos después) |
+| Cursos | Se abre un curso; si se abren varios seguidos sale un solo mensaje, 5 minutos después del último |
+| Recordatorio | Falta un día para que cierre un sondeo |
+
+El texto se arma al enviar: lo que se corrija durante la espera sale corregido, o no sale.
+Entre las 22:00 y las 7:00 llegan sin sonido.
+
+`telegram_config.modo` decide quién los recibe: `prueba` (solo chats de prueba), `todos` o `apagado`.
+Un chat pasa a ser de prueba al abrir `https://t.me/SichaNegritaBot?start=prueba_<codigo_prueba>`.
+
+    update telegram_config set modo = 'todos';
+
+Para actualizar la lista de comandos de Telegram sin el enlace de activación:
+
+    select net.http_post(url := url, body := '{"comandos":true}',
+      headers := jsonb_build_object('Content-Type','application/json','x-sicha-token',token)) from telegram_config;
 
 ## Puesta en marcha (una sola vez)
 

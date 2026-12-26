@@ -1,0 +1,138 @@
+// Avisos automáticos: la base anota qué pasó (telegram_avisos) y aquí se escribe y se envía.
+
+import { esc, falta, fecha, nombreCurso, WEB_URL, type Deps } from './bot.ts'
+
+// deno-lint-ignore no-explicit-any
+type Fila = Record<string, any>
+
+const PIE = '\n\n<i>¿No quieres estos avisos? Escribe /silenciar</i>'
+const POR_TANDA = 25 // Telegram admite unos 30 mensajes por segundo
+const MAX_MS = 50_000 // el minutero vuelve a llamar cada minuto si queda algo
+
+async function listaCursos(db: Deps['db'], periodo: string, ids?: string[]): Promise<string[]> {
+  let q = db.from('v_summer_demand').select('course_id, course_code, course_name')
+    .eq('period_id', periodo).eq('course_status', 'confirmado').order('course_name')
+  if (ids) q = q.in('course_id', ids)
+  const { data, error } = await q
+  if (error) throw error
+  const filas = (data ?? []).map((r: Fila) => `✅ <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>`)
+  return filas.length > 30 ? [...filas.slice(0, 30), `… y ${filas.length - 30} más en /verano`] : filas
+}
+
+// Texto del aviso con los datos de ahora, o null si ya no corresponde enviarlo
+export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Promise<string | null> {
+  const { data: p, error } = await db.from('academic_periods')
+    .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at')
+    .eq('id', a.period_id).maybeSingle()
+  if (error) throw error
+  if (!p?.is_active || p.type !== 'verano') return null
+
+  const nombre = esc(p.name)
+  const vigente = (iso: string | null) => iso && new Date(iso) > now ? iso : null
+  const cierra = (iso: string | null) => vigente(iso) ? `\n\n⏰ Cierra el <b>${esc(fecha(iso!))}</b>, ${falta(iso!, now)}.` : ''
+
+  if (a.tipo === 'etapa') {
+    switch (p.state) {
+      case 'sondeo_abierto':
+        return `<b>☀️ ${nombre}: se abrió el sondeo 1</b>\n\nElige hasta 2 cursos en ${WEB_URL}${cierra(p.survey_closes_at)}${PIE}`
+      case 'confirmacion_final':
+        return `<b>☀️ ${nombre}: se abrió el sondeo 2</b>\n\nDecide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.${cierra(p.confirmation_closes_at)}${PIE}`
+      case 'cursos_confirmados': {
+        const cursos = await listaCursos(db, p.id)
+        const plazo = vigente(p.change_closes_at)
+        return `<b>📋 ${nombre}: ya se sabe qué cursos se abren</b>\n\n${cursos.join('\n') || 'No se abre ningún curso.'}` +
+          (plazo && cursos.length ? `\n\nSi tu curso no está en la lista, puedes pasar a otro hasta el <b>${esc(fecha(plazo))}</b> en ${WEB_URL}` : '') + PIE
+      }
+      case 'horario_publicado':
+        return `<b>🗓 ${nombre}: ya está el horario guía</b>\n\nMíralo en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.${PIE}`
+      default:
+        return null
+    }
+  }
+
+  if (a.tipo === 'fecha' || a.tipo === 'recordatorio') {
+    const sondeo1 = ['configuracion', 'sondeo_abierto'].includes(p.state)
+    const sondeo2 = ['cursos_en_evaluacion', 'confirmacion_final'].includes(p.state)
+    const iso = vigente(sondeo1 ? p.survey_closes_at : sondeo2 ? p.confirmation_closes_at
+      : p.state === 'cursos_confirmados' ? p.change_closes_at : null)
+    if (!iso) return null
+    const cual = sondeo1 ? 'sondeo 1' : 'sondeo 2'
+    if (a.tipo === 'recordatorio') {
+      if (!['sondeo_abierto', 'confirmacion_final'].includes(p.state)) return null
+      if (new Date(iso).getTime() !== new Date(a.limite).getTime()) return null // cambiaron la fecha
+      return `<b>⏰ ${nombre}: el ${cual} está por cerrar</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Hasta entonces puedes elegir o cambiar tus cursos en ${WEB_URL}${PIE}`
+    }
+    if (!sondeo1 && !sondeo2) {
+      return `<b>📅 ${nombre}: plazo para cambiar de curso</b>\n\nSi tu curso no se abre, puedes pasar a otro hasta el <b>${esc(fecha(iso))}</b> en ${WEB_URL}${PIE}`
+    }
+    const abierto = ['sondeo_abierto', 'confirmacion_final'].includes(p.state)
+    return `<b>📅 ${nombre}: fecha del ${cual}</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}.\n` +
+      (abierto ? `Ya está abierto: elige tus cursos en ${WEB_URL}` : 'Todavía no se abre; te aviso por aquí cuando empiece.') + PIE
+  }
+
+  if (a.tipo === 'cursos') {
+    const cursos = await listaCursos(db, p.id, a.curso_ids)
+    if (!cursos.length) return null
+    const elegir = ['sondeo_abierto', 'confirmacion_final'].includes(p.state)
+    return `<b>☀️ ${nombre}: ${cursos.length === 1 ? 'se abrió un curso' : 'se abrieron cursos'}</b>\n\n${cursos.join('\n')}\n\n` +
+      (elegir ? `Puedes elegirlo en ${WEB_URL}` : 'Mira cómo va todo en /verano') +
+      (['cursos_confirmados', 'horarios_en_elaboracion'].includes(p.state) ? '' : '\nPara que se dicte también debe llegar al mínimo de alumnos.') + PIE
+  }
+  return null
+}
+
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+export async function enviarAvisos({ db, tg }: Deps, now = new Date(), esperar = pausa) {
+  const inicio = Date.now()
+  const rpc = async (f: string, args: unknown) => {
+    const { data, error } = await db.rpc(f, args)
+    if (error) throw error
+    return data
+  }
+
+  // 1. Escribir los avisos que ya cumplieron su espera
+  const { data: avisos, error } = await db.from('telegram_avisos').select('*')
+    .eq('estado', 'pendiente').lte('enviar_desde', now.toISOString()).order('id')
+  if (error) throw error
+  for (const a of avisos ?? []) {
+    const texto = await textoAviso(db, a, now)
+    if (texto) {
+      await rpc('telegram_repartir', { p_aviso_id: a.id, p_desde: a.enviar_desde, p_texto: texto })
+    } else {
+      const { error: e } = await db.from('telegram_avisos').update({ estado: 'omitido' })
+        .eq('id', a.id).eq('estado', 'pendiente').eq('enviar_desde', a.enviar_desde)
+      if (e) throw e
+    }
+  }
+
+  // De noche llegan sin sonido
+  const hora = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Lima', hour: 'numeric', hourCycle: 'h23' }).format(now))
+  const silencio = hora >= 22 || hora < 7
+
+  // 2. Enviarlos por tandas
+  while (Date.now() - inicio < MAX_MS) {
+    const tanda: Fila[] = await rpc('telegram_tomar_entregas', { p_max: POR_TANDA }) ?? []
+    if (!tanda.length) return
+    const t0 = Date.now()
+    let espera = 0
+    await Promise.all(tanda.map(async (e) => {
+      let r: Fila
+      try {
+        r = await tg('sendMessage', {
+          chat_id: e.chat_id, text: e.texto, parse_mode: 'HTML',
+          disable_web_page_preview: true, disable_notification: silencio,
+        })
+      } catch {
+        r = {}
+      }
+      const resultado = r?.ok ? 'ok'
+        : r?.error_code === 403 || /chat not found/i.test(r?.description ?? '') ? 'bloqueado'
+        : r?.error_code === 429 ? 'espera' : 'error'
+      if (resultado === 'espera') espera = Math.max(espera, Number(r.parameters?.retry_after ?? 5) * 1000)
+      await rpc('telegram_marcar', { p_aviso_id: e.aviso_id, p_chat_id: e.chat_id, p_resultado: resultado })
+    }))
+    if (espera > MAX_MS) return
+    await esperar(Math.max(espera, 1000 - (Date.now() - t0), 0))
+  }
+}
