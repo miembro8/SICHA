@@ -20,15 +20,14 @@ export const SUMMER_STAGES = [
     help: 'Los alumnos de un curso que no se abre pueden cambiar hasta que venza el plazo, y la secretaría envía los horarios finales. Si ves un error en un horario, devuélvelo antes de publicar.',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
-    help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página.',
-    next: 'Cerrar el ciclo de verano', ask: 'Los alumnos conservan su horario guía. No se puede deshacer.' },
-  { state: 'cerrado', name: 'Ciclo de verano cerrado', help: 'No queda ningún paso pendiente.' }
+    help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página. No queda ningún paso: el verano termina cuando actives otro periodo, y desde ahí los alumnos dejan de ver este horario.' }
 ]
 
 // Publicado el horario guía, el verano es definitivo: si algo cambia, se avisa por WhatsApp
 export const isSummerFinal = state => ['horario_publicado', 'cerrado'].includes(state)
 
-export const stageIndex = state => SUMMER_STAGES.findIndex(s => s.state === state)
-// «Sondeo 1 cerrado» ya no es una etapa, pero sigue en el historial
-export const summerStageName = state =>
-  state === 'sondeo_cerrado' ? 'Sondeo 1 cerrado' : SUMMER_STAGES[stageIndex(state)]?.name ?? state
+// Ya no son etapas, pero siguen en el historial. Un verano antiguo «cerrado» se ve como publicado
+const OLD_NAMES = { sondeo_cerrado: 'Sondeo 1 cerrado', cerrado: 'Ciclo de verano cerrado' }
+
+export const stageIndex = state => SUMMER_STAGES.findIndex(s => s.state === (state === 'cerrado' ? 'horario_publicado' : state))
+export const summerStageName = state => OLD_NAMES[state] ?? SUMMER_STAGES[stageIndex(state)]?.name ?? state

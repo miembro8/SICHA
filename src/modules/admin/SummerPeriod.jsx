@@ -210,19 +210,18 @@ export default function SummerPeriod({ p, busy, run }) {
             ? <Publish p={p} busy={busy} run={run} />
             : (
               <ConfirmButton label={stage.next} disabled={busy || (isDecision && !finalReady)} onConfirm={() => go(next.state)}
-                variant={p.state === 'horario_publicado' ? 'ghost' : 'primary'}
                 ask={`${early ? `Está programado para cerrar el ${shortDate(p[field])}. Si sigues, termina antes. ` : ''}${stage.ask}`} />
             )}
         </section>
       )}
 
-      {((field && !isDecision) || p.state === 'horario_publicado') && (
+      {((field && !isDecision) || published) && (
         <section>
           <h4>Datos de esta etapa</h4>
           <div className="stage__fields">
             {field && !isDecision && <DateField key={p[field]} p={p} field={field} busy={busy} run={run} />}
             {['configuracion', 'sondeo_abierto'].includes(p.state) && <AdvanceField p={p} busy={busy} run={run} />}
-            {p.state === 'horario_publicado' && <EnrollmentField p={p} busy={busy} run={run} />}
+            {published && <EnrollmentField p={p} busy={busy} run={run} />}
           </div>
         </section>
       )}
