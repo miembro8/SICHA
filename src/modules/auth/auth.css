@@ -24,15 +24,6 @@
 .auth__title { margin: 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.5px; }
 .auth__title .serif-accent { font-size: 1.1em; padding-right: 4px; }
 .auth__sub   { margin: 0 0 var(--sp-4); color: var(--c-text-muted); font-size: var(--fs-md); line-height: 1.55; }
-.auth__label { font-size: var(--fs-sm); font-weight: 600; margin-top: var(--sp-1); }
-.auth__input {
-  height: 46px; padding: 0 14px;
-  border: 1px solid var(--c-border); border-radius: var(--r-md);
-  font-size: var(--fs-md); font-family: inherit;
-  background: var(--c-input); color: var(--c-text);
-  transition: border-color .15s, box-shadow .15s;
-}
-.auth__input:focus { outline: none; border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-focus); }
 .auth__card .btn { height: 48px; margin-top: var(--sp-3); font-size: var(--fs-md); font-weight: 600; border-radius: 999px; }
 .auth__error { background: var(--c-danger-soft); color: var(--c-danger-text); padding: var(--sp-3); border-radius: var(--r-md); font-size: var(--fs-sm); }
 .auth__foot { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); text-align: center; color: var(--c-text-muted); }
@@ -94,6 +85,3 @@
 
 /* ---------- Entrar con Google ---------- */
 .auth__google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
-.auth__other { margin-top: var(--sp-4); font-size: var(--fs-sm); color: var(--c-text-muted); }
-.auth__other summary { cursor: pointer; text-align: center; }
-.auth__other .auth__card { margin-top: var(--sp-3); color: var(--c-text); }
