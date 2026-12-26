@@ -8,7 +8,6 @@ const STEPS = [
 const STATE_TO_STEP = {
   configuracion:          -1,
   sondeo_abierto:          0,
-  sondeo_cerrado:          0,
   cursos_en_evaluacion:    0,
   confirmacion_final:      1,
   sondeo_2_cerrado:        1,

@@ -6,12 +6,9 @@ export const SUMMER_STAGES = [
     next: 'Abrir el sondeo 1', ask: 'Se avisará a todos los alumnos que ya pueden elegir sus cursos.' },
   { state: 'sondeo_abierto', name: 'Sondeo 1 abierto',
     help: 'Los alumnos están eligiendo cursos. Mira los votos en «Verano: demanda».',
-    next: 'Cerrar el sondeo 1', ask: 'Los alumnos ya no podrán elegir ni cambiar cursos hasta el sondeo 2. Se les avisará.' },
-  { state: 'sondeo_cerrado', name: 'Sondeo 1 cerrado',
-    help: 'Mira qué cursos pidieron en «Verano: demanda» antes de buscar docentes.',
-    next: 'Pasar a evaluar los cursos', ask: 'La secretaría ya podrá compartir los horarios de los cursos que abras.' },
+    next: 'Cerrar el sondeo 1', ask: 'Los alumnos ya no podrán elegir ni cambiar cursos hasta el sondeo 2. Se les avisará. Después toca evaluar qué cursos se abren.' },
   { state: 'cursos_en_evaluacion', name: 'Cursos en evaluación',
-    help: 'Abre los cursos y propón docentes en «Verano: demanda». Si un docente todavía no te confirma, puedes hacerlo durante el sondeo 2.',
+    help: 'El sondeo 1 ya cerró. Mira qué pidieron, abre los cursos y propón docentes en «Verano: demanda». Si un docente todavía no te confirma, puedes hacerlo durante el sondeo 2.',
     next: 'Abrir el sondeo 2', ask: 'Se avisará a todos los alumnos que ya pueden decidir de nuevo.' },
   { state: 'confirmacion_final', name: 'Sondeo 2 abierto',
     help: 'Los alumnos deciden de nuevo. Mientras tanto puedes abrir o descartar cursos, proponer docentes y poner el precio en «Verano: demanda».',
@@ -32,4 +29,6 @@ export const SUMMER_STAGES = [
 export const isSummerFinal = state => ['horario_publicado', 'cerrado'].includes(state)
 
 export const stageIndex = state => SUMMER_STAGES.findIndex(s => s.state === state)
-export const summerStageName = state => SUMMER_STAGES[stageIndex(state)]?.name ?? state
+// «Sondeo 1 cerrado» ya no es una etapa, pero sigue en el historial
+export const summerStageName = state =>
+  state === 'sondeo_cerrado' ? 'Sondeo 1 cerrado' : SUMMER_STAGES[stageIndex(state)]?.name ?? state

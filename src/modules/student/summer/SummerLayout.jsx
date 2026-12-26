@@ -16,7 +16,6 @@ import './summer.css'
 // Estados del periodo en la base (academic_periods.state)
 const STATE_COMPONENT = {
   sondeo_abierto:          Survey,
-  sondeo_cerrado:          Survey,             // en modo lectura
   cursos_en_evaluacion:    WaitingEvaluation,
   confirmacion_final:      SecondSurvey,
   sondeo_2_cerrado:        SecondSurvey,       // en modo lectura
@@ -30,7 +29,6 @@ const STATE_COMPONENT = {
 
 const STATE_LABEL = {
   sondeo_abierto:          'sondeo 1 abierto',
-  sondeo_cerrado:          'sondeo 1 cerrado',
   cursos_en_evaluacion:    'cursos en evaluación (la secretaría arma el horario)',
   confirmacion_final:      'sondeo 2',
   sondeo_2_cerrado:        'sondeo 2 cerrado',
