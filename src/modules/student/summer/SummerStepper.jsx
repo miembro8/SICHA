@@ -5,14 +5,15 @@ const STEPS = [
   { key: 'official',     short: '↗', label: 'Matrícula UNI' }
 ]
 
+// 1.5: el sondeo 2 terminó, pero el horario guía todavía no se publica (ningún paso activo)
 const STATE_TO_STEP = {
   configuracion:          -1,
   sondeo_abierto:          0,
   cursos_en_evaluacion:    0,
   confirmacion_final:      1,
   sondeo_2_cerrado:        1,
-  cursos_confirmados:      2,
-  horarios_en_elaboracion: 2,
+  cursos_confirmados:      1.5,
+  horarios_en_elaboracion: 1.5,
   horario_publicado:       2,
   cerrado:                 3
 }
