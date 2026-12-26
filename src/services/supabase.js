@@ -17,6 +17,33 @@ export const oauthError = (() => {
   return null
 })()
 
+// La sesión se guarda en el navegador sin las llaves de Google (provider_token):
+// SICHA no usa ningún servicio de Google después del ingreso.
+const sessionStore = {
+  getItem: key => localStorage.getItem(key),
+  removeItem: key => localStorage.removeItem(key),
+  setItem(key, value) {
+    localStorage.setItem(key, withoutGoogleKeys(value))
+  }
+}
+
+function withoutGoogleKeys(value) {
+  try {
+    const session = JSON.parse(value)
+    if (!session || typeof session !== 'object') return value
+    delete session.provider_token
+    delete session.provider_refresh_token
+    return JSON.stringify(session)
+  } catch {
+    return value
+  }
+}
+
 export const supabase = createClient(url, anon, {
-  auth: { persistSession: true, autoRefreshToken: true }
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    storage: sessionStore,
+    flowType: 'pkce'   // Google vuelve con un código de un solo uso, no con la sesión en la dirección
+  }
 })
