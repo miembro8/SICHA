@@ -1,18 +1,5 @@
 import { supabase, oauthError } from './supabase'
 
-export async function signIn({ email, password }) {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
-    password
-  })
-  if (error) {
-    if (/confirm/i.test(error.message)) throw new Error('Confirma tu correo antes de iniciar sesión (revisa tu bandeja de entrada).')
-    if (/invalid login/i.test(error.message)) throw new Error('Correo o contraseña incorrectos.')
-    throw error
-  }
-  return data
-}
-
 // La primera vez, la base busca el correo en la tabla accesos y le crea su perfil.
 export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({

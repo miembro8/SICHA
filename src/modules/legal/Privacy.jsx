@@ -11,7 +11,7 @@ export default function Privacy() {
 
       <h2>Qué datos guardamos</h2>
       <ul>
-        <li><strong>Para entrar:</strong> tu nombre y tu correo UNI. Si entras con Google, Google nos da tu nombre, tu correo y tu foto de perfil. No vemos tu contraseña, tus correos ni tus archivos.</li>
+        <li><strong>Para entrar:</strong> Google nos da tu nombre, tu correo UNI y tu foto de perfil. No vemos tu contraseña, tus correos ni tus archivos.</li>
         <li><strong>Si eres estudiante:</strong> tu código, tu escuela y tus créditos aprobados, según las listas de la facultad.</li>
         <li><strong>Si eres docente:</strong> los cursos, secciones y horarios que dictas.</li>
         <li><strong>Lo que haces en SICHA:</strong> tus respuestas a los sondeos, los pedidos de cambio con su motivo, los horarios que guardas o propones y tus avisos. También queda un registro de los cambios, para poder revisarlos.</li>
