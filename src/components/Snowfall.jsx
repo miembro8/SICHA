@@ -1,4 +1,3 @@
-import { CHRISTMAS } from '../config/season'
 import './Snowfall.css'
 
 // Nieve suave, solo decorativa (no bloquea clics). Se apaga con "reducir movimiento".
@@ -11,7 +10,6 @@ const FLAKES = Array.from({ length: 28 }, (_, i) => ({
 }))
 
 export default function Snowfall() {
-  if (!CHRISTMAS) return null
   return (
     <div className="snow" aria-hidden="true">
       {FLAKES.map((f, i) => (

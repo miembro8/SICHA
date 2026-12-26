@@ -26,10 +26,15 @@
 .negrita__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #9CA3AF; }
 .negrita__hero h1 { margin: 0 0 var(--sp-3); font-size: 34px; line-height: 1.15; letter-spacing: -.6px; color: #FFFFFF; }
 .negrita__hero .serif-accent { font-size: 1.1em; padding-right: 6px; }
-.negrita__hero.is-xmas { background:
+.negrita__hero.is-navidad { background:
     radial-gradient(420px 260px at 88% 110%, rgba(196,30,58,.40), transparent 65%),
     radial-gradient(380px 240px at 66% 120%, rgba(21,128,61,.35), transparent 65%),
     #000000; }
+.negrita__hero.is-anio-nuevo { background:
+    radial-gradient(420px 260px at 88% 110%, rgba(227,179,65,.38), transparent 65%),
+    radial-gradient(380px 240px at 66% 120%, rgba(66,133,244,.35), transparent 65%),
+    #000000; }
+.negrita__hero-text, .negrita__mascot { position: relative; }
 .negrita__hero p { margin: 0; color: #D4D4D4; font-size: var(--fs-lg); line-height: 1.6; }
 .negrita__mascot { width: 230px; height: auto; display: block; filter: drop-shadow(0 12px 24px rgba(0,0,0,.4)); }
 

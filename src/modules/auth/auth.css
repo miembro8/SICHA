@@ -64,7 +64,7 @@
 
 .auth__mascot {
   position: absolute; right: 6%; top: 10%;
-  width: min(36%, 240px); height: auto;
+  width: min(31%, 200px); height: auto;
   filter: drop-shadow(0 16px 30px rgba(0,0,0,.6));
   z-index: 1;
 }
@@ -72,7 +72,7 @@
 .auth__eyebrow { margin: 0 0 var(--sp-3); font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #9CA3AF; }
 .auth__headline { margin: 0 0 var(--sp-4); font-size: 44px; line-height: 1.08; font-weight: 700; letter-spacing: -1.2px; color: #fff; }
 .auth__lead { margin: 0; font-size: var(--fs-lg); line-height: 1.6; color: #BDBDBD; }
-.auth__xmas { margin: var(--sp-4) 0 0; font-size: var(--fs-sm); color: #fff; font-weight: 500; }
+.auth__season { margin: var(--sp-4) 0 0; font-size: var(--fs-sm); color: #fff; font-weight: 500; }
 .auth__hero .auth__hero-credit { position: relative; z-index: 1; text-align: left; color: #9CA3AF; }
 .auth__hero .auth__hero-credit strong { color: #fff; }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { NEGRITA_ASSISTANTS } from '../modules/student/negrita/negrita.config'
-import { CHRISTMAS, NEGRITA_AVATAR } from '../config/season'
+import { SEASON, NEGRITA_AVATAR } from '../config/season'
 import './NegritaFab.css'
 
 /* Botón flotante con Negrita: abre los asistentes desde cualquier página. */
@@ -28,7 +28,7 @@ export default function NegritaFab() {
           <div className="nfab__head">
             <img src={NEGRITA_AVATAR} alt="" />
             <div>
-              <strong>{CHRISTMAS ? '¡Felices fiestas!' : 'Hola, soy Negrita'}</strong>
+              <strong>{SEASON?.hello ?? 'Hola, soy Negrita'}</strong>
               <span>¿Sobre qué tema es tu duda?</span>
             </div>
           </div>

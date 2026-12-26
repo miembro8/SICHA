@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import Icon from '../../components/Icon'
-import { CHRISTMAS, NEGRITA_IMG } from '../../config/season'
+import Fireworks from '../../components/Fireworks'
+import { SEASON, SEASON_CLASS, NEGRITA_IMG } from '../../config/season'
 import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summer.service'
 import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
 import { getRequestGroups, getSchedulePeriod, getScheduleBoard } from '../../services/secretary.service'
@@ -89,13 +90,14 @@ export default function Dashboard() {
 
   return (
     <div className="dash">
-      <section className={`dash__hero ${CHRISTMAS ? 'is-xmas' : ''}`}>
+      <section className={`dash__hero ${SEASON_CLASS}`}>
+        <Fireworks />
         <div>
           <p className="dash__date">{today}</p>
           <h2 className="dash__hello">Hola{first && `, ${first}`}. <span className="ai-text">Esto es lo importante hoy.</span></h2>
-          {CHRISTMAS && <p className="dash__season">🎄 ¡Felices fiestas! Negrita te acompaña esta temporada.</p>}
+          {SEASON && <p className="dash__season">{SEASON.dashboard}</p>}
         </div>
-        {CHRISTMAS && <img className="dash__mascot" src={NEGRITA_IMG} alt="" />}
+        {SEASON && <img className="dash__mascot" src={NEGRITA_IMG} alt="" />}
       </section>
 
       <section className="dash__stats">

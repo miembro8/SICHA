@@ -1,0 +1,16 @@
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.confetti__fall {
+  position: absolute; top: -16px; opacity: .8;
+  animation: confetti-fall linear infinite;
+}
+.confetti__piece { display: block; animation: confetti-spin linear infinite; }
+@keyframes confetti-fall {
+  0%   { transform: translate(0, -10px); }
+  50%  { transform: translate(var(--drift), 50vh); }
+  100% { transform: translate(0, 105vh); }
+}
+@keyframes confetti-spin {
+  from { transform: rotate3d(1, .6, .4, 0deg); }
+  to   { transform: rotate3d(1, .6, .4, 360deg); }
+}
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }

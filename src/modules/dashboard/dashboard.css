@@ -12,12 +12,19 @@
   color: #fff;
   min-height: 180px;
 }
-.dash__hero.is-xmas {
+.dash__hero.is-navidad {
   background:
     radial-gradient(420px 220px at 90% 120%, rgba(196,30,58,.45), transparent 65%),
     radial-gradient(360px 200px at 70% 130%, rgba(21,128,61,.35), transparent 65%),
     #000;
 }
+.dash__hero.is-anio-nuevo {
+  background:
+    radial-gradient(420px 220px at 90% 120%, rgba(227,179,65,.40), transparent 65%),
+    radial-gradient(360px 200px at 70% 130%, rgba(66,133,244,.35), transparent 65%),
+    #000;
+}
+.dash__hero > div:not(.fireworks), .dash__mascot { position: relative; }
 .dash__date { margin: 0 0 var(--sp-2); color: #9CA3AF; font-size: var(--fs-sm); letter-spacing: .5px; }
 .dash__hello { margin: 0; color: #fff; font-size: 32px; line-height: 1.15; letter-spacing: -.8px; max-width: 720px; }
 .dash__season { margin: var(--sp-3) 0 0; color: #E5E5E5; font-size: var(--fs-md); }
