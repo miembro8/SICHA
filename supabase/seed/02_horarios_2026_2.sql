@@ -1,13 +1,14 @@
 -- =====================================================================
--- SICHA · Horario histórico del ciclo 2026-1 (495 bloques)
--- Copiado de `reference_schedules` de la base anterior y ordenado en
--- secciones + bloques. El docente de la sección es el de teoría; si la
+-- SICHA · Horario histórico del ciclo 2026-2 (500 bloques)
+-- Copiado de `reference_schedules` de la base anterior (se guardó como 2026-1
+-- por error) y corregido con la carga oficial FIEECS 2026-2, más BRN01-B.
+-- Ordenado en secciones + bloques. El docente de la sección es el de teoría; si la
 -- práctica la dicta otra persona, queda indicado en el bloque.
 -- =====================================================================
 begin;
 
 insert into public.academic_periods (code, type, name, state)
-values ('2026-1', 'regular', 'Ciclo 2026-1', 'cerrado')
+values ('2026-2', 'regular', 'Ciclo 2026-2', 'cerrado')
 on conflict (code) do nothing;
 
 create temp table _h (course text, sec text, day smallint, t1 time, t2 time, cat text, room text, teacher text) on commit drop;
@@ -107,6 +108,8 @@ insert into _h values
   ('BRC01','M',2,'15:00','17:00','Practica','AULA M5-04','EVANGELISTA PADILLA EVELYN KATTY'),
   ('BRN01','A',1,'08:00','10:00','Teoria','AULA M5-05A','SOLORZANO VARGAS JULIO CESAR'),
   ('BRN01','A',4,'10:00','12:00','Practica','AULA M5-02','SOLORZANO VARGAS JULIO CESAR'),
+  ('BRN01','B',6,'09:00','11:00','Teoria','AULA M5-05A','REYES MIRANDA JAIME FLORENCIO'),
+  ('BRN01','B',6,'11:00','13:00','Practica','AULA M5-05A','REYES MIRANDA JAIME FLORENCIO'),
   ('BRN01','K',2,'10:00','12:00','Teoria','AULA M5-01','MUÑOZ RUEDA ANA VICTORIA'),
   ('BRN01','K',5,'10:00','12:00','Practica','AULA M5-01','MUÑOZ RUEDA ANA VICTORIA'),
   ('BRN01','L',1,'18:00','20:00','Teoria','POSGRADO A','VASQUEZ RODRIGUEZ RAFAEL'),
@@ -165,7 +168,7 @@ insert into _h values
   ('EST81','A',6,'14:00','16:00','Practica','LABORATORIO M6-C','VALDIVIA CARBAJAL MANUEL'),
   ('EST95','A',4,'14:00','17:00','Teoria','AULA E7-110','TORRES ORTIZ MELBA'),
   ('EST95','A',5,'14:00','16:00','Practica','J3-102','TORRES ORTIZ MELBA'),
-  ('FCB31','A',2,'15:00','17:00','Teoria','J3-122 (2)','JUSCAMAYTA TINEO NERIO HERMES'),
+  ('FCB31','A',2,'15:00','17:00','Teoria','J3-122','JUSCAMAYTA TINEO NERIO HERMES'),
   ('FCB31','A',4,'08:00','10:00','Teoria','J3-122','JUSCAMAYTA TINEO NERIO HERMES'),
   ('FCB31','A',5,'08:00','10:00','Practica','J3-122','JUSCAMAYTA TINEO NERIO HERMES'),
   ('FCB32','K',1,'14:00','17:00','Teoria','AULA M5-08','YSIQUE QUESQUEN ALAN'),
@@ -312,6 +315,24 @@ insert into _h values
   ('FEF71','K',5,'20:00','22:00','Practica','LABORATORIO M5-A','CARRASCO FERNANDEZ FREDDY BRYAN'),
   ('FEF71','L',4,'15:00','18:00','Teoria','AULA M5-07','ALVAREZ DE LA TORRE JARA MARIANO EMILIO'),
   ('FEF71','L',6,'08:00','10:00','Teoria','AULA M5-07','ALVAREZ DE LA TORRE JARA MARIANO EMILIO'),
+  ('FEI81','K',2,'20:00','22:00','Teoria','AULA M5-04','GUERRA BENDEZU CARLOS ANDRES'),
+  ('FEI81','K',4,'18:00','20:00','Practica','AULA M5-04','GUERRA BENDEZU CARLOS ANDRES'),
+  ('FEI81','L',2,'16:00','18:00','Teoria','AULA M5-02','PEZO PAREDES ALFREDO FLORENTINO'),
+  ('FEI81','L',4,'16:00','18:00','Practica','AULA M5-02','PEZO PAREDES ALFREDO FLORENTINO'),
+  ('FEI91','K',1,'18:00','20:00','Practica','LABORATORIO M6-C','ULLOA VELASQUEZ MELCHOR EMILIO'),
+  ('FEI91','K',3,'17:00','20:00','Teoria','AULA M5-02','ULLOA VELASQUEZ MELCHOR EMILIO'),
+  ('FEI91','L',2,'18:00','21:00','Teoria','LABORATORIO M6-C','PEZO PAREDES ALFREDO FLORENTINO'),
+  ('FEI91','L',4,'20:00','22:00','Practica','LABORATORIO M6-C','PEZO PAREDES ALFREDO FLORENTINO'),
+  ('FEI91','M',1,'19:00','22:00','Teoria','AULA M6-108','SAMILLAN INCIO CESAR'),
+  ('FEI91','M',4,'20:00','22:00','Practica','AULA M6-108','SAMILLAN INCIO CESAR'),
+  ('FEI91','N',2,'20:00','22:00','Practica','LABORATORIO M5-A','CARRANZA ELGUERA VICTOR HUMBERTO'),
+  ('FEI91','N',4,'17:00','20:00','Teoria','LABORATORIO M5-F','CARRANZA ELGUERA VICTOR HUMBERTO'),
+  ('FEI91','O',2,'19:00','22:00','Teoria','AULA M5-05A','QUISPE LLANOS RENAN JESUS'),
+  ('FEI91','O',5,'18:00','20:00','Practica','Laboratorio MS01','QUISPE LLANOS RENAN JESUS'),
+  ('FEI91','P',1,'17:00','20:00','Teoria','AULA M5-09','GUERRA BENDEZU CARLOS ANDRES'),
+  ('FEI91','P',3,'18:00','20:00','Practica','J3-122','GUERRA BENDEZU CARLOS ANDRES'),
+  ('FEI91','Q',2,'17:00','20:00','Teoria','Modulo A','ARNAO RONDAN RAYMUNDO ILDEFONZO'),
+  ('FEI91','Q',4,'18:00','20:00','Practica','Laboratorio MS01','ARNAO RONDAN RAYMUNDO ILDEFONZO'),
   ('FEP01','A',2,'20:00','22:00','Teoria','LABORATORIO M5-F','CORVERA GALVEZ RONY EDUARDO'),
   ('FEP01','A',6,'08:00','10:00','Practica','AULA M5-01','CORVERA GALVEZ RONY EDUARDO'),
   ('FEP01','K',2,'20:00','22:00','Teoria','AULA M5-08','ARROYO VALLADARES JOSE ARQUIMEDES'),
@@ -322,15 +343,16 @@ insert into _h values
   ('FEP51','A',3,'11:00','13:00','Practica','Laboratorio MS02','GARRAFA ARAGON HERNAN BELISARIO'),
   ('FEP71','K',1,'18:00','20:00','Practica','AULA M5-08','OLIVERA PAYANO RICARDO'),
   ('FEP71','K',3,'17:00','20:00','Teoria','AULA M5-05B','SICCHAR VALDEZ JAVIER ENRIQUE'),
+  ('FEP71','L',3,'19:00','22:00','Teoria','AULA M5-08','SANCHEZ CAMINO ALBERTO FRANCISCO'),
   ('FEP71','L',5,'18:00','20:00','Practica','AULA M5-08','OLIVERA PAYANO RICARDO'),
   ('FEP81','K',1,'19:00','22:00','Teoria','Laboratorio MS02','SANCHEZ PORTUGAL RICHARD MANUEL'),
-  ('FEP81','K',2,'20:00','22:00','Teoria','AULA M5-10','SANCHEZ CAMINO ALBERTO FRANCISCO'),
   ('FEP81','K',3,'20:00','22:00','Practica','Laboratorio MS04','SANCHEZ PORTUGAL RICHARD MANUEL'),
-  ('FEP81','K',4,'20:00','22:00','Practica','AULA M5-10','SANCHEZ CAMINO ALBERTO FRANCISCO'),
   ('FEP81','L',1,'17:00','19:00','Practica','LABORATORIO M5-E','SANCHEZ PORTUGAL RICHARD MANUEL'),
-  ('FEP81','L',1,'20:00','22:00','Teoria','AULA M5-10','SICCHAR VALDEZ JAVIER ENRIQUE'),
   ('FEP81','L',3,'17:00','20:00','Teoria','LABORATORIO M6-B','SANCHEZ PORTUGAL RICHARD MANUEL'),
-  ('FEP81','L',3,'20:00','22:00','Practica','AULA M5-10','CRUZ BARRIOS CARLOS RUBEN'),
+  ('FEP91','K',2,'20:00','22:00','Teoria','AULA M5-10','SANCHEZ CAMINO ALBERTO FRANCISCO'),
+  ('FEP91','K',4,'20:00','22:00','Practica','AULA M5-10','SANCHEZ CAMINO ALBERTO FRANCISCO'),
+  ('FEP91','L',1,'20:00','22:00','Teoria','AULA M5-10','SICCHAR VALDEZ JAVIER ENRIQUE'),
+  ('FEP91','L',3,'20:00','22:00','Practica','AULA M5-10','CRUZ BARRIOS CARLOS RUBEN'),
   ('FHH21','K',2,'10:00','12:00','Teoria','AULA M5-05B','ARANDA DIOSES EDITH TEODORA'),
   ('FHH21','K',4,'10:00','12:00','Practica','AULA M5-05B','ARANDA DIOSES EDITH TEODORA'),
   ('FHH21','L',2,'08:00','10:00','Teoria','AULA M5-02','ETO CHERO GUADALUPE PAULINA'),
@@ -341,24 +363,6 @@ insert into _h values
   ('FHH41','L',5,'08:00','10:00','Practica','AULA M5-01','MUÑOZ RUEDA ANA VICTORIA'),
   ('FHH41','M',2,'14:00','16:00','Teoria','AULA M5-02','PALACIOS SAMANIEGO LEONCIO GABRIEL'),
   ('FHH41','M',4,'16:00','18:00','Practica','AULA M5-05B','PALACIOS SAMANIEGO LEONCIO GABRIEL'),
-  ('FIE81','K',2,'20:00','22:00','Teoria','AULA M5-04','GUERRA BENDEZU CARLOS ANDRES'),
-  ('FIE81','K',4,'18:00','20:00','Practica','AULA M5-04','GUERRA BENDEZU CARLOS ANDRES'),
-  ('FIE81','L',2,'16:00','18:00','Teoria','AULA M5-02','PEZO PAREDES ALFREDO FLORENTINO'),
-  ('FIE81','L',4,'16:00','18:00','Practica','AULA M5-02','PEZO PAREDES ALFREDO FLORENTINO'),
-  ('FIE91','K',1,'18:00','20:00','Practica','LABORATORIO M6-C','ULLOA VELASQUEZ MELCHOR EMILIO'),
-  ('FIE91','K',3,'17:00','20:00','Teoria','AULA M5-02','ULLOA VELASQUEZ MELCHOR EMILIO'),
-  ('FIE91','L',2,'18:00','21:00','Teoria','LABORATORIO M6-C','PEZO PAREDES ALFREDO FLORENTINO'),
-  ('FIE91','L',4,'20:00','22:00','Practica','LABORATORIO M6-C','PEZO PAREDES ALFREDO FLORENTINO'),
-  ('FIE91','M',1,'19:00','22:00','Teoria','AULA M6-108','SAMILLAN INCIO CESAR'),
-  ('FIE91','M',4,'20:00','22:00','Practica','AULA M6-108','SAMILLAN INCIO CESAR'),
-  ('FIE91','N',2,'20:00','22:00','Practica','LABORATORIO M5-A','CARRANZA ELGUERA VICTOR HUMBERTO'),
-  ('FIE91','N',4,'17:00','20:00','Teoria','LABORATORIO M5-F','CARRANZA ELGUERA VICTOR HUMBERTO'),
-  ('FIE91','O',2,'19:00','22:00','Teoria','AULA M5-05A','QUISPE LLANOS RENAN JESUS'),
-  ('FIE91','O',5,'18:00','20:00','Practica','Laboratorio MS01','QUISPE LLANOS RENAN JESUS'),
-  ('FIE91','P',1,'17:00','20:00','Teoria','AULA M5-09','GUERRA BENDEZU CARLOS ANDRES'),
-  ('FIE91','P',3,'18:00','20:00','Practica','J3-122','GUERRA BENDEZU CARLOS ANDRES'),
-  ('FIE91','Q',2,'17:00','20:00','Teoria','Modulo A','ARNAO RONDAN RAYMUNDO ILDEFONZO'),
-  ('FIE91','Q',4,'18:00','20:00','Practica','Laboratorio MS01','ARNAO RONDAN RAYMUNDO ILDEFONZO'),
   ('FSA71','A',1,'14:00','16:00','Teoria','AULA M5-07','INFANTE ROJAS MAGEN DANIELLE'),
   ('FSA71','A',3,'14:00','16:00','Practica','Laboratorio MS02','INFANTE ROJAS MAGEN DANIELLE'),
   ('FSA71','A',4,'14:00','16:00','Practica','Laboratorio MS02','INFANTE ROJAS MAGEN DANIELLE'),
@@ -373,7 +377,6 @@ insert into _h values
   ('FSD41','A',1,'18:00','20:00','Teoria','AULA M5-05B','SANCHEZ ALVARADO LUIS ALBERTO'),
   ('FSD41','A',3,'17:00','19:00','Teoria','AULA M5-08','SANCHEZ ALVARADO LUIS ALBERTO'),
   ('FSD41','A',6,'11:00','13:00','Practica','LABORATORIO M5-A','SANCHEZ ALVARADO LUIS ALBERTO'),
-  ('FSD41','L',3,'19:00','22:00','Teoria','AULA M5-08','SANCHEZ CAMINO ALBERTO FRANCISCO'),
   ('FSD42','A',1,'16:00','18:00','Practica','LABORATORIO M5-F','LOAYZA BERAMENDI FELIPE'),
   ('FSD42','A',2,'15:00','17:00','Teoria','Laboratorio MS04','LOAYZA BERAMENDI FELIPE'),
   ('FSD42','A',5,'14:00','16:00','Teoria','Laboratorio MS04','LOAYZA BERAMENDI FELIPE'),
@@ -499,13 +502,16 @@ insert into _h values
   ('FST41','A',1,'20:00','22:00','Teoria','AULA M5-07','ROJAS MOLINA HELDER'),
   ('FST41','A',3,'20:00','22:00','Teoria','AULA E7-120','ROJAS MOLINA HELDER'),
   ('FST41','A',4,'18:00','20:00','Practica','AULA E7-110','ROJAS MOLINA HELDER'),
+  ('FST51','A',1,'19:00','20:00','Teoria','LABORATORIO M5-F','AMAO SUXO CHRISTIAN'),
   ('FST51','A',1,'20:00','22:00','Practica','LABORATORIO M5-F','AMAO SUXO CHRISTIAN'),
-  ('FST51','A',3,'19:00','22:00','Teoria','LABORATORIO M5-10','AMAO SUXO CHRISTIAN'),
+  ('FST51','A',5,'20:00','22:00','Teoria','AULA M5-08','AMAO SUXO CHRISTIAN'),
+  ('FST51','B',3,'19:00','22:00','Teoria','LABORATORIO M5-A','AMAO SUXO CHRISTIAN'),
+  ('FST51','B',4,'20:00','22:00','Practica','Laboratorio MS02','ROJAS MOLINA HELDER'),
   ('FST52','A',2,'16:00','18:00','Practica','AULA M5-07','GUZMAN LOPEZ RITA ROCIO'),
   ('FST52','A',4,'16:00','19:00','Teoria','AULA M5-10','GUZMAN LOPEZ RITA ROCIO'),
   ('FST61','A',2,'19:00','21:00','Practica','POSGRADO A','RISCO FRANCO CARLOS ALVARO'),
   ('FST61','A',4,'19:00','22:00','Teoria','POSGRADO A','RISCO FRANCO CARLOS ALVARO'),
-  ('FST71','A',2,'15:00','18:00','Teoria','J3-122','SIKOV SIKOV ANNA'),
+  ('FST71','A',2,'15:00','18:00','Teoria','AULA M5-09','SIKOV SIKOV ANNA'),
   ('FST71','A',5,'14:00','16:00','Practica','AULA E7-120','SIKOV SIKOV ANNA');
 
 insert into public.classrooms (name, type)
@@ -517,7 +523,7 @@ insert into public.sections (period_id, course_id, code, teacher_name)
 select distinct on (c.id, _h.sec) ap.id, c.id, _h.sec, _h.teacher
 from _h
 join public.courses c on c.code = _h.course
-join public.academic_periods ap on ap.code = '2026-1'
+join public.academic_periods ap on ap.code = '2026-2'
 order by c.id, _h.sec, (_h.cat = 'Teoria') desc, _h.t1
 on conflict (period_id, course_id, code) do nothing;
 
@@ -525,7 +531,7 @@ insert into public.section_slots (section_id, day_of_week, start_time, end_time,
 select s.id, _h.day, _h.t1, _h.t2, cr.id, _h.cat::public.slot_category, nullif(_h.teacher, s.teacher_name)
 from _h
 join public.courses c on c.code = _h.course
-join public.academic_periods ap on ap.code = '2026-1'
+join public.academic_periods ap on ap.code = '2026-2'
 join public.sections s on s.period_id = ap.id and s.course_id = c.id and s.code = _h.sec
 left join public.classrooms cr on cr.name = _h.room
 where not exists (select 1 from public.section_slots x where x.section_id = s.id
