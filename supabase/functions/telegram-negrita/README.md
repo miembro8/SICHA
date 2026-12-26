@@ -8,21 +8,24 @@ Bot gratuito de SICHA: **@SichaNegritaBot** (https://t.me/SichaNegritaBot). Corr
 | Comando | Qué responde |
 |---|---|
 | `/start` | Saludo de Negrita y menú con botones |
-| `/verano` | Cursos del sondeo de verano activo con interesados / mínimo |
-| `/cierre` | Fecha y hora (Lima) de cierre del sondeo y cuánto falta |
-| `/avisos` | Últimos 5 anuncios para todo público (fijados primero, sin vencidos) |
+| `/verano` | Demanda del verano activo (total, mínimo, sí o sí, opcional y precio estimado), con filtro por escuela. Tras la decisión final, solo los cursos que se abren |
+| `/precios` | Precio estimado de los cursos abiertos, igual que en la web. Se presenta como estimado de SICHA, no como monto oficial |
+| `/cierre` | Según la etapa: cierre del sondeo 1, del sondeo 2 o del plazo para cambiar de curso |
+| `/avisos` | Etapa del periodo activo, qué hacer en ella, fecha límite y últimos 5 anuncios para todo público (fijados primero, sin vencidos) |
 | `/ayuda` | Preguntas frecuentes por tema con botones; cada respuesta ofrece el Gem del tema |
 | `/web` | Enlace a https://sicha-dkv.pages.dev |
 
 Lo puede usar cualquier persona. Solo muestra datos públicos: conteos de demanda,
 fechas y anuncios con `audience_role` vacío. Nunca datos de alumnos.
+Si no hay un periodo de verano activo, lo dice y no muestra demanda antigua.
 
 ## Archivos
 
 - `index.ts`: recibe los avisos de Telegram, comprueba el secreto y responde.
 - `bot.ts`: comandos, consultas y menús.
-- `faq.ts`: preguntas frecuentes por tema (sondeo, matrícula, horas extracurriculares,
-  semilleros, asociaciones), escritas desde los Gems. Sin nombres de documentos ni
+- `faq.ts`: preguntas frecuentes por tema (sondeo, cursos de verano, matrícula, exámenes,
+  constancias, horas extracurriculares, semilleros, asociaciones), escritas desde los Gems
+  y la normativa vigente a diciembre de 2026. Sin nombres de documentos ni
   artículos. Cada tema tiene un botón al Gem para casos particulares.
 
 ## Puesta en marcha (una sola vez)

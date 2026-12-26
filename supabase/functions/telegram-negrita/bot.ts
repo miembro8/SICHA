@@ -13,9 +13,10 @@ const TZ = 'America/Lima'
 export const COMMANDS = [
   { command: 'start', description: 'Saludo y menú principal' },
   { command: 'verano', description: 'Demanda de cursos del sondeo de verano' },
+  { command: 'precios', description: 'Precio estimado de los cursos de verano' },
   { command: 'cierre', description: '¿Hasta cuándo está abierto el sondeo?' },
-  { command: 'avisos', description: 'Últimos anuncios de SICHA' },
-  { command: 'ayuda', description: 'Matrícula, extracurriculares, semilleros y asociaciones' },
+  { command: 'avisos', description: 'En qué va el verano y últimos anuncios' },
+  { command: 'ayuda', description: 'Reglas de verano, matrícula, exámenes y trámites' },
   { command: 'web', description: 'Abrir SICHA en el navegador' },
 ]
 
@@ -23,8 +24,10 @@ import { TOPICS } from './faq.ts'
 
 const MENU = {
   inline_keyboard: [
-    [{ text: '☀️ Demanda verano', callback_data: 'verano' }, { text: '⏰ Cierre del sondeo', callback_data: 'cierre' }],
-    [{ text: '📢 Avisos', callback_data: 'avisos' }, { text: '❓ Preguntas frecuentes', callback_data: 'ayuda' }],
+    [{ text: '☀️ Demanda verano', callback_data: 'verano' }, { text: '💰 Precios', callback_data: 'precios' }],
+    [{ text: '⏰ Fechas límite', callback_data: 'cierre' }, { text: '📢 Avisos', callback_data: 'avisos' }],
+    [{ text: '🎓 Reglas de los cursos de verano', callback_data: 'faq:verano' }],
+    [{ text: '❓ Más preguntas frecuentes', callback_data: 'ayuda' }],
     [{ text: '🌐 Abrir SICHA', url: WEB_URL }],
   ],
 }
@@ -49,60 +52,237 @@ function falta(iso: string, now: Date): string {
   return `faltan ${h} h ${m} min`
 }
 
-// Periodo de verano vigente: el activo o, si no hay, el más reciente
-async function periodoVerano(db: Deps['db']) {
+// deno-lint-ignore no-explicit-any
+type Fila = Record<string, any>
+
+// Igual que en la web: solo cuenta el periodo activo (hay uno como máximo)
+async function periodoActivo(db: Deps['db']): Promise<Fila | null> {
   const { data, error } = await db
     .from('academic_periods')
-    .select('id, code, name, state, survey_closes_at, is_active, default_min_interested')
-    .eq('type', 'verano')
-    .order('is_active', { ascending: false })
-    .order('created_at', { ascending: false })
+    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, enrollment_url')
+    .eq('is_active', true)
     .limit(1)
   if (error) throw error
   return data?.[0] ?? null
 }
 
-export async function textoVerano(db: Deps['db']): Promise<string> {
-  const p = await periodoVerano(db)
-  if (!p) return 'Todavía no hay un ciclo de verano registrado en SICHA. 🐾'
+const SIN_VERANO = 'No hay un ciclo de verano activo por ahora. 🐾\n\n' +
+  'Cuando se abra el sondeo, aquí verás la demanda, los precios estimados y las fechas límite. Mientras tanto, mira las reglas de los cursos de verano.'
+const BOTON_REGLAS = { inline_keyboard: [[{ text: '🎓 Reglas de los cursos de verano', callback_data: 'faq:verano' }]] }
+
+const ETAPA_VERANO: Record<string, string> = {
+  configuracion: 'En preparación',
+  sondeo_abierto: 'Sondeo 1 abierto',
+  sondeo_cerrado: 'Sondeo 1 cerrado',
+  cursos_en_evaluacion: 'Cursos en evaluación',
+  confirmacion_final: 'Sondeo 2 abierto',
+  sondeo_2_cerrado: 'Sondeo 2 cerrado',
+  cursos_confirmados: 'Cursos confirmados',
+  horarios_en_elaboracion: 'Horarios en elaboración',
+  horario_publicado: 'Horario guía publicado',
+  cerrado: 'Ciclo de verano cerrado',
+}
+// Después de la decisión final ya no se muestra demanda, solo los cursos que se abren
+const DECIDIDO = ['cursos_confirmados', 'horarios_en_elaboracion', 'horario_publicado', 'cerrado']
+
+const ESCUELAS: Record<string, string> = { EPIES: 'Estadística', EPIEC: 'Economía' }
+const URL_MATRICULA = 'https://matricula-alumno.uni.edu.pe/login'
+const MAX_LISTA = 3300 // Telegram corta en 4096 caracteres
+
+// Nombre legible: "ÁLGEBRA LINEAL II" → "Álgebra Lineal II" (como src/shared/courseName.js)
+const MINUSCULAS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'o', 'u', 'en', 'para', 'por', 'a', 'al', 'con'])
+const ROMANO = /^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/i
+export function nombreCurso(name: unknown): string {
+  return String(name ?? '').toLowerCase().split(/\s+/).map((w, i) => {
+    if (ROMANO.test(w)) return w.toUpperCase()
+    if (i > 0 && MINUSCULAS.has(w)) return w
+    return w.charAt(0).toUpperCase() + w.slice(1)
+  }).join(' ')
+}
+
+const soles = (n: unknown) => `S/ ${Number(n).toFixed(2)}`
+
+function lineaDemanda(r: Fila): string {
+  const total = Number(r.interested), min = Number(r.min_interested)
+  let t = `${total >= min ? '🟢' : '⚪'} <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` +
+    `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}\n` +
+    `${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
+  if (r.course_status === 'confirmado' && r.price_per_student != null) {
+    t += `\nPrecio estimado: ${soles(r.price_per_student)}`
+  }
+  return t
+}
+
+// Une los bloques que entran en un mensaje y dice cuántos quedaron fuera
+function unir(bloques: string[], sep: string, libre: number): { texto: string; fuera: number } {
+  let texto = '', n = 0
+  for (const b of bloques) {
+    if (texto.length + b.length + sep.length > libre) break
+    texto += (n ? sep : '') + b
+    n++
+  }
+  return { texto, fuera: bloques.length - n }
+}
+
+async function cursosDeEscuela(db: Deps['db'], escuela: string): Promise<Set<string>> {
+  const { data, error } = await db.from('v_plan_courses').select('course_id').eq('school_code', escuela)
+  if (error) throw error
+  return new Set((data ?? []).map((r: Fila) => r.course_id))
+}
+
+export async function textoVerano(db: Deps['db'], escuela = '', now = new Date()): Promise<string> {
+  const p = await periodoActivo(db)
+  if (p?.type !== 'verano') return SIN_VERANO
+  const cabeza = `<b>☀️ ${esc(p.name)}</b>${ESCUELAS[escuela] ? ` · ${ESCUELAS[escuela]}` : ''}\n${ETAPA_VERANO[p.state] ?? ''}\n\n`
+  if (p.state === 'configuracion') return cabeza + 'El sondeo todavía no se abre. Vuelve pronto. 🐾'
+
   const { data, error } = await db
     .from('v_summer_demand')
-    .select('course_code, course_name, interested, min_interested, course_status')
+    .select('course_id, course_code, course_name, interested, sure, optional, min_interested, course_status, price_per_student')
     .eq('period_id', p.id)
     .order('interested', { ascending: false })
     .order('course_code')
   if (error) throw error
-  if (!data?.length) return `<b>${esc(p.name)}</b>\nAún nadie ha elegido cursos en el sondeo.`
+  let filas: Fila[] = data ?? []
+  if (ESCUELAS[escuela]) {
+    const propios = await cursosDeEscuela(db, escuela)
+    filas = filas.filter((r) => propios.has(r.course_id))
+  }
+  const abiertos = filas.filter((r) => r.course_status === 'confirmado')
+  const hora = now.toLocaleTimeString('es-PE', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+  const pie = `\n\n<i>Actualizado a las ${esc(hora)}</i>`
 
-  const top = data.slice(0, 30)
-  const lineas = top.map((r: Record<string, unknown>) => {
-    const n = Number(r.interested), min = Number(r.min_interested)
-    const icono = r.course_status === 'confirmado' ? '✅'
-      : r.course_status === 'descartado' ? '❌'
-      : n >= min ? '🟢' : '⚪'
-    return `${icono} <b>${esc(r.course_code)}</b> ${esc(r.course_name)}: ${n}/${min}`
-  })
-  const llegan = data.filter((r: Record<string, unknown>) => Number(r.interested) >= Number(r.min_interested)).length
-  let t = `<b>☀️ ${esc(p.name)}: demanda del sondeo</b>\n`
-  t += `${llegan} de ${data.length} cursos alcanzan el mínimo.\n\n`
-  t += lineas.join('\n')
-  if (data.length > top.length) t += `\n… y ${data.length - top.length} cursos más en la web.`
-  t += '\n\n🟢 alcanzó el mínimo · ⚪ aún no · ✅ confirmado · ❌ descartado'
-  t += '\nLlegar al mínimo no asegura la apertura; la decide la facultad.'
-  return t
+  if (DECIDIDO.includes(p.state)) {
+    if (!abiertos.length) return cabeza + 'No hay cursos confirmados.' + pie
+    const { texto, fuera } = unir(abiertos.map((r) => `✅ <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>`), '\n', MAX_LISTA)
+    let t = `${cabeza}<b>Cursos que se abren</b>\n${texto}`
+    if (fuera) t += `\n… y ${fuera} más en la web.`
+    if (p.state === 'horario_publicado') {
+      t += `\n\nEl horario guía está en ${WEB_URL}\nLa matrícula oficial se hace en ${esc(p.enrollment_url || URL_MATRICULA)}`
+    }
+    return t + pie
+  }
+
+  const visibles = filas.filter((r) => r.course_status !== 'descartado' && (Number(r.interested) > 0 || r.course_status === 'confirmado'))
+  if (!visibles.length) return cabeza + 'Aún nadie ha elegido cursos en el sondeo.' + pie
+  const llegan = visibles.filter((r) => Number(r.interested) >= Number(r.min_interested)).length
+  let t = cabeza + `${llegan} de ${visibles.length} cursos elegidos ${llegan === 1 ? 'alcanza' : 'alcanzan'} el mínimo.\n\n`
+  const conDecision = ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state) && abiertos.length > 0
+  const pendientes = visibles.filter((r) => r.course_status !== 'confirmado')
+  const bloques = conDecision
+    ? [
+      ...abiertos.map((r, i) => (i ? '' : '<b>Cursos abiertos</b>\n\n') + lineaDemanda(r)),
+      ...pendientes.map((r, i) => (i ? '' : '<b>Todavía no se abren</b>\n\n') + lineaDemanda(r)),
+    ]
+    : visibles.map(lineaDemanda)
+  const { texto, fuera } = unir(bloques, '\n\n', MAX_LISTA)
+  t += texto
+  if (fuera) t += `\n\n… y ${fuera} más en la web.`
+  return t + '\n\n🟢 llegó al mínimo · ⚪ todavía no\nLlegar al mínimo no asegura la apertura: también hace falta un docente.' +
+    (visibles.some((r) => r.course_status === 'confirmado' && r.price_per_student != null) ? '\nEl precio es un estimado de SICHA, no el monto oficial.' : '') + pie
+}
+
+// Mismo precio que muestra la web (v_summer_demand): se divide entre todos los alumnos del curso
+export async function textoPrecios(db: Deps['db'], now = new Date()): Promise<string> {
+  const p = await periodoActivo(db)
+  if (p?.type !== 'verano') return SIN_VERANO
+  const cabeza = `<b>💰 ${esc(p.name)}: precios estimados</b>\n\n`
+  if (p.state === 'configuracion') return cabeza + 'Todavía no hay precios: el sondeo no se ha abierto.'
+  const { data, error } = await db
+    .from('v_summer_demand')
+    .select('course_code, course_name, interested, weekly_hours, price_per_student')
+    .eq('period_id', p.id)
+    .eq('course_status', 'confirmado')
+    .order('course_name')
+  if (error) throw error
+  if (!data?.length) return cabeza + 'Todavía no hay cursos abiertos. El precio aparece cuando se abre un curso y se conoce el costo de la hora.'
+  const { texto, fuera } = unir(data.map((r: Fila) => {
+    const n = Number(r.interested)
+    return `<b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` + (r.price_per_student != null
+      ? `<b>${soles(r.price_per_student)}</b> por alumno · ${n} alumno${n === 1 ? '' : 's'}${r.weekly_hours != null ? ` · ${Number(r.weekly_hours)} h por semana` : ''}`
+      : 'Precio: todavía no disponible')
+  }), '\n\n', MAX_LISTA)
+  return cabeza + texto + (fuera ? `\n\n… y ${fuera} más en la web.` : '') +
+    '\n\nEs un <b>estimado de SICHA</b>, no el monto oficial, que lo aprueba la facultad. Se calcula con los alumnos que hay ahora: baja si se suman más y sube si alguno se va.' +
+    `\n\n<i>Actualizado a las ${esc(now.toLocaleTimeString('es-PE', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }))}</i>`
+}
+
+function botonesVerano(escuela: string) {
+  const b = (cod: string, texto: string) => ({ text: (escuela === cod ? '• ' : '') + texto, callback_data: `verano:${cod}` })
+  return {
+    inline_keyboard: [
+      [b('EPIES', 'Estadística'), b('EPIEC', 'Economía'), b('todos', 'Todos')],
+      [{ text: '🌐 Elegir mis cursos en SICHA', url: WEB_URL }],
+    ],
+  }
 }
 
 export async function textoCierre(db: Deps['db'], now = new Date()): Promise<string> {
-  const p = await periodoVerano(db)
-  if (!p) return 'Todavía no hay un ciclo de verano registrado en SICHA. 🐾'
-  if (!p.survey_closes_at) return `<b>${esc(p.name)}</b>\nLa fecha de cierre del sondeo aún no está definida.`
-  const cerrado = new Date(p.survey_closes_at) <= now
-  return `<b>⏰ ${esc(p.name)}</b>\n` + (cerrado
-    ? `El sondeo cerró el ${esc(fecha(p.survey_closes_at))}.`
-    : `El sondeo cierra el <b>${esc(fecha(p.survey_closes_at))}</b> (hora de Lima), ${falta(p.survey_closes_at, now)}.\nHasta entonces puedes cambiar tus cursos en ${WEB_URL}`)
+  const p = await periodoActivo(db)
+  if (p?.type !== 'verano') return SIN_VERANO
+  const cabeza = `<b>⏰ ${esc(p.name)}</b>\n`
+  const plazo = (iso: string | null, que: string, despues: string) => {
+    if (!iso) return `${cabeza}${que} está abierto. La fecha de cierre aún no está definida.`
+    if (new Date(iso) <= now) return `${cabeza}${que} cerró el ${esc(fecha(iso))}.`
+    return `${cabeza}${que} cierra el <b>${esc(fecha(iso))}</b> (hora de Lima), ${falta(iso, now)}.\n${despues}`
+  }
+  switch (p.state) {
+    case 'configuracion':
+      return cabeza + 'El sondeo todavía no se abre.'
+    case 'sondeo_abierto':
+      return plazo(p.survey_closes_at, 'El sondeo 1', `Hasta entonces puedes cambiar tus cursos en ${WEB_URL}`)
+    case 'sondeo_cerrado':
+    case 'cursos_en_evaluacion':
+      return cabeza + 'El sondeo 1 ya cerró. Sigue el sondeo 2, donde podrás decidir de nuevo.'
+    case 'confirmacion_final':
+      return plazo(p.confirmation_closes_at, 'El sondeo 2', `Hasta entonces puedes cambiar o quitar tus cursos en ${WEB_URL}`)
+    case 'sondeo_2_cerrado':
+      return cabeza + 'El sondeo 2 ya cerró. Falta la decisión final de qué cursos se abren.'
+    case 'cursos_confirmados':
+      return cabeza + 'Los sondeos ya cerraron y la decisión final está en /verano.' +
+        (p.change_closes_at && new Date(p.change_closes_at) > now
+          ? `\n\nSi tu curso no se abre, puedes cambiarlo hasta el <b>${esc(fecha(p.change_closes_at))}</b> (hora de Lima), ${falta(p.change_closes_at, now)}.`
+          : '')
+    default:
+      return cabeza + 'Los sondeos ya cerraron. Mira los cursos que se abren en /verano.'
+  }
+}
+
+const ETAPA_REGULAR: Record<string, string> = {
+  horarios_en_elaboracion: 'Horarios en elaboración: puedes pedir cambios de horario en SICHA.',
+  horario_publicado: 'El horario final ya está publicado en SICHA.',
+}
+
+// Qué significa cada etapa para el alumno
+const QUE_HACER: Record<string, string> = {
+  configuracion: 'El sondeo todavía no se abre.',
+  sondeo_abierto: `Elige hasta 2 cursos y marca cada uno como «sí o sí» u «opcional» en ${WEB_URL}`,
+  sondeo_cerrado: 'Se está revisando qué cursos tienen demanda. Después viene el sondeo 2.',
+  cursos_en_evaluacion: 'Se están buscando docentes. En el sondeo 2 podrás decidir de nuevo, con el docente, el horario y el precio que vayan saliendo.',
+  confirmacion_final: `Decide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
+  sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
+  cursos_confirmados: 'Ya se sabe qué cursos se abren: míralos en /verano.',
+  horarios_en_elaboracion: 'Se están terminando los horarios de los cursos que se abren.',
+  horario_publicado: `El horario guía está en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.`,
+  cerrado: 'El ciclo de verano ya cerró en SICHA.',
+}
+
+// Etapa del periodo activo, para que /avisos diga algo útil aunque no haya anuncios
+function textoEtapa(p: Fila | null, now: Date): string {
+  if (!p) return ''
+  if (p.type !== 'verano') {
+    return ETAPA_REGULAR[p.state] ? `<b>📍 ${esc(p.name)}</b>\n${ETAPA_REGULAR[p.state]}\n\n` : ''
+  }
+  const limite = { sondeo_abierto: p.survey_closes_at, confirmacion_final: p.confirmation_closes_at, cursos_confirmados: p.change_closes_at }[p.state as string]
+  let t = `<b>📍 ${esc(p.name)}: ${(ETAPA_VERANO[p.state] ?? '').toLowerCase()}</b>\n${QUE_HACER[p.state] ?? ''}`
+  if (limite && new Date(limite) > now) {
+    t += `\n⏰ ${p.state === 'cursos_confirmados' ? 'Plazo para cambiar si tu curso no se abre' : 'Cierra'}: <b>${esc(fecha(limite))}</b>, ${falta(limite, now)}.`
+  }
+  return t + '\n\n'
 }
 
 export async function textoAvisos(db: Deps['db'], now = new Date()): Promise<string> {
+  const etapa = textoEtapa(await periodoActivo(db), now)
   const { data, error } = await db
     .from('announcements')
     .select('title, body, created_at, expires_at, is_pinned')
@@ -112,9 +292,9 @@ export async function textoAvisos(db: Deps['db'], now = new Date()): Promise<str
     .order('created_at', { ascending: false })
     .limit(5)
   if (error) throw error
-  if (!data?.length) return 'No hay avisos publicados por ahora. 🐾'
+  if (!data?.length) return etapa + (etapa ? 'No hay más avisos por ahora. 🐾' : 'No hay avisos publicados por ahora. 🐾')
   const corto = (s: string) => (s.length > 400 ? s.slice(0, 400) + '…' : s)
-  return '<b>📢 Últimos avisos</b>\n\n' + data.map((a: Record<string, string>) =>
+  return etapa + '<b>📢 Últimos avisos</b>\n\n' + data.map((a: Record<string, string>) =>
     `${a.is_pinned ? '📌 ' : ''}<b>${esc(a.title)}</b> <i>(${esc(new Date(a.created_at).toLocaleDateString('es-PE', { timeZone: TZ }))})</i>\n${esc(corto(a.body))}`,
   ).join('\n\n')
 }
@@ -160,8 +340,8 @@ export function ayudaRespuesta(key: string, i: number) {
 }
 
 const SALUDO = '¡Guau! 🐾 Soy <b>Negrita</b>, la asistente de SICHA (FIEECS-UNI).\n\n' +
-  'Te cuento cómo va el sondeo de verano, cuándo cierra y los últimos avisos. Elige una opción o escribe un comando:\n\n' +
-  '/verano · demanda de cursos\n/cierre · fecha de cierre del sondeo\n/avisos · últimos anuncios\n/ayuda · preguntas frecuentes\n/web · abrir SICHA'
+  'Te cuento cómo va el ciclo de verano: demanda, precios estimados, fechas límite y reglas. También respondo sobre matrícula, exámenes y trámites. Elige una opción o escribe un comando:\n\n' +
+  '/verano · demanda de cursos\n/precios · precio estimado\n/cierre · hasta cuándo puedes elegir\n/avisos · en qué va el verano\n/ayuda · preguntas frecuentes\n/web · abrir SICHA'
 
 // Responde un comando y devuelve el mensaje a enviar
 export async function responder(cmd: string, db: Deps['db']) {
@@ -169,14 +349,19 @@ export async function responder(cmd: string, db: Deps['db']) {
     const [, key, i] = cmd.split(':')
     return i === undefined ? ayudaTema(key) : ayudaRespuesta(key, Number(i))
   }
+  if (cmd === 'verano' || cmd.startsWith('verano:')) {
+    const escuela = cmd.split(':')[1] || 'todos'
+    const text = await textoVerano(db, escuela)
+    return { text, reply_markup: text === SIN_VERANO ? BOTON_REGLAS : botonesVerano(escuela) }
+  }
   switch (cmd) {
     case 'start':
     case 'menu':
       return { text: SALUDO, reply_markup: MENU }
-    case 'verano':
-      return { text: await textoVerano(db) }
+    case 'precios':
+      return { text: await textoPrecios(db), reply_markup: BOTON_REGLAS }
     case 'cierre':
-      return { text: await textoCierre(db) }
+      return { text: await textoCierre(db), reply_markup: BOTON_REGLAS }
     case 'avisos':
       return { text: await textoAvisos(db) }
     case 'ayuda':
@@ -225,11 +410,12 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
     msg = { text: 'Uy, no pude consultar SICHA en este momento 😿. Intenta de nuevo en unos minutos.' }
   }
   const base = { chat_id: chatId, parse_mode: 'HTML', disable_web_page_preview: true, ...msg }
-  // Navegar por las preguntas frecuentes reemplaza el mismo mensaje (no llena el chat)
-  const navega = messageId && (cmd === 'ayuda' || cmd.startsWith('faq:'))
+  // Navegar por las preguntas o por escuelas reemplaza el mismo mensaje (no llena el chat)
+  const navega = messageId && (cmd === 'ayuda' || cmd.startsWith('faq:') || cmd.startsWith('verano:'))
   if (navega) {
     const r = await tg('editMessageText', { ...base, message_id: messageId })
-    if (r?.ok) return
+    // Si nada cambió desde la última vez, Telegram lo rechaza: el mensaje ya está al día
+    if (r?.ok || String(r?.description ?? '').includes('message is not modified')) return
   }
   await tg('sendMessage', base)
 }
