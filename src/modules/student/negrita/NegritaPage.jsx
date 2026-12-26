@@ -44,6 +44,7 @@ export default function NegritaPage() {
             Pregúntale a Negrita desde Telegram, sin entrar a la web: demanda y cierre del
             sondeo de verano, avisos del ciclo y preguntas frecuentes de matrícula, cursos de
             verano, exámenes, constancias, horas extracurriculares, semilleros y asociaciones.
+            Si ya le escribiste, te avisa sola cuando se fija una fecha del sondeo o se abre un curso.
           </p>
           <a className="negrita__tg-btn" href={TELEGRAM_URL} target="_blank" rel="noreferrer noopener">
             Abrir @SichaNegritaBot

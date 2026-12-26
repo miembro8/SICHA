@@ -19,6 +19,10 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261226230100_secretaria` | La secretaría arma los horarios; los docentes ya no usan SICHA. Los horarios se identifican por el nombre del docente, no por su cuenta. |
 | `20261226235000_secretaria_de_prueba` | Permite una cuenta de secretaría de prueba con un correo que no es de la UNI. |
 | `20261227000000_sondeo_1_directo_a_evaluacion` | Al cerrar el sondeo 1 (a mano o por fecha), el verano pasa directo a «Cursos en evaluación», con el mismo aviso a los alumnos. |
+| `20261227010000_avisos_telegram` | Avisos automáticos del verano por Telegram: triggers que los anotan, suscriptores del bot y minutero que los envía. Empieza en modo `prueba`. |
+| `20261227020000_avisos_telegram_cierres` | Telegram también avisa el cierre de los sondeos 1 y 2. |
+| `20261227030000_avisos_telegram_rapidos` | Etapas a los 30 segundos, cursos a los 3 minutos; el minutero corre cada 10 segundos. |
+| `20261227040000_avisos_telegram_10_segundos` | Etapas y fechas a los 10 segundos. |
 
 ## Reglas que hace cumplir la base
 

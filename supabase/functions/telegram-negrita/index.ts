@@ -20,6 +20,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handleUpdate, COMMANDS, type Deps } from './bot.ts'
+import { enviarAvisos } from './avisos.ts'
 
 const TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? ''
 const SECRET = Deno.env.get('TELEGRAM_WEBHOOK_SECRET') ?? ''
@@ -65,6 +66,20 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== 'POST') return new Response('Negrita 🐾', { status: 200 })
+
+  // Avisos automáticos: llama el minutero de la base (telegram_minutero) con su propio token.
+  // Se responde enseguida y se envía en segundo plano, porque pg_net solo espera unos segundos.
+  const token = req.headers.get('x-sicha-token')
+  if (token) {
+    const { data } = await db.from('telegram_config').select('token').single()
+    if (!data?.token || token !== data.token) return new Response('No autorizado', { status: 401 })
+    const { comandos } = await req.json().catch(() => ({}))
+    const tarea = comandos ? tg('setMyCommands', { commands: COMMANDS }) : enviarAvisos(deps)
+    // @ts-ignore EdgeRuntime lo pone Supabase
+    EdgeRuntime.waitUntil(tarea.catch((e: unknown) => console.error('Error enviando avisos', e)))
+    return new Response('ok')
+  }
+
   if (req.headers.get('x-telegram-bot-api-secret-token') !== SECRET) {
     return new Response('No autorizado', { status: 401 })
   }
