@@ -4,6 +4,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import NotificationBell from '../components/NotificationBell'
 import Icon from '../components/Icon'
 import { pageTitle } from './nav'
+import { prettyPersonName } from '../shared/personName'
 import { CHRISTMAS } from '../config/season'
 import './TopBar.css'
 
@@ -34,7 +35,7 @@ export default function TopBar({ onMenuClick }) {
         <div className="topbar__user">
           <span className="topbar__avatar" aria-hidden="true">{initials || '·'}</span>
           <span className="topbar__who">
-            <span className="topbar__name">{profile?.full_name}</span>
+            <span className="topbar__name">{prettyPersonName(profile?.full_name)}</span>
             <span className="topbar__role">{ROLE_LABEL[profile?.role] ?? profile?.role}</span>
           </span>
         </div>

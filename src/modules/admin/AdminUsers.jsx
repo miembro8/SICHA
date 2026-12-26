@@ -4,6 +4,7 @@ import {
 } from '../../services/admin.service'
 import { getSchools } from '../../services/schools.service'
 import { useAuth } from '../../hooks/useAuth'
+import { prettyPersonName } from '../../shared/personName'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
@@ -69,7 +70,7 @@ export default function AdminUsers() {
     <div className="admin">
       <Card title={`Usuarios (${users.length})`}>
         <p className="admin__muted">
-          Todos se registran como estudiantes. Aquí les das su rol: estudiante, docente o
+          Cada persona entra con Google y recibe su rol según las listas. Aquí puedes cambiarlo a estudiante, docente o
           administrador. Al estudiante y al docente puedes ponerles su escuela.
         </p>
         <div className="admin__toolbar">
@@ -91,7 +92,7 @@ export default function AdminUsers() {
             <tbody>
               {filtered.map(u => (
                 <tr key={u.id}>
-                  <td>{u.full_name}<div className="admin__muted">{u.schools?.code ?? ''}</div></td>
+                  <td>{prettyPersonName(u.full_name)}<div className="admin__muted">{u.schools?.code ?? ''}</div></td>
                   <td>{u.email}</td>
                   <td data-label="Código">{u.code ?? '—'}</td>
                   <td>

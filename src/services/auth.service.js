@@ -1,6 +1,4 @@
-import { supabase } from './supabase'
-
-export const UNI_DOMAIN = '@uni.pe'
+import { supabase, oauthError } from './supabase'
 
 export async function signIn({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -15,30 +13,27 @@ export async function signIn({ email, password }) {
   return data
 }
 
-// Todos se registran como estudiantes. El rol lo asigna el administrador.
-export async function signUp({ email, password, fullName, code, schoolCode }) {
-  const cleanEmail = email.trim().toLowerCase()
-  if (!cleanEmail.endsWith(UNI_DOMAIN)) {
-    throw new Error('Usa tu correo institucional @uni.pe')
-  }
-  const { data, error } = await supabase.auth.signUp({
-    email: cleanEmail,
-    password,
+// La primera vez, la base busca el correo en la tabla accesos y le crea su perfil.
+export async function signInWithGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
     options: {
-      emailRedirectTo: window.location.origin + '/login',
-      data: {
-        full_name:   fullName?.trim(),
-        code:        code ? code.trim().toUpperCase() : null,
-        school_code: schoolCode || null
-      }
+      redirectTo: window.location.origin + '/login',
+      // Deja elegir la cuenta si hay varias abiertas. Quién puede entrar lo decide la tabla accesos.
+      queryParams: { prompt: 'select_account' }
     }
   })
   if (error) throw error
-  // Supabase no avisa si el correo ya existe: devuelve un usuario sin identidades.
-  if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    throw new Error('Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.')
+}
+
+/* Mensaje si Google devolvió a la persona sin entrar (null si no hubo error) */
+export function googleErrorMessage() {
+  if (!oauthError) return null
+  if (oauthError.code === 'access_denied') return 'No se completó el ingreso con Google. Inténtalo de nuevo.'
+  if (/saving new user/i.test(oauthError.description)) {
+    return 'Ese correo no está en las listas de SICHA. Entra con tu correo UNI (@uni.pe o @uni.edu.pe). Si ya lo hiciste, avisa al administrador.'
   }
-  return data
+  return 'No se pudo entrar con Google. Inténtalo de nuevo en unos minutos.'
 }
 
 export async function signOut() {

@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './modules/auth/Login'
-import Register from './modules/auth/Register'
+import Privacy from './modules/legal/Privacy'
+import Terms from './modules/legal/Terms'
 import AppShell from './layout/AppShell'
 import { ProtectedRoute } from './guards/ProtectedRoute'
 import { RoleGate } from './guards/RoleGate'
@@ -46,7 +47,10 @@ export default function Router() {
     <Routes>
       {/* ---------- Auth ---------- */}
       <Route path="/login"    element={<Login />} />
-      <Route path="/registro" element={<Register />} />
+
+      {/* ---------- Públicas ---------- */}
+      <Route path="/privacidad"  element={<Privacy />} />
+      <Route path="/condiciones" element={<Terms />} />
 
       {/* ---------- Entrada: redirige según el rol ---------- */}
       <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />

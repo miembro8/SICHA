@@ -91,3 +91,9 @@
   .auth__panel { padding: var(--sp-4); }
 }
 @media (min-width: 961px) { .auth__panel-credit { display: none; } }
+
+/* ---------- Entrar con Google ---------- */
+.auth__google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.auth__other { margin-top: var(--sp-4); font-size: var(--fs-sm); color: var(--c-text-muted); }
+.auth__other summary { cursor: pointer; text-align: center; }
+.auth__other .auth__card { margin-top: var(--sp-3); color: var(--c-text); }

@@ -9,6 +9,7 @@ import { getMySuggestionGroups, getTeacherPeriod, getMyOfferings } from '../../s
 import { listUsers } from '../../services/admin.service'
 import './dashboard.css'
 import { prettyCourseName } from '../../shared/courseName'
+import { greetingName } from '../../shared/personName'
 import CourseTitle from '../../components/CourseTitle'
 
 const safe = p => p.then(v => v, () => null)
@@ -116,7 +117,7 @@ export default function Dashboard() {
     loadStats(role, profile).then(setStats, () => setStats([]))
   }, [role, profile?.id])
 
-  const first = (profile?.full_name ?? '').split(' ')[0]
+  const first = greetingName(profile)
   const todayRaw = new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
   const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1)
 
@@ -125,7 +126,7 @@ export default function Dashboard() {
       <section className={`dash__hero ${CHRISTMAS ? 'is-xmas' : ''}`}>
         <div>
           <p className="dash__date">{today}</p>
-          <h2 className="dash__hello">Hola, {first || 'bienvenido'}. <span className="ai-text">Esto es lo importante hoy.</span></h2>
+          <h2 className="dash__hello">Hola{first && `, ${first}`}. <span className="ai-text">Esto es lo importante hoy.</span></h2>
           {CHRISTMAS && <p className="dash__season">🎄 ¡Felices fiestas! Negrita te acompaña esta temporada.</p>}
         </div>
         {CHRISTMAS && <img className="dash__mascot" src={NEGRITA_IMG} alt="" />}

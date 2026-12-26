@@ -5,7 +5,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 
 | Migración | Qué contiene |
 |---|---|
-| `0100_base_usuarios` | Roles, escuelas, departamentos y perfiles. Registro solo con correo @uni.pe y siempre como estudiante. |
+| `0100_base_usuarios` | Roles, escuelas, departamentos y perfiles. Los perfiles nuevos salen de `accesos` (ver `20261225200000`). |
 | `0200_plan_de_estudios` | Catálogo de cursos, planes EPIES y EPIEC, prerrequisitos por plan y rangos de ciclo relativo. |
 | `0300_periodos_y_alumnos` | Periodos con hora de cierre del sondeo, créditos del Excel, deudas y banco de exámenes (estas dos se quitaron en `20261225190000_quitar_sin_uso`). |
 | `0400_ciclo_verano` | Sondeo (máx. 2 cursos), mínimo configurable por curso, 40 por sección, demanda en tiempo real. |
@@ -13,6 +13,8 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `0600_avisos_y_auditoria` | Notificaciones dentro de la app, anuncios y registro de todos los cambios. |
 | `0700_funciones` | Funciones (RPC) que usa el frontend. |
 | `20261225180000_sin_notas` | Quita las notas por periodo y los rangos de promedio. SICHA solo guarda créditos aprobados. |
+| `20261225200000_acceso_con_google` | Tabla `accesos`: qué correos UNI pueden entrar con Google y a quién corresponden. Sin registro. Sus datos no van al repositorio. |
+| `20261226110000_admin_correo_propio` | La cuenta de administrador puede usar un correo que no es de la UNI. Se agrega a `accesos` a mano, fuera del repositorio. |
 
 ## Reglas que hace cumplir la base
 
@@ -76,6 +78,6 @@ y enviar `school_code` en lugar de `role` al registrarse.
 - Asesor de seguridad: quedan dos avisos esperados. Las funciones `security definer` las puede
   llamar cualquier usuario con sesión porque cada una revisa el rol por dentro; y
   `timerange`/`timemultirange` son constructores automáticos del tipo (no se pueden modificar).
-- Primer administrador: regístrate con tu correo @uni.pe y luego, en el SQL Editor:
-  `update public.profiles set role = 'admin' where email = '<tu correo>';`
+- Primer administrador: en el SQL Editor, agrega tu correo y entra con Google:
+  `insert into public.accesos (email, role, full_name) values ('<tu correo>', 'admin', '<tu nombre>');`
   Desde ahí los demás roles se asignan con `set_user_role` (panel de admin).
