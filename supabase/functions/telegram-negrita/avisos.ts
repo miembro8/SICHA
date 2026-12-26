@@ -35,8 +35,13 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
     switch (p.state) {
       case 'sondeo_abierto':
         return `<b>☀️ ${nombre}: se abrió el sondeo 1</b>\n\nElige hasta 2 cursos en ${WEB_URL}${cierra(p.survey_closes_at)}${PIE}`
+      case 'cursos_en_evaluacion':
+        return `<b>🔒 ${nombre}: cerró el sondeo 1</b>\n\nAhora se evalúa qué cursos se pueden abrir. En el sondeo 2 podrás decidir de nuevo; te aviso cuando empiece.` +
+          (vigente(p.confirmation_closes_at) ? `\n\n📅 El sondeo 2 cerrará el <b>${esc(fecha(p.confirmation_closes_at))}</b>.` : '') + PIE
       case 'confirmacion_final':
         return `<b>☀️ ${nombre}: se abrió el sondeo 2</b>\n\nDecide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.${cierra(p.confirmation_closes_at)}${PIE}`
+      case 'sondeo_2_cerrado':
+        return `<b>🔒 ${nombre}: cerró el sondeo 2</b>\n\nYa no se aceptan cambios. Falta la decisión final; te aviso qué cursos se abren.${PIE}`
       case 'cursos_confirmados': {
         const cursos = await listaCursos(db, p.id)
         const plazo = vigente(p.change_closes_at)
