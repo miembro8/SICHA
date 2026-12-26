@@ -39,6 +39,7 @@ export default function Survey({ period, profile }) {
   const [selected, setSelected]                     = useState([])
   const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
   const [locked, setLocked]                         = useState(false)
+  const [votes, setVotes]                           = useState(0)    // votos guardados aquí: refrescan la demanda
   const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
 
   const isOpen = period.current_state === 'sondeo_abierto'
@@ -325,6 +326,7 @@ export default function Survey({ period, profile }) {
     try {
       if (hasPersistedSurvey) {
         await removeSurveyCourse(period.id, course.course_id)
+        setVotes(v => v + 1)
       }
       setSelected(sel => sel.filter(s => s.course.course_id !== course.course_id))
       setLocked(false)
@@ -387,6 +389,7 @@ export default function Survey({ period, profile }) {
       })
 
       setSaved(true)
+      setVotes(v => v + 1)
       setLocked(true)
       setHasPersistedSurvey(true)
     } catch (e) {
@@ -470,7 +473,7 @@ export default function Survey({ period, profile }) {
         </div>
 
         <aside className="summer__demand-wide">
-          <DemandPanel periodId={period.id} schoolId={profile?.school_id} title="Demanda en vivo" />
+          <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} title="Demanda en vivo" />
         </aside>
       </div>
     )
@@ -648,7 +651,7 @@ export default function Survey({ period, profile }) {
       </aside>
 
       <section className="summer__demand-wide">
-        <DemandPanel periodId={period.id} schoolId={profile?.school_id} title="Demanda en vivo" />
+        <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} title="Demanda en vivo" />
       </section>
     </div>
   )

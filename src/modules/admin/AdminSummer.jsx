@@ -6,7 +6,7 @@ import {
   upsertSummerCourse, openSummerCourse, discardSummerCourse, restoreSummerCourse, listSummerCatalog,
   listTeachers, listDocentes, getTeacherHistory, getOpenSections, updatePeriod
 } from '../../services/admin.service'
-import { supabase } from '../../services/supabase'
+import { watchDemand } from '../student/summer/shared/liveDemand'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
@@ -182,7 +182,7 @@ export default function AdminSummer() {
   }
 
   useEffect(() => {
-    let channel
+    let stop, gone = false
     ;(async () => {
       try {
         const p = await getActiveSummerPeriod()
@@ -193,15 +193,11 @@ export default function AdminSummer() {
         getTeacherHistory().then(setHistory, e => setError(e.message))
         if (p) {
           await load(p)
-          channel = supabase.channel(`admin-demand-${p.id}`)
-            .on('postgres_changes',
-              { event: '*', schema: 'public', table: 'summer_demand_counts', filter: `period_id=eq.${p.id}` },
-              () => load(p))
-            .subscribe()
+          if (!gone) stop = watchDemand(`admin-demand-${p.id}`, p.id, () => load(p))
         }
       } catch (e) { setError(e.message) } finally { setBusy(false) }
     })()
-    return () => { if (channel) supabase.removeChannel(channel) }
+    return () => { gone = true; stop?.() }
   }, [])
 
   if (busy) return <Spinner label="Cargando demanda…" />
