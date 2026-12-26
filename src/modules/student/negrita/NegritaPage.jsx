@@ -40,8 +40,8 @@ export default function NegritaPage() {
           <h2>Negrita también en <span className="serif-accent">Telegram.</span></h2>
           <p>
             Pregúntale a Negrita desde Telegram, sin entrar a la web: demanda y cierre del
-            sondeo de verano, avisos del ciclo y preguntas frecuentes de matrícula, horas
-            extracurriculares, semilleros y asociaciones.
+            sondeo de verano, avisos del ciclo y preguntas frecuentes de matrícula, cursos de
+            verano, exámenes, constancias, horas extracurriculares, semilleros y asociaciones.
           </p>
           <a className="negrita__tg-btn" href={TELEGRAM_URL} target="_blank" rel="noreferrer noopener">
             Abrir @SichaNegritaBot
