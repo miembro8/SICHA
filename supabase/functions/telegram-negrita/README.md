@@ -37,8 +37,8 @@ Telegram no deja escribirle a alguien que nunca abrió el bot.
 
 | Aviso | Cuándo sale |
 |---|---|
-| Etapa | Se abre o cierra el sondeo 1 o el 2, sale la decisión final o el horario guía (30 segundos después) |
-| Fecha | Se fija o cambia la fecha límite de la etapa actual (2 minutos después) |
+| Etapa | Se abre o cierra el sondeo 1 o el 2, sale la decisión final o el horario guía (10 segundos después) |
+| Fecha | Se fija o cambia la fecha límite de la etapa actual (10 segundos después) |
 | Cursos | Se abre un curso; si se abren varios seguidos sale un solo mensaje, 3 minutos después del último |
 | Recordatorio | Falta un día para que cierre un sondeo |
 

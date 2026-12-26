@@ -22,6 +22,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227010000_avisos_telegram` | Avisos automáticos del verano por Telegram: triggers que los anotan, suscriptores del bot y minutero que los envía. Empieza en modo `prueba`. |
 | `20261227020000_avisos_telegram_cierres` | Telegram también avisa el cierre de los sondeos 1 y 2. |
 | `20261227030000_avisos_telegram_rapidos` | Etapas a los 30 segundos, cursos a los 3 minutos; el minutero corre cada 10 segundos. |
+| `20261227040000_avisos_telegram_10_segundos` | Etapas y fechas a los 10 segundos. |
 
 ## Reglas que hace cumplir la base
 
