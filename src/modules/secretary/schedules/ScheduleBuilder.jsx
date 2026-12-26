@@ -3,14 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import {
   getSchedulePeriod, openSchedule, getProposalDetail, getReturnComment, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
-  shareSummerProposal, checkSummerProposal, checkSummerSlot, getRequestGroups, getDiscardedSummerCourses,
-  getAvailability, saveAvailability
+  shareSummerProposal, checkSummerProposal, checkSummerSlot, getRequestGroups, getDiscardedSummerCourses
 } from '../../../services/secretary.service'
 import Card from '../../../components/Card'
 import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
-import Availability, { isAvailable } from './Availability'
 import WeekGrid from '../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../shared/schedule/colors'
 import SlotEditor from './SlotEditor'
@@ -45,14 +43,13 @@ function NotOpening({ courses }) {
   )
 }
 
-/* Horario de un docente: todos sus cursos juntos, con la disponibilidad que envió */
+/* Horario de un docente: todos sus cursos juntos */
 export default function ScheduleBuilder() {
   const { docente } = useParams()
   const teacher = prettyPersonName(docente)
 
   const [period, setPeriod] = useState(null)
   const [proposal, setProposal] = useState(null)
-  const [availability, setAvailability] = useState({ slots: [], note: '' })
   const [returnComment, setReturnComment] = useState(null)
   const [slots, setSlots]       = useState([])          // estado local editable
   const [classrooms, setClassrooms] = useState([])
@@ -98,8 +95,8 @@ export default function ScheduleBuilder() {
         if (!per) return
         const summer = per.type === 'verano'
         const id = await openSchedule(per.id, docente)
-        const [detail, rooms, avail, refs, off, comment] = await Promise.all([
-          getProposalDetail(id), getClassrooms(), getAvailability(per.id, docente),
+        const [detail, rooms, refs, off, comment] = await Promise.all([
+          getProposalDetail(id), getClassrooms(),
           // En verano no hay horario de referencia: se arma desde cero
           summer ? [] : getReferenceSchedules(docente, per.id),
           summer ? getDiscardedSummerCourses(per.id) : [],
@@ -110,7 +107,7 @@ export default function ScheduleBuilder() {
           isDraftNow ? checkProposal(id) : [], isDraftNow && summer ? checkSummerProposal(id) : []
         ])
         if (!alive) return
-        setClassrooms(rooms); setAvailability(avail); setReferences(refs); setDiscarded(off); setReturnComment(comment)
+        setClassrooms(rooms); setReferences(refs); setDiscarded(off); setReturnComment(comment)
         setServerConflicts(conflicts); setSummerChecks(rules); setDirty(false)
         setProposal(detail)
         setSlots(detail.proposal_slots.map(s => ({
@@ -266,21 +263,17 @@ export default function ScheduleBuilder() {
     finally { setSaving(false) }
   }
 
-  // Se revisa antes de que el bloque entre a «Vista semanal». Regular: solo la disponibilidad
+  // Verano: se revisa antes de que el bloque entre a «Vista semanal»
   async function checkSlot(slot) {
-    const own = !isSummer ? [] : slots.filter(s => overlap(s, slot)).map(s => {
+    const own = slots.filter(s => overlap(s, slot)).map(s => {
       const sec = sections.find(x => x.section_id === s.section_id)
       const name = [prettyCourseName(sec?.course_name) || sec?.course_code, sec?.group_label].filter(Boolean).join(', ')
       return `Ya dicta ${name} de ${s.start_time} a ${s.end_time}. Un docente no puede estar en dos lugares a la vez.`
     })
-    const found = isSummer ? await checkSummerSlot(proposal.id, slot) : []
-    const outside = availability.slots.length > 0 && !isAvailable(availability.slots, slot)
+    const found = await checkSummerSlot(proposal.id, slot)
     return {
       blocks: [...own, ...found.filter(c => c.severity === 'regla').map(c => c.message)],
-      warnings: [
-        ...(outside ? [`${teacher} no indicó que puede a esa hora.`] : []),
-        ...found.filter(c => c.severity !== 'regla').map(c => c.message)
-      ]
+      warnings: found.filter(c => c.severity !== 'regla').map(c => c.message)
     }
   }
   function addSlot(newSlot) {
@@ -288,11 +281,6 @@ export default function ScheduleBuilder() {
   }
   function removeSlot(index) {
     setSlots(s => s.filter((_, i) => i !== index)); setDirty(true)
-  }
-
-  async function onAvailability(next) {
-    await saveAvailability(period.id, docente, next)
-    setAvailability(next)
   }
 
   const back = <Link className="link-button" to="/secretaria/horarios">← Todos los cursos</Link>
@@ -476,7 +464,7 @@ export default function ScheduleBuilder() {
               sections={sections}
               classrooms={classrooms}
               onAdd={addSlot}
-              onCheck={checkSlot}
+              onCheck={isSummer ? checkSlot : undefined}
               weekOnly={isSummer}
               disabled={saving}
             />
@@ -489,8 +477,6 @@ export default function ScheduleBuilder() {
                 : 'Este horario ya no se puede editar.'}
             </p>
           )}
-
-          <Availability value={availability} onSave={onAvailability} readOnly={isFinal} />
 
           {!isSummer && (
             <>
@@ -505,7 +491,7 @@ export default function ScheduleBuilder() {
         {/* Columna central: rejilla + lista de slots */}
         <div className="builder__panel">
           <h3 className="builder__panel-title">Vista semanal</h3>
-          {slots.length === 0 && availability.slots.length === 0 ? (
+          {slots.length === 0 ? (
             <div className="week-empty">
               Aún no hay bloques.
               {references.length > 0 && (
@@ -547,7 +533,6 @@ export default function ScheduleBuilder() {
                 <WeekGrid
                   sections={sections}
                   conflictKeys={conflictSectionIds}
-                  available={availability.slots}
                   onBlockClick={isSummer && canEdit && !saving
                     ? (block, e) => setPicked({ block, anchor: { x: e.clientX, y: e.clientY } })
                     : undefined}

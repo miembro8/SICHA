@@ -9,7 +9,7 @@ const CATEGORIES = [
   { value: 'Practica',   label: 'Práctica' }
 ]
 
-/* onCheck: revisa el bloque antes de agregarlo y devuelve { blocks: [], warnings: [] }.
+/* onCheck (opcional): revisa el bloque antes de agregarlo y devuelve { blocks: [], warnings: [] }.
    weekOnly (verano): solo días y horas que se ven en «Vista semanal» */
 export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekOnly = false, disabled }) {
   const [sectionId, setSectionId] = useState(sections[0]?.section_id ?? '')
@@ -47,7 +47,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
 
     setChecking(true)
     try {
-      const { blocks, warnings } = await onCheck(slot)
+      const { blocks, warnings } = onCheck ? await onCheck(slot) : { blocks: [], warnings: [] }
       if (blocks.length || warnings.length) setReview({ slot, blocks, warnings })
       else onAdd(slot)
     } catch (err) { setError(`No se pudo revisar el bloque, así que no se agregó. ${err.message}`) }

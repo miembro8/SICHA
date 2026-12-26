@@ -62,7 +62,7 @@ const LINKS = {
     { to: '/regular/solicitudes', icon: 'swap', title: 'Pedir un cambio', desc: 'Propón otro día u hora para una sección.' }
   ],
   secretary: [
-    { to: '/secretaria/horarios', icon: 'edit', title: 'Armar horarios', desc: 'Cursos abiertos, disponibilidad del docente y cruces.' },
+    { to: '/secretaria/horarios', icon: 'edit', title: 'Armar horarios', desc: 'Cursos abiertos, horario de cada docente y cruces.' },
     { to: '/secretaria/pedidos', icon: 'inbox', title: 'Pedidos de cambio', desc: 'Lo que piden los alumnos en el ciclo regular.' },
     { to: '/demanda-verano', icon: 'chart', title: 'Demanda de verano', desc: 'Cuántos alumnos piden cada curso.' }
   ],

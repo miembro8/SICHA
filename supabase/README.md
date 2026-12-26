@@ -26,7 +26,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
   acceso a la secretaría (`add_secretary`). Un usuario no puede editar su propio rol. `teacher`
   queda solo en cuentas antiguas: ya no se asigna ni puede armar horarios.
 - **Horarios:** la secretaría (o el admin) abre el horario de un docente con `open_schedule`,
-  según la disponibilidad que él envía (`teacher_availability`: orienta, no bloquea). Lo envía
+  con lo que él le mandó fuera de SICHA (`teacher_availability` quedó sin uso). Lo envía
   como final con `enviar`; el admin puede `devolver`lo. En verano `publish_schedule` no deja
   publicar si a un curso abierto le falta su horario final.
 - **Sondeo de verano:** máximo 2 cursos, el alumno puede cambiar su elección hasta

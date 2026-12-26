@@ -66,25 +66,6 @@ export async function getReturnComment(proposalId) {
   return data?.[0]?.comment ?? null
 }
 
-/* ---------- Disponibilidad que envía el docente ---------- */
-export async function getAvailability(periodId, teacherName) {
-  const { data, error } = await supabase.from('teacher_availability').select('slots, note')
-    .eq('period_id', periodId).eq('teacher_name', teacherName).maybeSingle()
-  if (error) throw error
-  return {
-    note: data?.note ?? '',
-    slots: (data?.slots ?? []).map(s => ({ ...s, day_of_week: dayName(s.day_of_week) }))
-  }
-}
-
-export async function saveAvailability(periodId, teacherName, { slots, note }) {
-  const { error } = await supabase.rpc('save_teacher_availability', {
-    p_period_id: periodId, p_teacher_name: teacherName, p_note: note,
-    p_slots: slots.map(s => ({ ...s, day_of_week: dayNumber(s.day_of_week) }))
-  })
-  if (error) throw error
-}
-
 export async function getProposalDetail(proposalId) {
   const { data, error } = await supabase
     .from('schedule_proposals')
