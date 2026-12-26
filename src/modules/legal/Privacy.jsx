@@ -27,8 +27,8 @@ export default function Privacy() {
       <h2>Quién los ve</h2>
       <ul>
         <li><strong>Otros estudiantes:</strong> no ven tus datos ni tus respuestas; solo totales por curso.</li>
-        <li><strong>Docentes:</strong> pueden ver los datos académicos de los estudiantes, como su escuela y sus créditos, y los pedidos de cambio de sus secciones. Del sondeo de verano solo ven totales por curso, no quién eligió cada uno. El nombre del docente aparece en los horarios.</li>
-        <li><strong>El administrador de SICHA:</strong> ve toda la información, incluidas las respuestas de cada estudiante al sondeo, para gestionar la plataforma.</li>
+        <li><strong>Docentes:</strong> no ven tus créditos, tu correo ni tus respuestas. Del sondeo de verano solo ven totales por curso, y de los pedidos de cambio de sus secciones, cuántos estudiantes piden cada uno y los motivos, sin nombres. El nombre del docente aparece en los horarios.</li>
+        <li><strong>El administrador de SICHA:</strong> ve toda la información, incluidos los créditos de cada estudiante, sus respuestas al sondeo y sus horarios guardados, para gestionar la plataforma.</li>
       </ul>
 
       <h2>Dónde se guardan</h2>
