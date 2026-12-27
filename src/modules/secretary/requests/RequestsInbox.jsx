@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getRequestGroups, getSchedulePeriod } from '../../../services/secretary.service'
+import { useRole } from '../../../hooks/useRole'
 import Card from '../../../components/Card'
 import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
@@ -13,6 +14,7 @@ import '../secretary.css'
 
 /* Pedidos de cambio de los alumnos en el ciclo regular. Los responde la secretaría (o el administrador). */
 export default function RequestsInbox() {
+  const { isSecretary } = useRole()
   const [period, setPeriod] = useState(null)
   const [groups, setGroups] = useState([])
   const [busy, setBusy]     = useState(true)
@@ -56,7 +58,9 @@ export default function RequestsInbox() {
       Listo: se movió {prettyCourseName(moved.course_name) || moved.course_code} · Sección {moved.section_code}
       {moved.from_day ? ` de ${moved.from_day} ${moved.from_start}–${moved.from_end}` : ''} a {moved.proposed_day} {moved.proposed_start}–{moved.proposed_end} en el horario de {prettyPersonName(moved.teacher_name)}.
       {moved.accepted_text ? ` Reemplazó al horario aceptado antes (${moved.accepted_text}); se avisó a esos alumnos.` : ''}
-      {' '}<Link to={`/secretaria/horarios/${encodeURIComponent(moved.teacher_name)}`}>Revísalo y envía el horario final</Link>.
+      {' '}{isSecretary
+        ? <><Link to={`/secretaria/horarios/${encodeURIComponent(moved.teacher_name)}`}>Revísalo y envía el horario final</Link>.</>
+        : 'La secretaría lo revisa y envía el horario final.'}
     </div>
   )
 

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
   setPeriodState, publishSchedule, updatePeriod, getPublishReadiness, getPeriodHistory, listScheduleVersions, closePayment
 } from '../../services/admin.service'
@@ -143,7 +142,7 @@ function OpenPayment({ p, busy, run }) {
           ? <li className="is-ok">Todos los cursos tienen su horario final</li>
           : pending.map(t => (
             <li key={t.teacher_name ?? ''} className="is-pending">
-              Falta el horario final de {t.courses} ({t.teacher_name ? prettyPersonName(t.teacher_name) : 'sin docente'}{t.has_draft ? ', está en borrador' : ''}). Mira cómo va en <Link to="/secretaria/horarios">«Armar horarios»</Link>
+              Falta el horario final de {t.courses} ({t.teacher_name ? prettyPersonName(t.teacher_name) : 'sin docente'}{t.has_draft ? ', está en borrador' : ''}). Lo envía la secretaría
             </li>
           ))}
         {unpriced.length === 0

@@ -68,10 +68,10 @@ export default function Router() {
 
       <Route path="/negrita" element={<Page allow={['student']}><NegritaPage /></Page>} />
 
-      {/* ---------- Secretaría (el administrador también puede entrar) ---------- */}
+      {/* ---------- Secretaría (el administrador solo entra a los pedidos) ---------- */}
       <Route path="/secretaria" element={<Navigate to="/secretaria/horarios" replace />} />
-      <Route path="/secretaria/horarios"          element={<Page allow={['secretary','admin']}><ScheduleBoard /></Page>} />
-      <Route path="/secretaria/horarios/:docente" element={<Page allow={['secretary','admin']}><ScheduleBuilder /></Page>} />
+      <Route path="/secretaria/horarios"          element={<Page allow={['secretary']}><ScheduleBoard /></Page>} />
+      <Route path="/secretaria/horarios/:docente" element={<Page allow={['secretary']}><ScheduleBuilder /></Page>} />
       <Route path="/secretaria/pedidos"           element={<Page allow={['secretary','admin']}><RequestsInbox /></Page>} />
       <Route path="/demanda-verano" element={<Page allow={['secretary']}><StaffSummerDemand /></Page>} />
 
