@@ -154,7 +154,7 @@ export default function ProposalReview() {
               <div className="review__actions">
                 <div className="review__action-info is-warn">
                   {proposal.is_final
-                    ? 'El horario guía ya se publicó y es definitivo: ya no se puede devolver. Si algo cambia, avisa por WhatsApp.'
+                    ? 'Este horario ya es definitivo: los alumnos confirmaron con él y ya no se puede devolver. Si algo cambia, avisa por WhatsApp.'
                     : proposal.status === 'draft'
                     ? 'La secretaría está corrigiendo este horario. Volverá a aparecer cuando lo envíe.'
                     : `Estado actual: ${STATUS_LABEL[proposal.status] ?? proposal.status}.`}

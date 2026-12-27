@@ -16,7 +16,8 @@ import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
 import { chartsCourse } from '../../shared/summerGroups'
 import SummerPrices from './SummerPrices'
 import ChangeAnswers from './ChangeAnswers'
-import { isSummerFinal } from './summerStages'
+import PaymentList from './PaymentList'
+import { isSummerFinal, isSummerFixed } from './summerStages'
 import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
@@ -187,8 +188,8 @@ export default function AdminSummer() {
     }
   })]
   const addable = catalog.filter(c => !tableRows.some(r => r.course_id === c.course_id))
-  const locked = isSummerFinal(period.current_state)
-  const beforeFinal = !['cursos_confirmados', 'horario_publicado', 'cerrado'].includes(period.current_state)
+  const locked = isSummerFixed(period.current_state)
+  const beforeFinal = !['cursos_confirmados', 'confirmacion_pago', 'horario_publicado', 'cerrado'].includes(period.current_state)
 
   const opened    = rows.filter(r => r.course_status === 'confirmado').length
   const discarded = rows.filter(r => r.course_status === 'descartado').length
@@ -202,6 +203,7 @@ export default function AdminSummer() {
 
   return (
     <div className="admin">
+      {locked && <PaymentList period={period} demand={rows} />}
       {waitingToOpen.length > 0 && (
         <div className="alert alert--warning">
           <strong>{waitingToOpen.length === 1 ? 'Un curso sin abrir ya llegó al mínimo:' : 'Hay cursos sin abrir que ya llegaron al mínimo:'}</strong>
@@ -242,7 +244,7 @@ export default function AdminSummer() {
           </Button>
         )}>
         {locked ? (
-          <p className="admin__muted">El horario guía ya se publicó y es definitivo: aquí solo puedes mirar cómo quedó.</p>
+          <p className="admin__muted">{isSummerFinal(period.current_state) ? 'El horario guía ya se publicó' : 'La confirmación final ya se abrió'}: los cursos y horarios son definitivos y aquí solo puedes mirar cómo quedaron.</p>
         ) : (<>
         <p className="admin__muted">
           Al abrir un curso propones 1 o 2 docentes. Si los alumnos pasan del tope, SICHA sugiere dos grupos: pueden ser

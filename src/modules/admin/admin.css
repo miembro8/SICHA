@@ -92,3 +92,8 @@
 .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; overflow-wrap: anywhere; }
 .history__more { margin-top: var(--sp-3); }
 @media (max-width: 640px) { .history__who time { margin-left: 0; flex-basis: 100%; } }
+
+/* ---------- Lista para la orden de pago ---------- */
+.pay-students { margin-top: 6px; font-size: var(--fs-sm); }
+.pay-students summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.pay-students ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 280px; overflow-y: auto; }

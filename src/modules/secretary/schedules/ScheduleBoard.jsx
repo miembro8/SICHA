@@ -27,7 +27,8 @@ const TODO = {
   cursos_en_evaluacion: 'Arma el horario de cada curso y compártelo con los alumnos.',
   confirmacion_final:   'Los alumnos están en el sondeo 2. Comparte los horarios que faltan para que decidan con toda la información.',
   sondeo_2_cerrado:     'Comparte los horarios que faltan: sin ellos no se puede tomar la decisión final.',
-  cursos_confirmados:   'Envía el horario final de cada curso. El administrador no puede publicar si falta alguno.',
+  cursos_confirmados:   'Envía el horario final de cada curso. Sin todos, los alumnos no pueden pasar a la confirmación final.',
+  confirmacion_pago:    'Los alumnos están confirmando sus cursos. Los horarios ya son definitivos.',
   horario_publicado:    'El horario guía ya se publicó y es definitivo.',
   cerrado:              'El ciclo ya cerró.'
 }

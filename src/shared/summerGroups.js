@@ -9,7 +9,7 @@ export function groupLabels(teacherNames) {
 /* Cursos que salen en las gráficas. Sondeo 1: los que tienen votos. Sondeo 2: los abiertos y los que
    nadie ha abierto pero tienen votos. Después de la decisión final: solo los que se abren. */
 export const chartsCourse = (r, state) => {
-  if (state === 'cursos_confirmados') return r.course_status === 'confirmado'
+  if (['cursos_confirmados', 'confirmacion_pago'].includes(state)) return r.course_status === 'confirmado'
   if (['confirmacion_final', 'sondeo_2_cerrado'].includes(state)) {
     return r.course_status === 'confirmado' || (r.course_status !== 'descartado' && r.interested > 0)
   }

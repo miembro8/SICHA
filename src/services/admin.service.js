@@ -169,12 +169,29 @@ export async function upsertSummerCourse(periodId, courseId, fields) {
 
 /* Antes de publicar: cursos sin horario final y cursos abiertos sin precio */
 export async function getPublishReadiness(periodId) {
-  const [pend, unpriced] = await Promise.all([
+  const [pend, open] = await Promise.all([
     supabase.rpc('period_pending_teachers', { p_period_id: periodId }),
-    supabase.from('v_summer_demand').select('course_name')
-      .eq('period_id', periodId).eq('course_status', 'confirmado').is('price_total', null)
+    supabase.from('v_summer_demand').select('course_name, price_total')
+      .eq('period_id', periodId).eq('course_status', 'confirmado')
   ])
   if (pend.error) throw pend.error
-  if (unpriced.error) throw unpriced.error
-  return { pending: pend.data ?? [], unpriced: (unpriced.data ?? []).map(c => c.course_name) }
+  if (open.error) throw open.error
+  return {
+    pending: pend.data ?? [], openCount: open.data.length,
+    unpriced: open.data.filter(c => c.price_total == null).map(c => c.course_name)
+  }
+}
+
+/* ---------- Confirmación final y orden de pago ---------- */
+/* Una fila por alumno y curso. answer: sigue | falta | se_retiro | no_respondio */
+export async function getPaymentList(periodId) {
+  const { data, error } = await supabase.rpc('summer_payment_list', { p_period_id: periodId })
+  if (error) throw error
+  return data ?? []
+}
+
+/* Cierra antes de la fecha: quien no llenó sus datos sale y el precio queda fijo */
+export async function closePayment(periodId) {
+  const { error } = await supabase.rpc('close_summer_payment', { p_period_id: periodId })
+  if (error) throw error
 }
