@@ -117,7 +117,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Y si no se llega al mínimo de alumnos?',
-        a: 'El curso no se dicta y se devuelve el dinero a quienes ya pagaron.\n\nExcepción: puede dictarse si **todos** los matriculados aceptan repartirse el costo total del curso.',
+        a: 'El curso no se dicta y se devuelve el dinero a quienes ya pagaron.\n\nExcepción: puede dictarse si **todos** los matriculados aceptan repartirse el costo total del curso. Para eso presentan una carta; en SICHA el curso sale «con carta» y ya no puedes quitarlo.',
       },
       {
         q: '¿Puedo llevar verano si vuelvo de una suspensión?',

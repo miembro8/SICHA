@@ -143,6 +143,14 @@ export async function getDemand(periodId) {
   }))
 }
 
+/* Cursos que se abren con carta (course_id), aunque no lleguen al mínimo */
+export async function getLetterCourseIds(periodId) {
+  const { data, error } = await supabase
+    .from('summer_course_settings').select('course_id').eq('period_id', periodId).not('letter_at', 'is', null)
+  if (error) throw error
+  return new Set((data ?? []).map(r => r.course_id))
+}
+
 /* Alumnos distintos con al menos un curso elegido (un alumno puede elegir varios) */
 export async function getInterestedStudents(periodId, schoolId = null) {
   const { data, error } = await supabase.rpc('summer_interested_students', {
@@ -229,7 +237,7 @@ export async function downloadSummerReport(period) {
     return [r.course_code, r.course_name, r.credits, r.interested, b.EPIES, b.EPIEC, b.p1, b.sure, b.optional,
             r.weekly_hours, r.price_total, r.price_per_student,
             r.min_interested, r.section_capacity,
-            r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Bajo el mínimo',
+            r.interested >= r.min_interested ? 'Mínimo alcanzado' : r.has_letter ? 'Bajo el mínimo, con carta' : 'Bajo el mínimo',
             DEC[r.course_status] ?? 'Sin decidir',
             ss.length || '',
             [...new Set(ss.map(s => s.teacher_name).filter(Boolean))].join(', ')]

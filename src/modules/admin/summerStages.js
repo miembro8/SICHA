@@ -20,7 +20,7 @@ export const SUMMER_STAGES = [
     help: 'Los alumnos de un curso que no se abre pueden cambiar hasta que venza el plazo, y la secretaría envía los horarios finales. Si ves un error en un horario, devuélvelo antes de seguir: después ya no se cambia.',
     next: 'Abrir la confirmación final' },
   { state: 'confirmacion_pago', name: 'Confirmación final y orden de pago',
-    help: 'Los alumnos siguen o se retiran, y llenan sus datos para la orden de pago. Al cerrar, quien no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra y el precio queda fijo. Mira cómo va y descarga el Excel en «Verano: demanda».',
+    help: 'Los alumnos siguen o se retiran, y llenan sus datos para la orden de pago. Al cerrar, quien no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Mira cómo va y descarga el Excel en «Verano: demanda».',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
     help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página. No queda ningún paso: el verano termina cuando actives otro periodo, y desde ahí los alumnos dejan de ver este horario.' }

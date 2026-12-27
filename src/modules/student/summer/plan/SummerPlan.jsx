@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getMySummerPlan } from '../../../../services/summer.service'
+import { getLetterCourseIds, getMySummerPlan } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
+import LetterTag from '../../../../components/LetterTag'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
 import { dayName } from '../../../../shared/schedule/days'
@@ -18,11 +19,13 @@ const isOpen = c => c.course_status === 'confirmado'
 
 export default function SummerPlan({ period, mode }) {
   const [courses, setCourses] = useState([])
+  const [letters, setLetters] = useState(new Set())
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     getMySummerPlan(period.id).then(setCourses).catch(e => setError(e.message)).finally(() => setBusy(false))
+    getLetterCourseIds(period.id).then(setLetters, () => {})   // solo una marca: sin ella, el plan igual se muestra
   }, [period.id])
 
   // En las etapas finales solo se muestran los cursos con los que el alumno se quedó
@@ -123,7 +126,7 @@ export default function SummerPlan({ period, mode }) {
             return (
               <Card key={c.course_id} title={`${prettyCourseName(c.course_name) || c.course_code} · ${c.course_code}`}>
                 <div className="plan-course__meta">
-                  {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested})
+                  {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested}){letters.has(c.course_id) && <> <LetterTag>Se abre con carta</LetterTag></>}
                   {mode !== 'guide' && c.groups.length > 0 && ' · horario propuesto'}
                 </div>
                 {c.groups.length > 0 ? c.groups.map(g => (

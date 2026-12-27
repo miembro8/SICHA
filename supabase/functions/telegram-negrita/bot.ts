@@ -116,6 +116,7 @@ function lineaDemanda(r: Fila): string {
   let t = `${total >= min ? '🟢' : '⚪'} <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` +
     `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}\n` +
     `${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
+  if (r.has_letter) t += '\nSe abre con carta'
   if (r.course_status === 'confirmado' && r.price_per_student != null) {
     t += `\nPrecio estimado: ${soles(r.price_per_student)}`
   }
@@ -147,7 +148,7 @@ export async function textoVerano(db: Deps['db'], escuela = '', now = new Date()
 
   const { data, error } = await db
     .from('v_summer_demand')
-    .select('course_id, course_code, course_name, interested, sure, optional, min_interested, course_status, price_per_student')
+    .select('course_id, course_code, course_name, interested, sure, optional, min_interested, course_status, price_per_student, has_letter')
     .eq('period_id', p.id)
     .order('interested', { ascending: false })
     .order('course_code')

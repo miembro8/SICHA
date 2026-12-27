@@ -65,7 +65,7 @@ function DateField({ p, field, busy, run }) {
       <span className="admin__muted">{help}</span>
       {field === 'payment_closes_at' && isShortNotice(fromLocal(value)) && (
         <div className="alert alert--error" role="alert">
-          <strong>Los alumnos tendrían solo {timeLeft(fromLocal(value))} para responder.</strong> Quien no responda sale de la lista y los cursos que queden bajo su mínimo se cierran. No se deshace.
+          <strong>Los alumnos tendrían solo {timeLeft(fromLocal(value))} para responder.</strong> Quien no responda sale de la lista, salvo en un curso con carta, y los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta. No se deshace.
         </div>
       )}
     </div>
@@ -177,7 +177,7 @@ function Publish({ p, busy, run }) {
       <>
         <p className="admin__muted">Podrás publicar el horario guía cuando cierre la confirmación final.</p>
         <ConfirmButton variant="ghost" label="Cerrar la confirmación ahora" yes="Sí, cerrar" disabled={busy}
-          ask="Los alumnos que no llenaron sus datos salen de la lista, los cursos que queden bajo su mínimo se cierran y el precio queda fijo. Se avisará a los alumnos. No se deshace."
+          ask="Los alumnos que no llenaron sus datos salen de la lista (los de un curso con carta se quedan), los cursos que queden bajo su mínimo se cierran (salvo los que tienen carta) y el precio queda fijo. Se avisará a los alumnos. No se deshace."
           onConfirm={() => run(() => closePayment(p.id))} />
       </>
     )

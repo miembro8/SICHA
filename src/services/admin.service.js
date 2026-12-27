@@ -100,6 +100,24 @@ export async function discardSummerCourse(periodId, courseId) {
   if (error) throw error
 }
 
+/* Alumnos que tienen marcado el curso ahora, para compararlos con la carta */
+export async function getCourseStudents(periodId, courseId) {
+  const { data, error } = await supabase
+    .from('summer_selections')
+    .select('summer_surveys!inner (period_id, profiles (id, full_name, code))')
+    .eq('course_id', courseId).eq('summer_surveys.period_id', periodId).is('withdrawn_at', null)
+  if (error) throw error
+  return (data ?? []).map(r => r.summer_surveys.profiles).sort((a, b) => a.full_name.localeCompare(b.full_name, 'es'))
+}
+
+/* Marca o quita la carta de un curso abierto. `studentIds`: los que el admin comparó; si la lista cambió, la base lo rechaza */
+export async function setSummerLetter(periodId, courseId, hasLetter, studentIds = null) {
+  const { error } = await supabase.rpc('set_summer_letter', {
+    p_period_id: periodId, p_course_id: courseId, p_has_letter: hasLetter, p_students: studentIds
+  })
+  if (error) throw error
+}
+
 /* Deshace un descarte: el curso vuelve a la lista de los alumnos, sin abrir */
 export const restoreSummerCourse = (periodId, courseId) =>
   upsertSummerCourse(periodId, courseId, { status: 'en_sondeo' })
