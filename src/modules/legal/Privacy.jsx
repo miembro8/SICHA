@@ -13,10 +13,10 @@ export default function Privacy() {
       <ul>
         <li><strong>Para entrar:</strong> Google nos da tu nombre, tu correo UNI y tu foto de perfil. No vemos tu contraseña, tus correos ni tus archivos.</li>
         <li><strong>Si eres estudiante:</strong> tu código, tu escuela y tus créditos aprobados, según las listas de la facultad.</li>
-        <li><strong>Si eres docente:</strong> los cursos, secciones y horarios que dictas. No necesitas cuenta.</li>
         <li><strong>Si le escribes a Negrita en Telegram:</strong> solo el número de tu chat, para enviarte avisos. No guardamos tu nombre ni tus mensajes, ni lo relacionamos con tu cuenta. Con /silenciar dejas de recibirlos.</li>
         <li><strong>Lo que haces en SICHA:</strong> tus respuestas a los sondeos, los pedidos de cambio con su motivo, los horarios que guardas o propones y tus avisos. También queda un registro de los cambios, para poder revisarlos.</li>
       </ul>
+      <p>Los horarios también muestran el nombre del docente de cada curso.</p>
 
       <h2>Para qué los usamos</h2>
       <p>
@@ -29,8 +29,7 @@ export default function Privacy() {
       <ul>
         <li><strong>Otros estudiantes:</strong> no ven tus datos ni tus respuestas; solo totales por curso.</li>
         <li><strong>Secretaría:</strong> arma los horarios. No ve tus créditos, tu correo ni tus respuestas. Del sondeo de verano solo ve totales por curso, y de los pedidos de cambio, cuántos estudiantes piden cada uno y los motivos, sin nombres.</li>
-        <li><strong>Docentes:</strong> no entran a SICHA. Su nombre aparece en los horarios.</li>
-        <li><strong>El administrador de SICHA:</strong> ve toda la información, incluidos los créditos de cada estudiante, sus respuestas al sondeo y sus horarios guardados, para gestionar la plataforma.</li>
+        <li><strong>Tercio estudiantil:</strong> gestiona SICHA. Puede ver tus datos, como tus créditos, tus respuestas al sondeo y tus horarios guardados, para coordinar los cursos y horarios.</li>
       </ul>
 
       <h2>Dónde se guardan</h2>
