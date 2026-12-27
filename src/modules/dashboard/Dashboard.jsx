@@ -4,10 +4,11 @@ import { useAuth } from '../../hooks/useAuth'
 import Icon from '../../components/Icon'
 import Fireworks from '../../components/Fireworks'
 import { SEASON, SEASON_CLASS, NEGRITA_IMG } from '../../config/season'
-import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summer.service'
+import { getActiveSummerPeriod, getSurvey, getDemand, splitBySchool } from '../../services/summer.service'
 import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
 import { getRequestGroups, getSchedulePeriod, getScheduleBoard } from '../../services/secretary.service'
 import { listUsers } from '../../services/admin.service'
+import { DEFAULT_SUMMER_CREDITS } from '../student/summer/constants'
 import MaintenanceCard from '../maintenance/MaintenanceCard'
 import './dashboard.css'
 import { prettyCourseName } from '../../shared/courseName'
@@ -23,9 +24,10 @@ async function loadStats(role, profile) {
       summer ? safe(getSurvey(profile.id, summer.id)) : null,
       regular ? safe(getMyChangeRequests(regular.id)) : null
     ])
-    const mine = survey?.survey_courses ?? []
+    const mine = (survey?.survey_courses ?? []).filter(c => !c.withdrawn)
+    const credits = mine.reduce((total, c) => total + (c.courses?.credits ?? 0), 0)
     return [
-      { label: 'Cursos en tu sondeo de verano', value: summer ? `${mine.length}/2` : '—', hint: summer ? (mine.length ? '' : 'Aún no eliges') : 'No hay sondeo activo' },
+      { label: 'Créditos en tu sondeo de verano', value: summer ? `${credits}/${summer.max_credits_per_student ?? DEFAULT_SUMMER_CREDITS}` : '—', hint: summer ? (mine.length ? `${mine.length} ${mine.length === 1 ? 'curso elegido' : 'cursos elegidos'}` : 'Aún no eliges') : 'No hay sondeo activo' },
       { label: 'Solicitudes de cambio pendientes', value: requests ? requests.filter(r => r.status === 'pendiente' || r.status === 'en_revision').length : '—', hint: requests ? `${requests.length} en total` : '' }
     ]
   }
@@ -47,7 +49,7 @@ async function loadStats(role, profile) {
   }
   if (role === 'admin') {
     const [users, summer, regular] = await Promise.all([safe(listUsers()), safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod())])
-    const [demand, groups] = await Promise.all([summer ? safe(getDemand(summer.id)) : null, regular ? safe(getRequestGroups(regular.id)) : null])
+    const [demand, groups] = await Promise.all([summer ? safe(getDemand(summer.id).then(splitBySchool)) : null, regular ? safe(getRequestGroups(regular.id)) : null])
     return [
       { label: 'Usuarios registrados', value: users ? users.length : '—', hint: users ? `${users.filter(u => u.role === 'student').length} estudiantes` : '' },
       { label: 'Cursos de verano que alcanzan el mínimo', value: demand ? demand.filter(d => !d.is_low).length : '—', hint: demand ? `de ${demand.length} con demanda` : 'No hay sondeo activo' },

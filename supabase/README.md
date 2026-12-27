@@ -29,6 +29,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227080000_sin_rol_docente` | Quita el rol docente y sus cuentas; deja estudiante, secretaría y administrador. |
 | `20261227090000_mantenimiento` | Botón de mantenimiento: bloqueo de cambios, cierres por fecha detenidos y avisos de Telegram guardados. |
 | `20261227100000_limite_por_creditos` | Verano: límite de 11 créditos en total por alumno en lugar de 2 cursos. |
+| `20261227110000_demanda_por_escuela` | Verano: demanda y aviso de mínimo por escuela en los cursos que comparten EPIES y EPIEC. |
 
 ## Reglas que hace cumplir la base
 
@@ -49,7 +50,8 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
   alumno declara que no aprobó uno, no puede elegir el curso.
 - **Demanda:** `v_summer_demand` muestra si cada curso tiene demanda `insuficiente`,
   `minimo_alcanzado` o `superior_al_minimo`. Cuando un curso alcanza el mínimo, los
-  interesados reciben un aviso.
+  interesados reciben un aviso. `summer_demand_by_school` la reparte por escuela del alumno: en los cursos
+  que comparten EPIES y EPIEC, cada escuela cuenta a los suyos y llega al mínimo por su cuenta.
 - **Solicitudes de cambio:** son individuales. Las que piden exactamente lo mismo se
   agrupan. En `v_change_demand`, `rank = 1` es la más pedida (la sugerida) y
   `has_competitors` indica que hay otras propuestas para la misma sección.

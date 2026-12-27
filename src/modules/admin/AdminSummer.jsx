@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getActiveSummerPeriod, getDemand, getSurveyTimeline, downloadSummerReport } from '../../services/summer.service'
+import { getActiveSummerPeriod, getDemand, splitBySchool, getSurveyTimeline, downloadSummerReport } from '../../services/summer.service'
 import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
 import {
@@ -85,7 +85,8 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
   return (
     <tr>
       <td><strong>{prettyCourseName(r.name) || r.code}</strong><div className="admin__muted">{r.code}</div></td>
-      <td data-label="Interesados" style={{ textAlign: 'right', fontSize: 18, fontWeight: 700, color: r.is_low ? undefined : 'var(--c-success)' }}>{r.interested_count}</td>
+      <td data-label="Interesados" style={{ textAlign: 'right', fontSize: 18, fontWeight: 700, color: r.is_low ? undefined : 'var(--c-success)' }}>{r.interested_count}
+        {r.by_school && <div className="admin__muted" style={{ whiteSpace: 'nowrap' }}>{r.by_school.map(d => `${d.code} ${d.interested}`).join(' · ')}</div>}</td>
       <td data-label="Mínimo">
         <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={min}
           onChange={e => setMin(Number(e.target.value))} disabled={busy} />
@@ -235,7 +236,7 @@ export default function AdminSummer() {
 
       {!beforeFinal && <ChangeAnswers period={period} refreshKey={rows} />}
 
-      <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
+      <CommitmentCharts rows={splitBySchool(rows).filter(r => chartsCourse(r, period.current_state))} />
 
       <Card title={`Demanda del sondeo · ${period.name}`}
         actions={rows.length > 0 && (
@@ -248,7 +249,7 @@ export default function AdminSummer() {
         ) : (<>
         <p className="admin__muted">
           Al abrir un curso propones 1 o 2 docentes. Si los alumnos pasan del tope, SICHA sugiere dos grupos: pueden ser
-          del mismo docente o de dos distintos. La secretaría recibe un aviso y arma el horario. La sección (A, B…) la designa la facultad y sale con el horario oficial.
+          del mismo docente o de dos distintos. En los cursos que comparten EPIES y EPIEC, cada escuela llega al mínimo por su cuenta. La secretaría recibe un aviso y arma el horario. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
         <p className="admin__muted">
           Puedes abrir, cambiar docente o descartar en cualquier momento hasta la decisión final, también con el
