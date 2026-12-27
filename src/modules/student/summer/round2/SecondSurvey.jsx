@@ -48,7 +48,7 @@ const GROUPS = [
 
 /* Precio y alumnos primero, luego el docente. Los días y horas van plegados;
    «Horario en revisión» y «todavía no disponible» se ven siempre. */
-function PickInfo({ option: o, live, expanded }) {
+function PickInfo({ option: o, live, expanded, unsigned, canChange }) {
   const isOpen = o.course_status === 'confirmado'
   const labels = labelsOf(o)
   return (
@@ -74,7 +74,7 @@ function PickInfo({ option: o, live, expanded }) {
             ))}
         </div>
       ))}
-      {isOpen && live.has_letter && <LetterNote fixed={o.selected} />}
+      {isOpen && live.has_letter && <LetterNote status={unsigned ? 'unsigned' : o.selected ? 'fixed' : 'new'} canChange={canChange} />}
       {o.locked && !live.has_letter && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
     </>
   )
@@ -137,8 +137,10 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
   const chosen = useMemo(
     () => picked.map(id => options.find(o => o.course_id === id)).filter(Boolean), [picked, options])
-  // Con carta y ya guardado, el alumno no puede quitarlo
-  const isFixed = o => Boolean(o.selected && liveOf(o).has_letter)
+  // Lo eligió cuando ya tenía carta y falta su firma: todavía no cuenta y puede quitarlo
+  const isUnsigned = o => Boolean(survey?.summer_selections?.some(s => s.course_id === o.course_id && s.signature_pending))
+  // Firmó la carta: no puede quitarlo
+  const isFixed = o => Boolean(o.selected && liveOf(o).has_letter && !isUnsigned(o))
   const locked = options.filter(o => o.locked)
   const usedCredits = sumCredits(chosen)
   // En el plazo de cambio, además, solo se reemplazan los cursos que no se abrieron
@@ -258,7 +260,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
           <div className="round2-pick__body">
             <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, `${o.credits} créditos`, electiveLabel(o)].filter(Boolean).join(' · ')} />
-            <PickInfo option={o} live={liveOf(o)} expanded={isShown} />
+            <PickInfo option={o} live={liveOf(o)} expanded={isShown} unsigned={isUnsigned(o)} canChange={isOpen} />
           </div>
         </label>
         {hasSlots && (

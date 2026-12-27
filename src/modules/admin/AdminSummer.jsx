@@ -4,7 +4,7 @@ import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
 import {
   upsertSummerCourse, openSummerCourse, discardSummerCourse, restoreSummerCourse, listSummerCatalog,
-  setSummerLetter, listDocentes, getTeacherHistory, getOpenSections, updatePeriod
+  setSummerLetter, getUnsignedStudents, listDocentes, getTeacherHistory, getOpenSections, updatePeriod
 } from '../../services/admin.service'
 import { watchDemand } from '../student/summer/shared/liveDemand'
 import Card from '../../components/Card'
@@ -16,10 +16,11 @@ import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
 import { chartsCourse } from '../../shared/summerGroups'
 import LetterTag from '../../components/LetterTag'
 import LetterDialog from './LetterDialog'
+import UnsignedStudents from './UnsignedStudents'
 import SummerPrices from './SummerPrices'
 import ChangeAnswers from './ChangeAnswers'
 import PaymentList from './PaymentList'
-import { isSummerFinal, isSummerFixed } from './summerStages'
+import { canEditLetter, isSummerFinal, isSummerFixed } from './summerStages'
 import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
@@ -43,7 +44,7 @@ function TeacherSelect({ title, value, past, docentes, disabled, onChange }) {
 // En verano se proponen 1 o 2 docentes por curso; la sección la designa la facultad
 const MAX_GROUPS = 2
 
-function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) {
+function Row({ r, periodId, locked, letterOpen, unsigned, canRestore, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
@@ -117,17 +118,20 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
         {isOpen && r.has_letter && <LetterTag />}
         {isOpen && !locked && (r.has_letter ? (
           <div className="admin__letter admin__muted">
-            Sus alumnos quedaron fijos. No se cierra aunque sean menos de {r.min_interested}.{' '}
-            <button type="button" className="admin__discard" disabled={busy}
-              onClick={() => run(() => setSummerLetter(periodId, r.course_id, false))}>Quitar carta</button>
+            {r.interested_count === 1 ? 'Su alumno firmó y quedó fijo.' : `Sus ${r.interested_count} alumnos firmaron y quedaron fijos.`} No se cierra aunque sean menos de {r.min_interested}.{' '}
+            {letterOpen && <button type="button" className="admin__discard" disabled={busy}
+              onClick={() => run(() => setSummerLetter(periodId, r.course_id, false))}>Quitar carta</button>}
           </div>
         ) : r.is_low && (
           <div className="admin__letter is-missing">
             <strong>Bajo el mínimo y sin carta</strong>
             <span>Si sigue así, se cerrará.</span>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAskLetter(true)}>Ya tengo la carta</Button>
+            {letterOpen
+              ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAskLetter(true)}>Ya tengo la carta</Button>
+              : <span>El sondeo 2 ya cerró: no se registran más cartas.</span>}
           </div>
         ))}
+        {letterOpen && unsigned.length > 0 && <UnsignedStudents periodId={periodId} courseId={r.course_id} students={unsigned} onDone={onDone} />}
         {!locked && <div className="admin__actions">
           {/* Abierto: un solo botón guarda mínimo, tope y docentes. Si el docente no cambia, no se avisa otra vez a la secretaría. */}
           {isOpen ? (
@@ -136,7 +140,7 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
           ) : (
             <>
               <Button size="sm" variant="primary" disabled={busy || missing}
-                title={missing ? 'Primero elige el docente' : undefined} onClick={() => (r.interested_count < min ? setAskLetter(true) : decide(true))}>Abrir curso</Button>
+                title={missing ? 'Primero elige el docente' : undefined} onClick={() => (letterOpen && r.interested_count < min ? setAskLetter(true) : decide(true))}>Abrir curso</Button>
               {limitsChanged && (
                 <Button size="sm" variant="ghost" disabled={busy}
                   onClick={() => run(() => upsertSummerCourse(periodId, r.course_id, { min_interested: min, section_capacity: cap }))}>Guardar sin abrir</Button>
@@ -154,6 +158,7 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
         {error && <div className="alert alert--error">{error}</div>}
         {askLetter && (
           <LetterDialog periodId={periodId} course={r} min={isOpen ? r.min_interested : min} isOpen={isOpen} onClose={() => setAskLetter(false)}
+            teachers={[...new Set((isOpen ? open.map(o => o.teacher_name) : chosen).filter(Boolean))]}
             onOpen={async () => { await openCourse(); await afterOpen() }}
             onLetter={async ids => {
               if (!isOpen) { await openCourse(); await afterOpen() }
@@ -172,6 +177,7 @@ export default function AdminSummer() {
   const [docentes, setDocentes] = useState([])
   const [history, setHistory] = useState([])
   const [openSections, setOpenSections] = useState([])
+  const [unsigned, setUnsigned] = useState([])    // eligieron un curso con carta y falta su firma
   const [catalog, setCatalog] = useState([])
   const [added, setAdded] = useState([])          // cursos sin votos que el admin trajo a la tabla
   const [timeline, setTimeline] = useState([])
@@ -180,9 +186,9 @@ export default function AdminSummer() {
 
   async function load(p = period) {
     if (!p) return
-    const [demand, secs] = await Promise.all([getDemand(p.id), getOpenSections(p.id)])
+    const [demand, secs, noSign] = await Promise.all([getDemand(p.id), getOpenSections(p.id), getUnsignedStudents(p.id)])
     // Un curso sin alumnos ni decisión (lo quitaron todos los que lo eligieron) no se lista
-    setRows(demand.filter(r => r.interested > 0 || r.course_status !== 'en_sondeo')); setOpenSections(secs)
+    setRows(demand.filter(r => r.interested > 0 || r.course_status !== 'en_sondeo')); setOpenSections(secs); setUnsigned(noSign)
     try { setTimeline(await getSurveyTimeline(p.id)) } catch { /* sin permiso o sin datos */ }
   }
 
@@ -280,7 +286,7 @@ export default function AdminSummer() {
         </p>
         <p className="admin__muted">
           Puedes abrir, cambiar docente o descartar en cualquier momento hasta la decisión final, también con el
-          sondeo 2 abierto. Con menos alumnos que el mínimo, un curso solo se abre si hay una carta de todos sus alumnos. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
+          sondeo 2 abierto. Con menos alumnos que el mínimo, un curso solo se abre si tiene docente y una carta de todos sus alumnos. Las cartas y las firmas se registran hasta que cierra el sondeo 2. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
         </>)}
         {beforeFinal && addable.length > 0 && (
@@ -303,7 +309,8 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Grupos</th><th>Docentes propuestos</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} canRestore={beforeFinal} docentes={docentes}
+                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} letterOpen={canEditLetter(period.current_state)}
+                  unsigned={unsigned.filter(s => s.course_id === r.course_id)} canRestore={beforeFinal} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
             </table>

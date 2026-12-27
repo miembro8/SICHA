@@ -30,6 +30,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227090000_mantenimiento` | Botón de mantenimiento: bloqueo de cambios, cierres por fecha detenidos y avisos de Telegram guardados. |
 | `20261227100000_limite_por_creditos` | Verano: límite de 11 créditos en total por alumno en lugar de 2 cursos. |
 | `20261227110000_carta_bajo_minimo` | Verano: un curso con carta de sus alumnos no se cierra por quedar bajo el mínimo, y esos alumnos quedan fijos. |
+| `20261227120000_firmas_de_la_carta` | Verano: quien elige un curso que ya tiene carta no cuenta hasta que el admin registra su firma. Al cerrar el sondeo 2 sale quien no firmó. |
 
 ## Reglas que hace cumplir la base
 

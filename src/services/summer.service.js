@@ -49,7 +49,7 @@ export async function getSurvey(studentId, periodId) {
     .select(`
       id, declared_recent_credits, submitted_at,
       summer_selections (
-        id, course_id, priority, commitment, withdrawn_at,
+        id, course_id, priority, commitment, withdrawn_at, signature_pending,
         courses!summer_selections_course_id_fkey (id, code, name, credits),
         summer_selection_prereqs (
           prerequisite_id, declared_approved,
@@ -73,6 +73,7 @@ export async function getSurvey(studentId, periodId) {
         course_id: s.course_id,
         position: s.priority,
         commitment: s.commitment,
+        signature_pending: s.signature_pending,
         withdrawn: s.withdrawn_at != null,
         courses: s.courses,
         survey_course_prerequisites: s.summer_selection_prereqs ?? []
@@ -207,7 +208,7 @@ export async function downloadSummerReport(period) {
     supabase.from('summer_selections')
       .select('course_id, priority, round, commitment, summer_surveys!inner (id, period_id, profiles (schools (code)))')
       .eq('summer_surveys.period_id', period.id)
-      .is('withdrawn_at', null),   // solo quienes siguen interesados
+      .is('withdrawn_at', null).eq('signature_pending', false),   // solo quienes siguen interesados y ya cuentan
     supabase.from('sections')
       .select('course_id, code, teacher_name, is_open')
       .eq('period_id', period.id)
@@ -355,7 +356,7 @@ export async function submitRound2(periodId, courses) {
 export async function getMySurveyRecord(periodId, studentId) {
   const { data, error } = await supabase
     .from('summer_surveys')
-    .select('declared_recent_credits, final_confirmed_at, change_confirmed_at, summer_selections (course_id, commitment)')
+    .select('declared_recent_credits, final_confirmed_at, change_confirmed_at, summer_selections (course_id, commitment, signature_pending)')
     .eq('period_id', periodId)
     .eq('student_id', studentId)
     .maybeSingle()
