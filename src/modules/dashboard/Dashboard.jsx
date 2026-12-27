@@ -70,7 +70,7 @@ const LINKS = {
   ],
   admin: [
     { to: '/admin/verano', icon: 'chart', title: 'Demanda de verano', desc: 'Gráficos, mínimos y cursos que se abren.' },
-    { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Da acceso a la secretaría y cambia roles.' },
+    { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Consulta las cuentas y da acceso a la secretaría.' },
     { to: '/admin/periodos', icon: 'layers', title: 'Periodos', desc: 'Cambia etapas y publica horarios.' }
   ],
 }
