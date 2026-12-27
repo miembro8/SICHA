@@ -68,6 +68,13 @@ async function periodoActivo(db: Deps['db']): Promise<Fila | null> {
   return data?.[0] ?? null
 }
 
+// Durante la pausa nada cierra por fecha: si una venció, el admin fija otra al reanudar
+async function enMantenimiento(db: Deps['db']): Promise<boolean> {
+  const { data } = await db.from('maintenance').select('is_on').maybeSingle()
+  return data?.is_on === true
+}
+const AVISO_MANTENIMIENTO = '<b>🛠 SICHA está en mantenimiento.</b> Por ahora no se puede entrar ni hacer cambios; te aviso cuando vuelva.\n\n'
+
 const SIN_VERANO = 'No hay un ciclo de verano activo por ahora. 🐾\n\n' +
   'Cuando se abra el sondeo, aquí verás la demanda, los precios estimados y las fechas límite. Mientras tanto, mira las reglas de los cursos de verano.'
 const BOTON_REGLAS = { inline_keyboard: [[{ text: '🎓 Reglas de los cursos de verano', callback_data: 'faq:verano' }]] }
@@ -222,9 +229,11 @@ function botonesVerano(escuela: string) {
 export async function textoCierre(db: Deps['db'], now = new Date()): Promise<string> {
   const p = await periodoActivo(db)
   if (p?.type !== 'verano') return SIN_VERANO
-  const cabeza = `<b>⏰ ${esc(p.name)}</b>\n`
+  const pausa = await enMantenimiento(db)
+  const cabeza = `${pausa ? AVISO_MANTENIMIENTO : ''}<b>⏰ ${esc(p.name)}</b>\n`
   const plazo = (iso: string | null, que: string, despues: string) => {
     if (!iso) return `${cabeza}${que} está abierto. La fecha de cierre aún no está definida.`
+    if (pausa && new Date(iso) <= now) return `${cabeza}${que} tendrá una nueva fecha de cierre cuando termine el mantenimiento.`
     if (new Date(iso) <= now) return `${cabeza}${que} cerró el ${esc(fecha(iso))}.`
     return `${cabeza}${que} cierra el <b>${esc(fecha(iso))}</b> (hora de Lima), ${falta(iso, now)}.\n${despues}`
   }
@@ -285,7 +294,7 @@ function textoEtapa(p: Fila | null, now: Date): string {
 }
 
 export async function textoAvisos(db: Deps['db'], now = new Date()): Promise<string> {
-  const etapa = textoEtapa(await periodoActivo(db), now)
+  const etapa = (await enMantenimiento(db) ? AVISO_MANTENIMIENTO : '') + textoEtapa(await periodoActivo(db), now)
   const { data, error } = await db
     .from('announcements')
     .select('title, body, created_at, expires_at, is_pinned')
