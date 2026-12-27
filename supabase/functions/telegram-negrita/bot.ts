@@ -113,7 +113,7 @@ export const soles = (n: unknown) => `S/ ${Number(n).toFixed(2)}`
 
 function lineaDemanda(r: Fila): string {
   const total = Number(r.interested), min = Number(r.min_interested)
-  let t = `${total >= min ? '🟢' : '⚪'} <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` +
+  let t = `${total >= min ? '🟢' : '⚪'} <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>${r.escuela ? ` · ${ESCUELAS[r.escuela]}` : ''}\n` +
     `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}\n` +
     `${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
   if (r.course_status === 'confirmado' && r.price_per_student != null) {
@@ -133,10 +133,23 @@ function unir(bloques: string[], sep: string, libre: number): { texto: string; f
   return { texto, fuera: bloques.length - n }
 }
 
-async function cursosDeEscuela(db: Deps['db'], escuela: string): Promise<Set<string>> {
-  const { data, error } = await db.from('v_plan_courses').select('course_id').eq('school_code', escuela)
-  if (error) throw error
-  return new Set((data ?? []).map((r: Fila) => r.course_id))
+// Cada escuela cuenta a sus propios alumnos: un curso que comparten las dos sale una vez por escuela
+async function porEscuela(db: Deps['db'], periodo: string, filas: Fila[], escuela: string): Promise<Fila[]> {
+  const [plan, votos] = await Promise.all([
+    db.from('v_plan_courses').select('course_id, school_code'),
+    db.from('summer_demand_by_school').select('course_id, interested, sure, optional, schools (code)').eq('period_id', periodo),
+  ])
+  if (plan.error || votos.error) throw plan.error ?? votos.error
+  const codigos = Object.keys(ESCUELAS)
+  return filas.flatMap((r) => {
+    const suyas = codigos.filter((c) => (plan.data ?? []).some((p: Fila) => p.course_id === r.course_id && p.school_code === c))
+    const conteo = (c: string) => {
+      const v = (votos.data ?? []).find((d: Fila) => d.course_id === r.course_id && d.schools?.code === c)
+      return { interested: v?.interested ?? 0, sure: v?.sure ?? 0, optional: v?.optional ?? 0 }
+    }
+    if (escuela) return suyas.includes(escuela) ? [{ ...r, ...conteo(escuela) }] : []
+    return suyas.length > 1 ? suyas.map((c) => ({ ...r, ...conteo(c), escuela: c })) : [r]
+  }).sort((a, b) => b.interested - a.interested)
 }
 
 export async function textoVerano(db: Deps['db'], escuela = '', now = new Date()): Promise<string> {
@@ -152,11 +165,10 @@ export async function textoVerano(db: Deps['db'], escuela = '', now = new Date()
     .order('interested', { ascending: false })
     .order('course_code')
   if (error) throw error
-  let filas: Fila[] = data ?? []
-  if (ESCUELAS[escuela]) {
-    const propios = await cursosDeEscuela(db, escuela)
-    filas = filas.filter((r) => propios.has(r.course_id))
-  }
+  // Ya decidido, la lista es de cursos y no de alumnos: sin elegir escuela no se repite ninguno
+  const filas: Fila[] = DECIDIDO.includes(p.state) && !ESCUELAS[escuela]
+    ? data ?? []
+    : await porEscuela(db, p.id, data ?? [], ESCUELAS[escuela] ? escuela : '')
   const abiertos = filas.filter((r) => r.course_status === 'confirmado')
   const hora = now.toLocaleTimeString('es-PE', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
   const pie = `\n\n<i>Actualizado a las ${esc(hora)}</i>`

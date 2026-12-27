@@ -49,7 +49,7 @@ export async function getSurvey(studentId, periodId) {
     .select(`
       id, declared_recent_credits, submitted_at,
       summer_selections (
-        id, course_id, priority, commitment,
+        id, course_id, priority, commitment, withdrawn_at,
         courses!summer_selections_course_id_fkey (id, code, name, credits),
         summer_selection_prereqs (
           prerequisite_id, declared_approved,
@@ -73,6 +73,7 @@ export async function getSurvey(studentId, periodId) {
         course_id: s.course_id,
         position: s.priority,
         commitment: s.commitment,
+        withdrawn: s.withdrawn_at != null,
         courses: s.courses,
         survey_course_prerequisites: s.summer_selection_prereqs ?? []
       }))
@@ -122,25 +123,73 @@ export async function getPlanCourseIds(schoolId) {
   return new Set((data ?? []).map(r => r.course_id))
 }
 
-/* Demanda en vivo (cuenta pública, sin datos personales) */
-export async function getDemand(periodId) {
-  const { data, error } = await supabase
-    .from('v_summer_demand')
-    .select('*')
-    .eq('period_id', periodId)
-    .order('interested', { ascending: false })
-  if (error) throw error
-  return (data ?? []).map(r => ({
-    ...r,
-    code: r.course_code,
-    name: r.course_name,
-    interested_count: r.interested,
-    threshold: r.min_interested,
-    is_low: r.interested < r.min_interested,
-    sections_projected: r.projected_sections,
-    is_full: false
-  }))
+/* Cursos que están en los planes de las dos escuelas. No cambian durante la visita: se piden una vez */
+let sharedCourses = null
+function getSharedCourseIds() {
+  sharedCourses ??= supabase.from('v_plan_courses').select('course_id, school_id').then(({ data, error }) => {
+    if (error) { sharedCourses = null; throw error }
+    const first = new Map(), shared = new Set()
+    for (const r of data ?? []) {
+      if (first.has(r.course_id) && first.get(r.course_id) !== r.school_id) shared.add(r.course_id)
+      first.set(r.course_id, r.school_id)
+    }
+    return shared
+  })
+  return sharedCourses
 }
+
+/* Demanda en vivo (cuenta pública, sin datos personales). En los cursos que comparten EPIES y EPIEC
+   cada escuela se cuenta por separado y llega al mínimo por su cuenta.
+   Con schoolId: solo los alumnos de esa escuela. Sin ella: el total, y `by_school` en los compartidos. */
+export async function getDemand(periodId, schoolId = null) {
+  let split = supabase
+    .from('summer_demand_by_school')
+    .select('course_id, interested, sure, optional, schools (code)')
+    .eq('period_id', periodId)
+  if (schoolId) split = split.eq('school_id', schoolId)
+  const [total, bySchool, shared] = await Promise.all([
+    supabase.from('v_summer_demand').select('*').eq('period_id', periodId),
+    split,
+    schoolId ? null : getSharedCourseIds()
+  ])
+  if (total.error) throw total.error
+  if (bySchool.error) throw bySchool.error
+
+  return (total.data ?? []).map(r => {
+    const parts = (bySchool.data ?? []).filter(d => d.course_id === r.course_id)
+    const count = schoolId
+      ? { interested: parts[0]?.interested ?? 0, sure: parts[0]?.sure ?? 0, optional: parts[0]?.optional ?? 0 }
+      : { interested: r.interested, sure: r.sure, optional: r.optional }
+    const by_school = shared?.has(r.course_id)
+      ? ['EPIES', 'EPIEC'].map(code => {
+        const d = parts.find(x => x.schools?.code === code)
+        return { code, interested: d?.interested ?? 0, sure: d?.sure ?? 0, optional: d?.optional ?? 0 }
+      })
+      : null
+    return {
+      ...r,
+      ...count,
+      by_school,
+      code: r.course_code,
+      name: r.course_name,
+      interested_count: count.interested,
+      threshold: r.min_interested,
+      is_low: Math.max(...(by_school ?? [count]).map(d => d.interested)) < r.min_interested,
+      sections_projected: r.projected_sections,
+      is_full: false
+    }
+  }).sort((a, b) => b.interested - a.interested || a.course_code.localeCompare(b.course_code))
+}
+
+/* Para las gráficas: un curso compartido ocupa una fila por escuela con votos */
+export const splitBySchool = rows => rows.flatMap(r => {
+  const parts = r.by_school?.filter(d => d.interested > 0) ?? []
+  if (parts.length === 0) return [r]
+  return parts.map(d => ({
+    ...r, ...d, key: `${r.course_id}-${d.code}`, school: d.code, code: r.code,
+    interested_count: d.interested, is_low: d.interested < r.min_interested
+  }))
+})
 
 /* Alumnos distintos con al menos un curso elegido (un alumno puede elegir varios) */
 export async function getInterestedStudents(periodId, schoolId = null) {
@@ -228,7 +277,7 @@ export async function downloadSummerReport(period) {
     return [r.course_code, r.course_name, r.credits, r.interested, b.EPIES, b.EPIEC, b.p1, b.sure, b.optional,
             r.weekly_hours, r.price_total, r.price_per_student,
             r.min_interested, r.section_capacity,
-            r.interested >= r.min_interested ? 'Mínimo alcanzado' : 'Bajo el mínimo',
+            !r.is_low ? 'Mínimo alcanzado' : 'Bajo el mínimo',
             DEC[r.course_status] ?? 'Sin decidir',
             ss.length || '',
             [...new Set(ss.map(s => s.teacher_name).filter(Boolean))].join(', ')]
