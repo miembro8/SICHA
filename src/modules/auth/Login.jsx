@@ -6,9 +6,10 @@ import Button from '../../components/Button'
 import AuthLayout from './AuthLayout'
 
 const ACCOUNTS = [
-  ['alumno.prueba@uni.pe', 'Entrar como alumno'],
-  ['secretaria.prueba@uni.pe', 'Entrar como secretaría'],
-  ['admin.prueba@uni.pe', 'Entrar como admin']
+  ['alumno.prueba@uni.pe', 'Alumno de Estadística (EPIES)'],
+  ['alumno.epiec@uni.pe', 'Alumno de Economía (EPIEC)'],
+  ['secretaria.prueba@uni.pe', 'Secretaría'],
+  ['admin.prueba@uni.pe', 'Admin']
 ]
 
 export default function Login() {
