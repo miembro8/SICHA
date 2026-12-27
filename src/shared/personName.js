@@ -9,9 +9,7 @@ export function prettyPersonName(name) {
   return isAllCaps(name) ? prettyCourseName(name) : name
 }
 
-// Nombre para saludar. En la lista de docentes van primero los apellidos, así que ahí no se adivina.
+// Nombre para saludar
 export function greetingName(profile) {
-  const name = profile?.full_name ?? ''
-  if (profile?.role === 'teacher' && isAllCaps(name)) return ''
-  return prettyPersonName(name).split(' ')[0]
+  return prettyPersonName(profile?.full_name).split(' ')[0]
 }

@@ -10,7 +10,6 @@ import SchedulePage from './modules/student/schedules/SchedulePage'
 import ScheduleBoard from './modules/secretary/schedules/ScheduleBoard'
 import ScheduleBuilder from './modules/secretary/schedules/ScheduleBuilder'
 import RequestsInbox from './modules/secretary/requests/RequestsInbox'
-import NoAccess from './modules/auth/NoAccess'
 import ApprovalsQueue from './modules/approvals/ApprovalsQueue'
 import ProposalReview from './modules/approvals/ProposalReview'
 import RegularLayout from './modules/student/regular/RegularLayout'
@@ -28,7 +27,6 @@ import { HOME_BY_ROLE } from './layout/nav'
 /* Ya no hay página "Inicio": cada rol entra directo a su primera pantalla. */
 function HomeRedirect() {
   const { role } = useRole()
-  if (role === 'teacher') return <NoAccess />
   return <Navigate to={HOME_BY_ROLE[role] ?? '/login'} replace />
 }
 
