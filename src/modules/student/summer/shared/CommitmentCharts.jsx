@@ -1,7 +1,7 @@
 import { prettyCourseName } from '../../../../shared/courseName'
 import './commitment-charts.css'
 
-const nameOf = r => `${prettyCourseName(r.course_name) || r.course_code}${r.school ? ` · ${r.school}` : ''}`   // school: curso que comparten las dos escuelas
+const nameOf = r => prettyCourseName(r.course_name) || r.course_code
 
 /* Sondeos 1 y 2: tres gráficas con la misma escala. El total es el que se compara con el mínimo. */
 export default function CommitmentCharts({ rows }) {
@@ -24,7 +24,7 @@ export default function CommitmentCharts({ rows }) {
               const isTotal = c.key === 'interested'
               const ok = isTotal && r.interested >= r.min_interested
               return (
-                <div key={r.key ?? r.course_id} className="commit-chart__row"
+                <div key={r.course_id} className="commit-chart__row"
                   title={`${nameOf(r)}: ${r.interested} en total, ${r.sure} sí o sí, ${r.optional} opcional`}>
                   <span className="commit-chart__name">{nameOf(r)}</span>
                   <span className={`commit-chart__value ${ok ? 'is-ok' : ''}`}>{r[c.key]}{isTotal && <small>/{r.min_interested}</small>}</span>
