@@ -137,9 +137,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
   const chosen = useMemo(
     () => picked.map(id => options.find(o => o.course_id === id)).filter(Boolean), [picked, options])
-  // Lo eligió cuando ya tenía carta y falta su firma: todavía no cuenta y puede quitarlo
+  // Lo eligió cuando ya tenía carta y falta en ella: todavía no cuenta y puede quitarlo
   const isUnsigned = o => Boolean(survey?.summer_selections?.some(s => s.course_id === o.course_id && s.signature_pending))
-  // Firmó la carta: no puede quitarlo
+  // Está en la carta: no puede quitarlo
   const isFixed = o => Boolean(o.selected && liveOf(o).has_letter && !isUnsigned(o))
   const locked = options.filter(o => o.locked)
   const usedCredits = sumCredits(chosen)

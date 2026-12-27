@@ -118,7 +118,7 @@ export async function setSummerLetter(periodId, courseId, hasLetter, studentIds 
   if (error) throw error
 }
 
-/* Alumnos que eligieron un curso que ya tenía carta y todavía no la firman: [{ course_id, id, full_name, code }] */
+/* Alumnos que eligieron un curso que ya tenía carta y todavía no figuran en ella: [{ course_id, id, full_name, code }] */
 export async function getUnsignedStudents(periodId) {
   const { data, error } = await supabase
     .from('summer_selections')
@@ -129,7 +129,7 @@ export async function getUnsignedStudents(periodId) {
     .sort((a, b) => a.full_name.localeCompare(b.full_name, 'es'))
 }
 
-/* El alumno entregó su firma: desde ahora cuenta en el curso y queda fijo */
+/* Llegó la carta completa con el alumno incluido: desde ahora cuenta en el curso y queda fijo */
 export async function confirmSignature(periodId, courseId, studentId) {
   const { error } = await supabase.rpc('confirm_summer_signature', {
     p_period_id: periodId, p_course_id: courseId, p_student_id: studentId

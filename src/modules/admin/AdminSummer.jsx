@@ -118,7 +118,7 @@ function Row({ r, periodId, locked, letterOpen, unsigned, canRestore, docentes, 
         {isOpen && r.has_letter && <LetterTag />}
         {isOpen && !locked && (r.has_letter ? (
           <div className="admin__letter admin__muted">
-            {r.interested_count === 1 ? 'Su alumno firmó y quedó fijo.' : `Sus ${r.interested_count} alumnos firmaron y quedaron fijos.`} No se cierra aunque sean menos de {r.min_interested}.{' '}
+            {r.interested_count === 1 ? 'Su alumno está en la carta y quedó fijo.' : `Sus ${r.interested_count} alumnos están en la carta y quedaron fijos.`} No se cierra aunque sean menos de {r.min_interested}.{' '}
             {letterOpen && <button type="button" className="admin__discard" disabled={busy}
               onClick={() => run(() => setSummerLetter(periodId, r.course_id, false))}>Quitar carta</button>}
           </div>
@@ -177,7 +177,7 @@ export default function AdminSummer() {
   const [docentes, setDocentes] = useState([])
   const [history, setHistory] = useState([])
   const [openSections, setOpenSections] = useState([])
-  const [unsigned, setUnsigned] = useState([])    // eligieron un curso con carta y falta su firma
+  const [unsigned, setUnsigned] = useState([])    // eligieron un curso con carta y faltan en ella
   const [catalog, setCatalog] = useState([])
   const [added, setAdded] = useState([])          // cursos sin votos que el admin trajo a la tabla
   const [timeline, setTimeline] = useState([])
@@ -286,7 +286,7 @@ export default function AdminSummer() {
         </p>
         <p className="admin__muted">
           Puedes abrir, cambiar docente o descartar en cualquier momento hasta la decisión final, también con el
-          sondeo 2 abierto. Con menos alumnos que el mínimo, un curso solo se abre si tiene docente y una carta de todos sus alumnos. Las cartas y las firmas se registran hasta que cierra el sondeo 2. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
+          sondeo 2 abierto. Con menos alumnos que el mínimo, un curso solo se abre si tiene docente y una carta de todos sus alumnos. Las cartas y los alumnos que se suman a ellas se registran hasta que cierra el sondeo 2. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
         </>)}
         {beforeFinal && addable.length > 0 && (
