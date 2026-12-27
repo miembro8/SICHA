@@ -178,3 +178,17 @@ export async function getPublishReadiness(periodId) {
   if (unpriced.error) throw unpriced.error
   return { pending: pend.data ?? [], unpriced: (unpriced.data ?? []).map(c => c.course_name) }
 }
+
+/* ---------- Confirmación final y orden de pago ---------- */
+/* Una fila por alumno y curso. answer: sigue | falta | se_retiro | no_respondio */
+export async function getPaymentList(periodId) {
+  const { data, error } = await supabase.rpc('summer_payment_list', { p_period_id: periodId })
+  if (error) throw error
+  return data ?? []
+}
+
+/* Cierra antes de la fecha: quien no llenó sus datos sale y el precio queda fijo */
+export async function closePayment(periodId) {
+  const { error } = await supabase.rpc('close_summer_payment', { p_period_id: periodId })
+  if (error) throw error
+}

@@ -353,3 +353,32 @@ export async function getMySurveyRecord(periodId, studentId) {
   if (error) throw error
   return data ?? null
 }
+
+/* ---------- Confirmación final: seguir o retirarse, y datos para la orden de pago ---------- */
+
+/* Mis cursos que se abren; `keeps` = sigo en él. Los que dejé en esta etapa vienen con keeps = false */
+export async function getMyPaymentCourses(periodId) {
+  const { data, error } = await supabase.rpc('my_payment_courses', { p_period_id: periodId })
+  if (error) throw error
+  return data ?? []
+}
+
+/* Lo que llené para mi orden de pago y cuándo respondí (null si no participé en el sondeo) */
+export async function getMyPaymentRecord(periodId, studentId) {
+  const { data, error } = await supabase
+    .from('summer_surveys')
+    .select('payment_confirmed_at, summer_payment_data (document_number, first_names, paternal_surname, maternal_surname, address, phone)')
+    .eq('period_id', periodId)
+    .eq('student_id', studentId)
+    .maybeSingle()
+  if (error) throw error
+  return data && { confirmed_at: data.payment_confirmed_at, data: data.summer_payment_data }
+}
+
+/* `keepIds` vacío = me retiro de todo */
+export async function submitPayment(periodId, keepIds, data) {
+  const { error } = await supabase.rpc('submit_summer_payment', {
+    p_period_id: periodId, p_keep: keepIds, p_data: keepIds.length ? data : null
+  })
+  if (error) throw error
+}

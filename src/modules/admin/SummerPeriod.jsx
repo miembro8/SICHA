@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  setPeriodState, publishSchedule, updatePeriod, getPublishReadiness, getPeriodHistory, listScheduleVersions
+  setPeriodState, publishSchedule, updatePeriod, getPublishReadiness, getPeriodHistory, listScheduleVersions, closePayment
 } from '../../services/admin.service'
 import Button from '../../components/Button'
 import { prettyCourseName } from '../../shared/courseName'
@@ -16,13 +16,14 @@ const isFuture = iso => Boolean(iso) && new Date(iso) > new Date()
 const DATES = {
   survey_closes_at:       { label: 'Cierre del sondeo 1', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
   confirmation_closes_at: { label: 'Cierre del sondeo 2', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
-  change_closes_at:       { label: 'Plazo para cambiar de curso', help: 'Solo para los alumnos de un curso que no se abre. Empieza cuando aplicas la decisión final: desde ahí y hasta esta fecha pueden pasar a otro o decidir no llevar ninguno.' }
+  change_closes_at:       { label: 'Plazo para cambiar de curso', help: 'Solo para los alumnos de un curso que no se abre. Empieza cuando aplicas la decisión final: desde ahí y hasta esta fecha pueden pasar a otro o decidir no llevar ninguno.' },
+  payment_closes_at:      { label: 'Cierre de la confirmación final', help: 'Hasta esta fecha los alumnos siguen o se retiran, y llenan sus datos. Al llegar se cierra sola (puede tardar un minuto).' }
 }
 // Qué fecha sirve en cada etapa
 const DATE_OF = {
   configuracion: 'survey_closes_at', sondeo_abierto: 'survey_closes_at',
   cursos_en_evaluacion: 'confirmation_closes_at', confirmacion_final: 'confirmation_closes_at',
-  sondeo_2_cerrado: 'change_closes_at', cursos_confirmados: 'change_closes_at'
+  sondeo_2_cerrado: 'change_closes_at', cursos_confirmados: 'change_closes_at', confirmacion_pago: 'payment_closes_at'
 }
 
 /* Botón que pide confirmar antes de avanzar, porque avisa a otras personas */
@@ -97,11 +98,10 @@ function EnrollmentField({ p, busy, run }) {
   )
 }
 
-/* Única forma de publicar: revisa el plazo y que no falte ningún horario final, y guarda una copia. Es definitivo */
-function Publish({ p, busy, run }) {
+/* Antes de la confirmación final: el alumno acepta curso, horario y precio, así que todo tiene que estar listo */
+function OpenPayment({ p, busy, run }) {
   const [readiness, setReadiness] = useState(null)
   const [error, setError] = useState(null)
-  const [note, setNote] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -114,8 +114,11 @@ function Publish({ p, busy, run }) {
 
   const { pending, unpriced } = readiness
   const windowOpen = isFuture(p.change_closes_at)
+  const hasDate = isFuture(p.payment_closes_at)
+  const ready = !windowOpen && pending.length === 0 && unpriced.length === 0 && hasDate
   return (
     <>
+      <DateField key={p.payment_closes_at} p={p} field="payment_closes_at" busy={busy} run={run} />
       <ul className="stage-checks">
         <li className={windowOpen ? 'is-pending' : 'is-ok'}>
           {windowOpen
@@ -126,33 +129,51 @@ function Publish({ p, busy, run }) {
           ? <li className="is-ok">Todos los cursos tienen su horario final</li>
           : pending.map(t => (
             <li key={t.teacher_name ?? ''} className="is-pending">
-              Falta el horario final de {t.courses} ({t.teacher_name ? prettyPersonName(t.teacher_name) : 'sin docente'}{t.has_draft ? ', está en borrador' : ''})
+              Falta el horario final de {t.courses} ({t.teacher_name ? prettyPersonName(t.teacher_name) : 'sin docente'}{t.has_draft ? ', está en borrador' : ''}). Mira cómo va en <Link to="/secretaria/horarios">«Armar horarios»</Link>
             </li>
           ))}
-        {unpriced.map(name => (
-          <li key={name} className="is-pending">Falta el precio de {prettyCourseName(name)}: complétalo en «Verano: demanda»</li>
-        ))}
+        {unpriced.length === 0
+          ? <li className="is-ok">Todos los cursos tienen precio</li>
+          : unpriced.map(name => (
+            <li key={name} className="is-pending">Falta el precio de {prettyCourseName(name)}: complétalo en «Verano: demanda»</li>
+          ))}
+        <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha de cierre está puesta' : 'Falta la fecha de cierre de la confirmación final'}</li>
       </ul>
-      {windowOpen ? (
-        <>
-          <p className="admin__muted">Podrás publicar cuando cierre el plazo.</p>
-          <ConfirmButton variant="ghost" label="Cerrar el plazo ahora" yes="Sí, cerrar el plazo" disabled={busy}
-            ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió."
-            onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
-        </>
-      ) : pending.length > 0 ? (
-        <p className="admin__muted">
-          Podrás publicar cuando la secretaría envíe {pending.length === 1 ? 'el horario que falta' : 'los horarios que faltan'}. Mira cómo van en <Link to="/secretaria/horarios">«Armar horarios»</Link>.
-        </p>
-      ) : (
-        <ConfirmButton label="Publicar el horario guía" disabled={busy}
-          yes="Sí, publicar"
-          ask={`Es definitivo: después ya no habrá cambios. No podrás devolver un horario, cambiar el precio ni volver a una etapa anterior.${
-            unpriced.length > 0 ? ' Los cursos sin precio se quedan así.' : ''} Se avisará a los alumnos.`}
-          onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null))}>
-          <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
-        </ConfirmButton>
+      {windowOpen && (
+        <ConfirmButton variant="ghost" label="Cerrar el plazo para cambiar ahora" yes="Sí, cerrar el plazo" disabled={busy}
+          ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió."
+          onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
       )}
+      <ConfirmButton label="Abrir la confirmación final" disabled={busy || !ready}
+        ask="Se avisará a los alumnos de los cursos que se abren. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora."
+        onConfirm={() => run(() => setPeriodState(p.id, 'confirmacion_pago'))} />
+    </>
+  )
+}
+
+/* Confirmación final abierta: esperar o cerrarla. Cerrada: publicar, que es definitivo y guarda una copia */
+function Publish({ p, busy, run }) {
+  const [note, setNote] = useState('')
+  if (!p.payment_closed_at) {
+    return (
+      <>
+        <p className="admin__muted">Podrás publicar el horario guía cuando cierre la confirmación final.</p>
+        <ConfirmButton variant="ghost" label="Cerrar la confirmación ahora" yes="Sí, cerrar" disabled={busy}
+          ask="Los alumnos que no llenaron sus datos salen de la lista y el precio queda fijo. Se les avisará."
+          onConfirm={() => run(() => closePayment(p.id))} />
+      </>
+    )
+  }
+  return (
+    <>
+      <ul className="stage-checks">
+        <li className="is-ok">La confirmación final cerró el {shortDate(p.payment_closed_at)}: la lista y los precios son definitivos</li>
+      </ul>
+      <ConfirmButton label="Publicar el horario guía" disabled={busy} yes="Sí, publicar"
+        ask="Es definitivo: después ya no habrá cambios ni podrás volver a una etapa anterior. Se avisará a los alumnos."
+        onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null))}>
+        <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
+      </ConfirmButton>
     </>
   )
 }
@@ -181,7 +202,7 @@ export default function SummerPeriod({ p, busy, run }) {
     const i = history.findLastIndex(h => h.to_state === state)
     return i < 0 ? null : { from: history[i].created_at, to: history[i + 1]?.created_at }
   }
-  const field = DATE_OF[p.state]
+  const field = p.payment_closed_at ? null : DATE_OF[p.state]   // cerrada la confirmación, su fecha ya no se mueve
   const early = ['sondeo_abierto', 'confirmacion_final'].includes(p.state) && isFuture(p[field])
   const isDecision = p.state === 'sondeo_2_cerrado'
   const back = SUMMER_STAGES.slice(0, index).reverse()
@@ -206,8 +227,8 @@ export default function SummerPeriod({ p, busy, run }) {
           {/* La fecha del plazo va antes: la decisión final la necesita */}
           {isDecision && <DateField p={p} field="change_closes_at" busy={busy} run={run} />}
           {isDecision && <FinalDecision period={p} onReady={setFinalReady} />}
-          {p.state === 'cursos_confirmados'
-            ? <Publish p={p} busy={busy} run={run} />
+          {p.state === 'cursos_confirmados' ? <OpenPayment p={p} busy={busy} run={run} />
+            : p.state === 'confirmacion_pago' ? <Publish p={p} busy={busy} run={run} />
             : (
               <ConfirmButton label={stage.next} disabled={busy || (isDecision && !finalReady)} onConfirm={() => go(next.state)}
                 ask={`${early ? `Está programado para cerrar el ${shortDate(p[field])}. Si sigues, termina antes. ` : ''}${stage.ask}`} />
