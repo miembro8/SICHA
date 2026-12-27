@@ -13,6 +13,15 @@ import { toLocal, fromLocal, shortDate } from './localDate'
 
 const isFuture = iso => Boolean(iso) && new Date(iso) > new Date()
 
+// Menos de un día para responder casi siempre es un error al escribir la fecha, y el cierre no se deshace
+const DAY = 24 * 60 * 60 * 1000
+const isShortNotice = iso => isFuture(iso) && new Date(iso) - new Date() < DAY
+function timeLeft(iso) {
+  const min = Math.max(1, Math.ceil((new Date(iso) - new Date()) / 60000))
+  const unit = (n, one, many) => `${n} ${n === 1 ? one : many}`
+  return min < 60 ? unit(min, 'minuto', 'minutos') : unit(Math.floor(min / 60), 'hora', 'horas')
+}
+
 const DATES = {
   survey_closes_at:       { label: 'Cierre del sondeo 1', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
   confirmation_closes_at: { label: 'Cierre del sondeo 2', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
@@ -55,6 +64,11 @@ function DateField({ p, field, busy, run }) {
           onClick={() => run(() => updatePeriod(p.id, { [field]: fromLocal(value) }))}>Guardar</Button>
       </div>
       <span className="admin__muted">{help}</span>
+      {field === 'payment_closes_at' && isShortNotice(fromLocal(value)) && (
+        <div className="alert alert--error" role="alert">
+          <strong>Los alumnos tendrían solo {timeLeft(fromLocal(value))} para responder.</strong> Quien no responda sale de la lista y los cursos que queden bajo su mínimo se cierran. No se deshace.
+        </div>
+      )}
     </div>
   )
 }
@@ -145,7 +159,8 @@ function OpenPayment({ p, busy, run }) {
           onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
       )}
       <ConfirmButton label="Abrir la confirmación final" disabled={busy || !ready}
-        ask="Se avisará a los alumnos de los cursos que se abren. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora."
+        yes={isShortNotice(p.payment_closes_at) ? `Abrir con solo ${timeLeft(p.payment_closes_at)}` : 'Sí, abrir'}
+        ask={`Los alumnos podrán responder hasta el ${shortDate(p.payment_closes_at)}. Se les avisará. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
         onConfirm={() => run(() => setPeriodState(p.id, 'confirmacion_pago'))} />
     </>
   )
@@ -154,6 +169,10 @@ function OpenPayment({ p, busy, run }) {
 /* Confirmación final abierta: esperar o cerrarla. Cerrada: publicar, que es definitivo y guarda una copia */
 function Publish({ p, busy, run }) {
   const [note, setNote] = useState('')
+  const [openCount, setOpenCount] = useState(null)
+  useEffect(() => {
+    if (p.payment_closed_at) getPublishReadiness(p.id).then(r => setOpenCount(r.openCount), () => {})
+  }, [p.id, p.payment_closed_at])
   if (!p.payment_closed_at) {
     return (
       <>
@@ -168,8 +187,9 @@ function Publish({ p, busy, run }) {
     <>
       <ul className="stage-checks">
         <li className="is-ok">La confirmación final cerró el {shortDate(p.payment_closed_at)}: la lista y los precios son definitivos</li>
+        {openCount === 0 && <li className="is-pending">Ningún curso llegó a su mínimo: no hay horario guía que publicar</li>}
       </ul>
-      <ConfirmButton label="Publicar el horario guía" disabled={busy} yes="Sí, publicar"
+      <ConfirmButton label="Publicar el horario guía" disabled={busy || !openCount} yes="Sí, publicar"
         ask="Es definitivo: después ya no habrá cambios ni podrás volver a una etapa anterior. Se avisará a los alumnos."
         onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null))}>
         <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
