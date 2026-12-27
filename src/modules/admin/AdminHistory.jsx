@@ -9,7 +9,7 @@ import { HISTORY_AREAS, TABLE_LABEL, ACTION_LABEL, fieldText } from './historyTe
 import { shortDate } from './localDate'
 import './admin.css'
 
-const ROLES = { student: 'Estudiante', secretary: 'Secretaría', teacher: 'Docente', admin: 'Administrador' }
+const ROLES = { student: 'Estudiante', secretary: 'Secretaría', admin: 'Administrador' }
 const SHOWN = 6
 
 // Las horas de la disponibilidad ya salen en el nombre del registro
@@ -111,7 +111,6 @@ export default function AdminHistory() {
             <option value="">Todas las personas</option>
             <option value="student">Estudiantes</option>
             <option value="secretary">Secretaría</option>
-            <option value="teacher">Docentes (antes)</option>
             <option value="admin">Administrador</option>
             <option value="sistema">Sistema</option>
           </select>

@@ -7,7 +7,6 @@ const ACTION_LABEL = {
 
 const ROLE_LABEL = {
   secretary: 'Secretaría',
-  teacher:   'Docente',
   dept_head: 'Jefe de departamento (antes)',
   director:  'Director de escuela (antes)',
   dean:      'Decano (antes)',

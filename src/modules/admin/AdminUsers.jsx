@@ -15,8 +15,7 @@ const ROLES = [
   { value: 'secretary', label: 'Secretaría' },
   { value: 'admin',     label: 'Administrador' }
 ]
-// «Docente» ya no se asigna: solo queda en cuentas de antes del 26 dic, que no pueden hacer nada
-const ROLE_LABEL = { ...Object.fromEntries(ROLES.map(r => [r.value, r.label])), teacher: 'Docente (sin acceso)' }
+const ROLE_LABEL = Object.fromEntries(ROLES.map(r => [r.value, r.label]))
 
 export default function AdminUsers() {
   const { profile } = useAuth()
@@ -54,7 +53,7 @@ export default function AdminUsers() {
   }
 
   function startEdit(u) {
-    setEditing({ id: u.id, role: u.role === 'teacher' ? 'secretary' : u.role, schoolId: u.school_id ?? '' })
+    setEditing({ id: u.id, role: u.role, schoolId: u.school_id ?? '' })
   }
 
   async function saveEdit() {

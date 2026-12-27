@@ -9,7 +9,7 @@ import { SEASON, SEASON_CLASS } from '../config/season'
 import './TopBar.css'
 
 const ROLE_LABEL = {
-  student: 'Estudiante', secretary: 'Secretaría', teacher: 'Docente', admin: 'Administrador'
+  student: 'Estudiante', secretary: 'Secretaría', admin: 'Administrador'
 }
 
 export default function TopBar({ onMenuClick }) {
