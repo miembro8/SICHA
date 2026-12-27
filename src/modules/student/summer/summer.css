@@ -356,7 +356,7 @@
 .chosen-bar { display: none; }
 @media (max-width: 1100px) {
   .chosen-bar {
-    position: fixed; left: calc(var(--sidebar-w) + 12px); right: 250px; bottom: 14px; z-index: 30; min-height: 56px;
+    position: fixed; left: calc(var(--sidebar-w) + 12px); right: 268px; bottom: 14px; z-index: 30; min-height: 56px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px;
     border: 1px solid var(--c-border); border-radius: 16px; background: var(--c-surface-solid);
     box-shadow: var(--sh-lg); font-size: 13px; line-height: 1.3;
