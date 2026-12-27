@@ -1,10 +1,13 @@
 import { prettyCourseName } from '../../../../shared/courseName'
+import { LetterNote } from '../../../../components/LetterTag'
 import CommitmentPicker from '../shared/CommitmentPicker'
 import PrereqList from '../shared/PrereqList'
 
 export default function SurveyCourseCard({
   data,
   isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
+  hasLetter = false,   // se abre con carta
+  isFixed = false,     // con carta y ya guardado: no se puede quitar
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)
   selectedCourseIds = [],
   onChangePrereq,
@@ -24,7 +27,7 @@ export default function SurveyCourseCard({
             {course.course_code}{course.cycle_in_plan != null && ` · Ciclo ${course.cycle_in_plan}`}
           </div>
         </div>
-        {canRemove && (
+        {canRemove && !isFixed && (
           <button
             type="button"
             onClick={onRemove}
@@ -34,6 +37,8 @@ export default function SurveyCourseCard({
           </button>
         )}
       </div>
+
+      {hasLetter && <LetterNote fixed={isFixed} />}
 
       {onCommit && (
         <CommitmentPicker id={course.course_id} courseName={prettyCourseName(course.course_name) || course.course_code}

@@ -3,6 +3,7 @@ import { getMyPaymentCourses, getMyPaymentRecord, submitPayment } from '../../..
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
+import LetterTag from '../../../../components/LetterTag'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
 import { prettyPersonName } from '../../../../shared/personName'
@@ -71,8 +72,11 @@ export default function PaymentConfirmation({ period, profile }) {
     const d = demand.find(x => x.course_id === id)
     return d && `${d.interested} alumnos, mínimo ${d.min_interested}`
   }
-  const staying = courses.filter(c => (isOpen ? keeps[c.course_id] : c.keeps))
-  const decided = courses.every(c => c.course_id in keeps)
+  // Con carta el alumno es fijo: no elige, solo llena sus datos
+  const isFixed = c => Boolean(demand.find(d => d.course_id === c.course_id)?.has_letter)
+  const allFixed = courses.every(isFixed)
+  const staying = courses.filter(c => (isOpen ? isFixed(c) || keeps[c.course_id] : c.keeps))
+  const decided = courses.every(c => isFixed(c) || c.course_id in keeps)
   const total = staying.reduce((sum, c) => sum + Number(priceOf(c.course_id) ?? 0), 0)
   const nameOf = c => prettyCourseName(c.course_name) || c.course_code
 
@@ -101,8 +105,10 @@ export default function PaymentConfirmation({ period, profile }) {
   return (
     <div className="plan">
       <div className="alert alert--info">
-        <strong>Confirmación final.</strong> Decide si sigues en cada curso o te retiras; ya no se puede cambiar por otro. Tienes hasta el <strong>{fmt(period.payment_closes_at)}</strong>.
-        Si no respondes, sales de la lista. Al cerrar, un curso que quede bajo su mínimo de alumnos se cierra.
+        <strong>Confirmación final.</strong> {allFixed
+          ? <>Tu lugar ya es fijo por la carta. Llena tus datos para la orden de pago hasta el <strong>{fmt(period.payment_closes_at)}</strong>.</>
+          : <>Decide si sigues en cada curso o te retiras; ya no se puede cambiar por otro. Tienes hasta el <strong>{fmt(period.payment_closes_at)}</strong>.
+            {' '}Si no respondes, sales de la lista{courses.some(isFixed) ? ' de los cursos sin carta' : ''}. Al cerrar, un curso que quede bajo su mínimo de alumnos se cierra, salvo que tenga carta.</>}
       </div>
       {error && <div className="alert alert--error" role="alert">{error}</div>}
       {msg && <div className="alert alert--success" role="status">{msg}</div>}
@@ -115,7 +121,9 @@ export default function PaymentConfirmation({ period, profile }) {
                 <CourseTitle name={c.course_name} code={c.course_code} extra={countOf(c.course_id)} />
                 {priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
               </div>
-              <div className="commit-picker" role="radiogroup" aria-label={`¿Sigues en ${nameOf(c)}?`}>
+              {isFixed(c) ? (
+                <p className="pay__letter"><LetterTag>Se abre con carta</LetterTag> Tu lugar ya es fijo y no puedes retirarte. Solo llena tus datos.</p>
+              ) : <div className="commit-picker" role="radiogroup" aria-label={`¿Sigues en ${nameOf(c)}?`}>
                 {[[true, 'Sigo en el curso'], [false, 'Me retiro']].map(([value, label]) => (
                   <label key={label} className={keeps[c.course_id] === value ? 'is-on' : ''}>
                     <input type="radio" name={`keep-${c.course_id}`} checked={keeps[c.course_id] === value} disabled={saving}
@@ -123,7 +131,7 @@ export default function PaymentConfirmation({ period, profile }) {
                     {label}
                   </label>
                 ))}
-              </div>
+              </div>}
             </div>
           ))}
           {staying.length > 0 && <div className="pay__final pay__total"><span>Total por ahora</span><strong>{soles(total)}</strong></div>}

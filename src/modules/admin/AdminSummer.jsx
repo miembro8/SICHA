@@ -4,7 +4,7 @@ import Donut from '../../components/charts/Donut'
 import AreaChart from '../../components/charts/AreaChart'
 import {
   upsertSummerCourse, openSummerCourse, discardSummerCourse, restoreSummerCourse, listSummerCatalog,
-  listDocentes, getTeacherHistory, getOpenSections, updatePeriod
+  setSummerLetter, listDocentes, getTeacherHistory, getOpenSections, updatePeriod
 } from '../../services/admin.service'
 import { watchDemand } from '../student/summer/shared/liveDemand'
 import Card from '../../components/Card'
@@ -14,6 +14,8 @@ import EmptyState from '../../components/EmptyState'
 import './admin.css'
 import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
 import { chartsCourse } from '../../shared/summerGroups'
+import LetterTag from '../../components/LetterTag'
+import LetterDialog from './LetterDialog'
 import SummerPrices from './SummerPrices'
 import ChangeAnswers from './ChangeAnswers'
 import PaymentList from './PaymentList'
@@ -49,6 +51,7 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
   const [saving, setBusy] = useState(false)
   const busy = saving || locked                 // publicado el horario guía, solo se mira
   const [error, setError] = useState(null)
+  const [askLetter, setAskLetter] = useState(false)
 
   const isOpen = r.course_status === 'confirmado'
   const suggested = r.interested_count > (cap || 1) ? MAX_GROUPS : 1
@@ -63,16 +66,18 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
   const teachersChanged = isOpen && (groups !== open.length || chosen.some((k, i) => k !== open[i].teacher_name))
   const missing = chosen.includes('')
 
+  const openCourse = () => openSummerCourse({ periodId, courseId: r.course_id, teacherNames: chosen, min, capacity: cap })
+  async function afterOpen() { await onDone(); setCount(null); setPicks({}) }
+
   async function decide(toOpen) {
     setBusy(true); setError(null)
     try {
       if (toOpen) {
-        await openSummerCourse({ periodId, courseId: r.course_id, teacherNames: chosen, min, capacity: cap })
+        await openCourse()
       } else {
         await discardSummerCourse(periodId, r.course_id)
       }
-      await onDone()
-      setCount(null); setPicks({})
+      await afterOpen()
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -109,6 +114,20 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
       </td>
       <td className="admin__decision">
         <span className={`admin__state ${isOpen ? 'is-active' : ''}`}>{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</span>
+        {isOpen && r.has_letter && <LetterTag />}
+        {isOpen && !locked && (r.has_letter ? (
+          <div className="admin__letter admin__muted">
+            Sus alumnos quedaron fijos. No se cierra aunque sean menos de {r.min_interested}.{' '}
+            <button type="button" className="admin__discard" disabled={busy}
+              onClick={() => run(() => setSummerLetter(periodId, r.course_id, false))}>Quitar carta</button>
+          </div>
+        ) : r.is_low && (
+          <div className="admin__letter is-missing">
+            <strong>Bajo el mínimo y sin carta</strong>
+            <span>Si sigue así, se cerrará.</span>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAskLetter(true)}>Ya tengo la carta</Button>
+          </div>
+        ))}
         {!locked && <div className="admin__actions">
           {/* Abierto: un solo botón guarda mínimo, tope y docentes. Si el docente no cambia, no se avisa otra vez a la secretaría. */}
           {isOpen ? (
@@ -117,7 +136,7 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
           ) : (
             <>
               <Button size="sm" variant="primary" disabled={busy || missing}
-                title={missing ? 'Primero elige el docente' : undefined} onClick={() => decide(true)}>Abrir curso</Button>
+                title={missing ? 'Primero elige el docente' : undefined} onClick={() => (r.interested_count < min ? setAskLetter(true) : decide(true))}>Abrir curso</Button>
               {limitsChanged && (
                 <Button size="sm" variant="ghost" disabled={busy}
                   onClick={() => run(() => upsertSummerCourse(periodId, r.course_id, { min_interested: min, section_capacity: cap }))}>Guardar sin abrir</Button>
@@ -133,6 +152,15 @@ function Row({ r, periodId, locked, canRestore, docentes, past, open, onDone }) 
           )}
         </div>}
         {error && <div className="alert alert--error">{error}</div>}
+        {askLetter && (
+          <LetterDialog periodId={periodId} course={r} min={isOpen ? r.min_interested : min} isOpen={isOpen} onClose={() => setAskLetter(false)}
+            onOpen={async () => { await openCourse(); await afterOpen() }}
+            onLetter={async ids => {
+              if (!isOpen) { await openCourse(); await afterOpen() }
+              await setSummerLetter(periodId, r.course_id, true, ids)
+              await onDone()
+            }} />
+        )}
       </td>
     </tr>
   )
@@ -252,7 +280,7 @@ export default function AdminSummer() {
         </p>
         <p className="admin__muted">
           Puedes abrir, cambiar docente o descartar en cualquier momento hasta la decisión final, también con el
-          sondeo 2 abierto. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
+          sondeo 2 abierto. Con menos alumnos que el mínimo, un curso solo se abre si hay una carta de todos sus alumnos. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
         </>)}
         {beforeFinal && addable.length > 0 && (

@@ -4,6 +4,7 @@ import {
   getStudentCreditsRecord,
   getSurvey,
   getMyDiscardedCourses,
+  getLetterCourseIds,
   saveSurveyCredits,
   submitSurvey,
   removeSurveyCourse
@@ -16,6 +17,7 @@ import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
 import CreditCounter, { sumCredits } from '../shared/CreditCounter'
+import LetterTag from '../../../../components/LetterTag'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
 import { DEFAULT_SUMMER_CREDITS, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
@@ -36,6 +38,8 @@ export default function Survey({ period, profile }) {
   // Estado del formulario de cursos
   const [allCourses, setAllCourses]                 = useState([])
   const [discarded, setDiscarded]                   = useState([])   // elegidos que el admin descartó
+  const [letters, setLetters]                       = useState(new Set())   // se abren con carta
+  const [savedIds, setSavedIds]                     = useState([])   // cursos ya guardados en la base
   const [cycleFilter, setCycleFilter]               = useState('')
   const [selected, setSelected]                     = useState([])
   const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
@@ -60,16 +64,18 @@ export default function Survey({ period, profile }) {
           throw new Error('Tu perfil no tiene una escuela asignada. Pide al tercio estudiantil que la registre.')
         }
 
-        const [baseRecord, existing, dropped] = await Promise.all([
+        const [baseRecord, existing, dropped, withLetter] = await Promise.all([
           getStudentCreditsRecord(profile.code),
           getSurvey(profile.id, period.id),
-          getMyDiscardedCourses(period.id)
+          getMyDiscardedCourses(period.id),
+          getLetterCourseIds(period.id)
         ])
 
         if (!mounted) return
 
         setCreditsRecord(baseRecord)
         setDiscarded(dropped)
+        setLetters(withLetter)
 
         const hasSavedCredits     = existing != null
         const lastMatchesCurrent  = baseRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
@@ -109,6 +115,7 @@ export default function Survey({ period, profile }) {
               }))
             }))
             setSelected(mapped)
+            setSavedIds(mapped.map(m => m.course.course_id))
             setLocked(mapped.length > 0)
           }
 
@@ -194,6 +201,9 @@ export default function Survey({ period, profile }) {
 
   const isSelected = (courseId) =>
     selected.some(s => s.course.course_id === courseId)
+
+  // Con carta y ya guardado, el alumno no puede quitarlo
+  const isFixed = (courseId) => letters.has(courseId) && savedIds.includes(courseId)
 
   const usedCredits = sumCredits(selected.map(s => s.course))
   const fits = (course) => usedCredits + course.credits <= MAX
@@ -394,6 +404,7 @@ export default function Survey({ period, profile }) {
       })
 
       setSaved(true)
+      setSavedIds(selected.map(s => s.course.course_id))
       setVotes(v => v + 1)
       setLocked(true)
       setHasPersistedSurvey(true)
@@ -565,7 +576,7 @@ export default function Survey({ period, profile }) {
               const picked      = isSelected(course.course_id)
               const loadingThis = loadingPrereqs.has(course.course_id)
               const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
-              const disabled    = !isOpen || (locked && picked) || loadingThis || blocked ||
+              const disabled    = !isOpen || (picked && (locked || isFixed(course.course_id))) || loadingThis || blocked ||
                                   (!fits(course) && !picked)
               return (
                 <label
@@ -588,6 +599,7 @@ export default function Survey({ period, profile }) {
                   <div style={{ flex: 1 }}>
                     <div className="course-pick__title">
                       <CourseTitle inline name={course.course_name} code={course.course_code} />
+                      {letters.has(course.course_id) && <> <LetterTag>Se abre con carta</LetterTag></>}
                       {course.course_type === 'electivo' && (
                         <span className="course-tag is-elective" style={{ marginLeft: 8 }}>Electivo</span>
                       )}
@@ -636,6 +648,8 @@ export default function Survey({ period, profile }) {
               key={s.course.course_id}
               data={s}
               isOpen={isOpen && !locked}   // campos editables
+              hasLetter={letters.has(s.course.course_id)}
+              isFixed={isFixed(s.course.course_id)}
               canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
               selectedCourseIds={selectedCourseIds}
               onChangePrereq={(prereqId, approved) =>

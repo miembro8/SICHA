@@ -8,6 +8,7 @@ import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
 import CourseTitle from '../../../../components/CourseTitle'
+import { LetterNote } from '../../../../components/LetterTag'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
 import { dayName } from '../../../../shared/schedule/days'
@@ -73,7 +74,8 @@ function PickInfo({ option: o, live, expanded }) {
             ))}
         </div>
       ))}
-      {o.locked && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
+      {isOpen && live.has_letter && <LetterNote fixed={o.selected} />}
+      {o.locked && !live.has_letter && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
     </>
   )
 }
@@ -135,6 +137,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
   const chosen = useMemo(
     () => picked.map(id => options.find(o => o.course_id === id)).filter(Boolean), [picked, options])
+  // Con carta y ya guardado, el alumno no puede quitarlo
+  const isFixed = o => Boolean(o.selected && liveOf(o).has_letter)
   const locked = options.filter(o => o.locked)
   const usedCredits = sumCredits(chosen)
   // En el plazo de cambio, además, solo se reemplazan los cursos que no se abrieron
@@ -247,7 +251,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     const on = picked.includes(o.course_id)
     const isShown = expanded.includes(o.course_id)
     const hasSlots = o.sections.some(s => s.slots.length > 0)
-    const disabled = !isOpen || saving || o.locked || (!on && !canAdd(o))
+    const disabled = !isOpen || saving || o.locked || isFixed(o) || (!on && !canAdd(o))
     return (
       <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
         <label className="round2-pick__main">
@@ -288,7 +292,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       ) : isOpen ? (
         <div className="alert alert--info">
           <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX} créditos en total sumando los de cada curso: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
-          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo.
+          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
         </div>
       ) : (
