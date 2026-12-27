@@ -1,6 +1,6 @@
 import { prettyCourseName } from '../../shared/courseName'
 
-/* Formato que pide la facultad para generar las órdenes de pago. BANCO va vacío: lo llena la facultad. */
+/* Formato que pide la facultad para generar las órdenes de pago. BANCO: el que eligió el alumno. */
 const COLUMNS = [
   ['DNI', 13, r => r.document_number],
   ['NOMBRES', 26, r => r.first_names],
@@ -10,7 +10,7 @@ const COLUMNS = [
   ['CELULAR', 12, r => r.phone],
   ['CORREO', 30, r => r.email],
   ['DESCRIPCION o CURSO', 34, r => prettyCourseName(r.course_name)],
-  ['BANCO', 12, () => null],
+  ['BANCO', 13, r => r.bank],
   ['ESCUELA PROFESIONAL', 25, r => r.school],
   ['MONTO', 12, r => (r.amount == null ? null : Number(r.amount))]
 ]

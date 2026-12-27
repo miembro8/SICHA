@@ -21,6 +21,9 @@ const FIELDS = [
   { name: 'address',          label: 'Dirección', autoComplete: 'street-address', maxLength: 200, wide: true }
 ]
 
+// Los mismos valores que acepta la base
+const BANKS = ['BCP', 'Scotiabank']
+
 /* La lista de la facultad trae nombres y luego los dos apellidos: se propone ese corte y el alumno lo corrige */
 function guessNames(fullName) {
   const w = prettyPersonName(fullName).split(/\s+/).filter(Boolean)
@@ -33,6 +36,7 @@ function problem(form) {
   if (!/^(\d{8}|[0-9A-Za-z]{9,12})$/.test(doc)) return 'Revisa tu DNI: tiene 8 dígitos.'
   for (const f of FIELDS) if (!f.optional && !(form[f.name] ?? '').trim()) return `Falta tu ${f.label.toLowerCase()}.`
   if (!/^(51)?9\d{8}$/.test(form.phone.replace(/\D/g, ''))) return 'Revisa tu celular: son 9 dígitos y empieza con 9.'
+  if (!BANKS.includes(form.bank)) return 'Elige en qué banco pagarás.'
   return null
 }
 
@@ -148,6 +152,18 @@ export default function PaymentConfirmation({ period, profile }) {
                   </div>
                 ))}
               </div>
+              <fieldset className="pay__bank" disabled={saving}>
+                <legend className="form-label">¿En qué banco pagarás?</legend>
+                <div className="commit-picker">
+                  {BANKS.map(bank => (
+                    <label key={bank} className={form.bank === bank ? 'is-on' : ''}>
+                      <input type="radio" name="pay-bank" checked={form.bank === bank}
+                        onChange={() => { setMsg(null); setForm(f => ({ ...f, bank })) }} />
+                      {bank}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <p className="pay__fixed"><span className="u-muted">Correo</span> {profile.email}<br />
                 <span className="u-muted">Escuela</span> {profile.schools?.name?.replace('Escuela Profesional de ', '')}</p>
               <p className="u-muted pay__note">Solo se usan para tu orden de pago. Los ven el tercio estudiantil y el área de la facultad que la genera.</p>

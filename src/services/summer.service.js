@@ -367,7 +367,7 @@ export async function getMyPaymentCourses(periodId) {
 export async function getMyPaymentRecord(periodId, studentId) {
   const { data, error } = await supabase
     .from('summer_surveys')
-    .select('payment_confirmed_at, summer_payment_data (document_number, first_names, paternal_surname, maternal_surname, address, phone)')
+    .select('payment_confirmed_at, summer_payment_data (document_number, first_names, paternal_surname, maternal_surname, address, phone, bank)')
     .eq('period_id', periodId)
     .eq('student_id', studentId)
     .maybeSingle()

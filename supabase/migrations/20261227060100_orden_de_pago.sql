@@ -25,6 +25,7 @@ create table public.summer_payment_data (
   maternal_surname text check (length(maternal_surname) between 2 and 60),
   address          text not null check (length(address) between 5 and 200),
   phone            text not null check (phone ~ '^9[0-9]{8}$'),
+  bank             text not null check (bank in ('BCP', 'Scotiabank')),   -- dónde pagará
   updated_at       timestamptz not null default now()
 );
 comment on table public.summer_payment_data is 'Datos que el alumno llena para su orden de pago. Los ven solo él y el administrador; se guardan con submit_summer_payment.';
@@ -98,15 +99,16 @@ begin
     if coalesce(length(v_txt ->> 'paternal_surname'), 0) not between 2 and 60 then raise exception 'Escribe tu apellido paterno'; end if;
     if length(v_txt ->> 'maternal_surname') not between 2 and 60 then raise exception 'Revisa tu apellido materno'; end if;
     if coalesce(length(v_txt ->> 'address'), 0) not between 5 and 200 then raise exception 'Escribe tu dirección completa'; end if;
+    if coalesce(v_txt ->> 'bank', '') not in ('BCP', 'Scotiabank') then raise exception 'Elige en qué banco pagarás: BCP o Scotiabank'; end if;
 
     insert into public.summer_payment_data as d
-      (survey_id, document_number, first_names, paternal_surname, maternal_surname, address, phone)
+      (survey_id, document_number, first_names, paternal_surname, maternal_surname, address, phone, bank)
     values (v_survey, v_doc, v_txt ->> 'first_names', v_txt ->> 'paternal_surname', v_txt ->> 'maternal_surname',
-            v_txt ->> 'address', v_phone)
+            v_txt ->> 'address', v_phone, v_txt ->> 'bank')
     on conflict (survey_id) do update
       set document_number = excluded.document_number, first_names = excluded.first_names,
           paternal_surname = excluded.paternal_surname, maternal_surname = excluded.maternal_surname,
-          address = excluded.address, phone = excluded.phone, updated_at = now();
+          address = excluded.address, phone = excluded.phone, bank = excluded.bank, updated_at = now();
   end if;
 
   update public.summer_selections se
@@ -171,7 +173,7 @@ grant execute on function public.close_summer_payment(uuid) to authenticated;
 create function public.summer_payment_list(p_period_id uuid)
 returns table (student_id uuid, student_name text, student_code text, email text, school text,
                course_id uuid, course_code text, course_name text, amount numeric, answer text,
-               document_number text, first_names text, paternal_surname text, maternal_surname text, address text, phone text)
+               document_number text, first_names text, paternal_surname text, maternal_surname text, address text, phone text, bank text)
 language sql stable security definer set search_path to ''
 as $$
   select p.id, p.full_name, p.code, p.email, regexp_replace(s.name, '^Escuela Profesional de ', ''),
@@ -181,7 +183,7 @@ as $$
               when se.withdrawn_at is null then 'falta'
               when sv.payment_confirmed_at is null then 'no_respondio'
               else 'se_retiro' end,
-         d.document_number, d.first_names, d.paternal_surname, d.maternal_surname, d.address, d.phone
+         d.document_number, d.first_names, d.paternal_surname, d.maternal_surname, d.address, d.phone, d.bank
   from public.summer_surveys sv
   join public.summer_selections se on se.survey_id = sv.id and (se.withdrawn_at is null or se.withdrawn_at = se.payment_withdrawn_at)
   join public.summer_course_settings scs on scs.period_id = sv.period_id and scs.course_id = se.course_id and scs.status = 'confirmado'
