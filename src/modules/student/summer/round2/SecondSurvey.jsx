@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   getRound2Options, getChangeSlots, getMySummerPlan, getMySurveyRecord,
   getStudentCreditsRecord, saveRound2Credits, submitRound2
@@ -17,7 +17,8 @@ import CycleFilter, { matchesCycle, electiveLabel } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import PrereqList from '../shared/PrereqList'
 import CommitmentPicker from '../shared/CommitmentPicker'
-import CreditCounter, { sumCredits } from '../shared/CreditCounter'
+import { sumCredits } from '../shared/CreditCounter'
+import ChosenCourses, { ChosenBar } from './ChosenCourses'
 import CommitmentCharts from '../shared/CommitmentCharts'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
@@ -225,6 +226,38 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     } catch (e) { setError(e.message) } finally { setSaving(false) }
   }
 
+  /* Al marcar en la lista, el bloque de arriba crece: se corrige el desplazamiento
+     para que el curso marcado no se mueva de su sitio. */
+  const anchor = useRef(null)
+  function toggleFromList(o, input) {
+    anchor.current = { input, top: input.getBoundingClientRect().top }
+    toggle(o)
+  }
+  useLayoutEffect(() => {
+    const a = anchor.current
+    anchor.current = null
+    const scroller = a?.input.closest('.shell__content')
+    if (scroller) scroller.scrollTop += a.input.getBoundingClientRect().top - a.top
+  })
+
+  // La barra del celular sale cuando el bloque de elegidos ya no se ve
+  const [chosenEl, setChosenEl] = useState(null)
+  const [chosenVisible, setChosenVisible] = useState(true)
+  useEffect(() => {
+    if (!chosenEl) return
+    const io = new IntersectionObserver(([e]) => setChosenVisible(e.isIntersecting))
+    io.observe(chosenEl)
+    return () => io.disconnect()
+  }, [chosenEl])
+
+  // El horario tiene su propio desplazamiento: empieza en la primera clase, no a las 6:00
+  const scheduleRef = useRef(null)
+  useEffect(() => {
+    const week = scheduleRef.current?.querySelector('.week__scroll')
+    const tops = week ? [...week.querySelectorAll('.block')].map(b => b.offsetTop) : []
+    if (tops.length > 0) week.scrollTop = Math.min(...tops) - 20
+  }, [gridSections])
+
   if (busy) return <Spinner label="Cargando sondeo 2…" />
 
   const creditsField = (
@@ -257,7 +290,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     return (
       <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
         <label className="round2-pick__main">
-          <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
+          <input type="checkbox" checked={on} disabled={disabled} onChange={e => toggleFromList(o, e.currentTarget)} />
           <div className="round2-pick__body">
             <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, `${o.credits} créditos`, electiveLabel(o)].filter(Boolean).join(' · ')} />
             <PickInfo option={o} live={liveOf(o)} expanded={isShown} unsigned={isUnsigned(o)} canChange={isOpen} />
@@ -313,17 +346,18 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         <div className="round2__grid">
           <div className="plan__side">
             {(isChange || options.length > 0) && (
-              <Card title="Tu decisión">
-                <p style={{ margin: '0 0 10px' }}>
-                  {chosen.length === 0 && (undecided ? 'Elige otro curso o marca que no llevarás ninguno.' : 'No llevarás ningún curso.')}
-                  {chosen.map(c => (
-                    <span key={c.course_id} style={{ display: 'block' }}>
-                      <strong>{nameOf(c)}</strong>: {{ seguro: 'sí o sí', opcional: 'opcional' }[answers[c.course_id].commitment] ?? 'falta marcar si es sí o sí u opcional'}
-                    </span>
-                  ))}
-                  {isChange && chosen.length > 0 && noOther && 'No llevarás otro curso.'}
-                  {chosen.length > 0 && undecided && 'Elige otro curso o marca que no llevarás otro.'}
-                </p>
+              <div ref={setChosenEl} className="chosen">
+              <ChosenCourses max={MAX} full={isFull} disabled={!isOpen || saving}
+                items={chosen.map(c => ({
+                  course: c, live: liveOf(c), commitment: answers[c.course_id].commitment,
+                  isFixed: isFixed(c), isUnsigned: isUnsigned(c),
+                  canRemove: isOpen && !c.locked && !isFixed(c),
+                  needsPrereqs: isOpen && answers[c.course_id].prerequisites.some(p => p.declared_approved !== true)
+                }))}
+                onCommit={(c, v) => setAnswer(c.course_id, () => ({ commitment: v }))} onRemove={toggle}>
+                {chosen.length === 0 && <p>{undecided ? 'Elige otro curso o marca que no llevarás ninguno.' : 'No llevarás ningún curso.'}</p>}
+                {isChange && chosen.length > 0 && noOther && <p>No llevarás otro curso.</p>}
+                {chosen.length > 0 && undecided && <p>Elige otro curso o marca que no llevarás otro.</p>}
                 <Button variant="primary" disabled={!isOpen || saving || undecided} onClick={save} style={{ width: '100%' }}>
                   {saving ? 'Guardando…' : 'Guardar mi decisión'}
                 </Button>
@@ -341,14 +375,12 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                       : picked.length > 0 && (isOpen ? 'Si no respondes, seguirás contando en los cursos que elegiste en el sondeo 1.' : 'No respondiste: sigues contando en los cursos que elegiste en el sondeo 1.')}
                   </p>
                 )}
-              </Card>
+              </ChosenCourses>
+              </div>
             )}
 
             <Card title={isChange ? 'Cursos que sí se abren' : isOpen ? 'Elige tus cursos' : 'Cursos del sondeo 2'}>
               {!isChange && !historyIncludesCurrent && creditsField}
-              <div style={{ marginBottom: 12 }}>
-                <CreditCounter courses={chosen} max={MAX} full={isFull} />
-              </div>
               {!isChange && options.length > 0 && (
                 <CycleFilter courses={options} value={cycleFilter} onChange={setCycleFilter} />
               )}
@@ -395,7 +427,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             </Card>
           </div>
 
-          <div className="plan__side">
+          <div className="plan__side round2__schedule" ref={scheduleRef}>
             {options.length > 0 && (
               <Card title="Horario de lo que elegiste">
                 {clashIds.size > 0 && <div className="alert alert--warning">Se cruzan: {chosen.filter(c => clashIds.has(c.course_id)).map(nameOf).join(', ')}. Tendrás clases a la misma hora.</div>}
@@ -407,6 +439,10 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               </Card>
             )}
           </div>
+          {!chosenVisible && chosen.length > 0 && (
+            <ChosenBar courses={chosen} max={MAX}
+              onGo={() => chosenEl.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+          )}
         </div>
       )}
       {!needsCredits && options.length > 0 && (
