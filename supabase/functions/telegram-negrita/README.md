@@ -41,6 +41,13 @@ Telegram no deja escribirle a alguien que nunca abrió el bot.
 | Fecha | Se fija o cambia la fecha límite de la etapa actual (10 segundos después) |
 | Cursos | Se abre un curso; si se abren varios seguidos sale un solo mensaje, 3 minutos después del último |
 | Recordatorio | Falta un día para que cierre un sondeo |
+| Precio | El admin cambia el costo de la hora, las horas por semana o los grupos (1 minuto después del último cambio) |
+| Docente | Cambia el docente de un curso ya abierto (1 minuto después) |
+| Horario | La secretaría comparte o cambia un horario (1 minuto después) |
+| Precio definitivo | Cierra la confirmación final; también dice qué cursos se cerraron (10 segundos después) |
+
+Los votos y retiros no avisan, aunque muevan el precio por alumno. `telegram_cursos` guarda lo último que se
+avisó de cada curso: si algo cambia y vuelve a quedar igual, no sale nada.
 
 El texto se arma al enviar: lo que se corrija durante la espera sale corregido, o no sale.
 Entre las 22:00 y las 7:00 llegan sin sonido.

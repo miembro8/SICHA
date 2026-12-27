@@ -102,7 +102,7 @@ export function nombreCurso(name: unknown): string {
   }).join(' ')
 }
 
-const soles = (n: unknown) => `S/ ${Number(n).toFixed(2)}`
+export const soles = (n: unknown) => `S/ ${Number(n).toFixed(2)}`
 
 function lineaDemanda(r: Fila): string {
   const total = Number(r.interested), min = Number(r.min_interested)
