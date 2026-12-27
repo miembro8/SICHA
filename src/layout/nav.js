@@ -33,7 +33,6 @@ export const NAV = {
       { to: '/admin/usuarios',    label: 'Usuarios y roles',        icon: 'users' },
       { to: '/admin/periodos',    label: 'Periodos y publicación',  icon: 'layers' },
       { to: '/admin/verano',      label: 'Verano: demanda',         icon: 'chart' },
-      { to: '/secretaria/horarios', label: 'Armar horarios',        icon: 'edit' },
       { to: '/admin/propuestas',  label: 'Horarios enviados',       icon: 'check' },
       { to: '/secretaria/pedidos', label: 'Pedidos de cambio',      icon: 'swap' },
       { to: '/admin/historial',   label: 'Historial de cambios',    icon: 'clock' }
