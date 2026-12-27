@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { signInWithGoogle, googleErrorMessage } from '../../services/auth.service'
+import { signInAsTest, googleErrorMessage } from '../../services/auth.service'
 import { useAuth } from '../../hooks/useAuth'
 import Button from '../../components/Button'
 import AuthLayout from './AuthLayout'
+
+const ACCOUNTS = [
+  ['alumno.prueba@uni.pe', 'Entrar como alumno'],
+  ['secretaria.prueba@uni.pe', 'Entrar como secretaría'],
+  ['admin.prueba@uni.pe', 'Entrar como admin']
+]
 
 export default function Login() {
   const { isAuthenticated, role, loading } = useAuth()
@@ -11,12 +17,13 @@ export default function Login() {
   const [busy, setBusy]   = useState(false)
   const loc = useLocation()
 
-  async function onGoogle() {
+  async function onEnter(email) {
     setBusy(true); setError(null)
     try {
-      await signInWithGoogle()   // la página se va a Google
+      await signInAsTest(email)
+      setBusy(false)
     } catch (err) {
-      setError(err.message ?? 'No se pudo abrir Google')
+      setError(err.message ?? 'No se pudo entrar')
       setBusy(false)
     }
   }
@@ -28,27 +35,18 @@ export default function Login() {
   return (
     <AuthLayout>
       <div className="auth__card">
-        <h1 className="auth__title">Bienvenido a <span className="serif-accent">SICHA</span></h1>
-        <p className="auth__sub">Entra con tu correo UNI.</p>
+        <h1 className="auth__title">SICHA <span className="serif-accent">de prueba</span></h1>
+        <p className="auth__sub">Todo aquí es ficticio: los alumnos reales no lo ven. ¿Cómo quieres entrar?</p>
 
         {error && <div className="auth__error" role="alert">{error}</div>}
 
-        <Button type="button" disabled={busy} onClick={onGoogle}>
-          <span className="auth__google"><GoogleMark /> Entrar con Google</span>
-        </Button>
+        <div style={{ display: 'grid', gap: 12 }}>
+          {ACCOUNTS.map(([email, label]) => (
+            <Button key={email} type="button" disabled={busy} onClick={() => onEnter(email)}>{label}</Button>
+          ))}
+        </div>
         <p className="auth__foot"><Link to="/privacidad">Privacidad</Link> · <Link to="/condiciones">Condiciones de uso</Link></p>
       </div>
     </AuthLayout>
-  )
-}
-
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z" />
-      <path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6z" />
-      <path fill="#34A853" d="M24 48c6.5 0 12-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z" />
-    </svg>
   )
 }

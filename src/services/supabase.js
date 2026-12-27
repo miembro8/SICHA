@@ -1,11 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url  = import.meta.env.VITE_SUPABASE_URL
-const anon = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-if (!url || !anon) {
-  throw new Error('Faltan VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env')
-}
+// SICHA DE PRUEBA: esta rama usa siempre el proyecto «SICHA PRUEBA», nunca la base real. No mezclar con main.
+const url  = 'https://lfsfrhhdrwqqivsqjadt.supabase.co'
+const anon = 'sb_publishable_0So0TQb1K9UZ6dUw3lZVTw_J2Xvgide'
 
 // Si el ingreso con Google falla, el motivo vuelve en la dirección. Se lee antes de crear
 // el cliente, que limpia la dirección al iniciar.

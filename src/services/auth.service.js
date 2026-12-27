@@ -13,6 +13,12 @@ export async function signInWithGoogle() {
   if (error) throw error
 }
 
+// Solo en la SICHA de prueba: cuentas ficticias con una contraseña que no protege nada
+export async function signInAsTest(email) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password: 'sicha-solo-prueba-2026' })
+  if (error) throw error
+}
+
 /* Mensaje si Google devolvió a la persona sin entrar (null si no hubo error) */
 export function googleErrorMessage() {
   if (!oauthError) return null
