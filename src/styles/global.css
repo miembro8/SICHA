@@ -121,5 +121,6 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Curso de verano que se abre con carta, aunque no llegue al mínimo */
 .letter-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--c-success-soft); color: var(--c-success-text); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.letter-unsigned { margin: 8px 0 0; font-size: 12.5px; }
+.letter-unsigned { margin: 8px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.letter-unsigned a, .letter-note a { color: inherit; text-decoration: underline; }
 .letter-note { margin: 6px 0 0; font-size: 12.5px; color: var(--c-success-text); }

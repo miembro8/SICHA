@@ -54,7 +54,7 @@ export default function LetterDialog({ periodId, course, min, teachers, isOpen, 
             <p className="modal__hint">
               Al confirmar, quedan fijos: ya no podrán quitar el curso ni retirarse, y SICHA no lo cerrará por falta de alumnos.
               Si alguien no está en la carta, primero tiene que desmarcar el curso.
-              Quien lo elija después no contará hasta que registres su firma.
+              Quien lo elija después no contará hasta que llegue al correo del tercio la carta completa con su nombre y lo confirmes.
             </p>
           </>
         )}

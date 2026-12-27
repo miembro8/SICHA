@@ -40,7 +40,7 @@ export default function Survey({ period, profile }) {
   const [discarded, setDiscarded]                   = useState([])   // elegidos que el admin descartó
   const [letters, setLetters]                       = useState(new Set())   // se abren con carta
   const [savedIds, setSavedIds]                     = useState([])   // cursos ya guardados en la base
-  const [unsignedIds, setUnsignedIds]               = useState([])   // guardados, con carta y sin su firma
+  const [unsignedIds, setUnsignedIds]               = useState([])   // guardados, con carta y sin figurar en ella
   const [cycleFilter, setCycleFilter]               = useState('')
   const [selected, setSelected]                     = useState([])
   const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
@@ -204,7 +204,7 @@ export default function Survey({ period, profile }) {
   const isSelected = (courseId) =>
     selected.some(s => s.course.course_id === courseId)
 
-  // 'fixed': firmó la carta y no puede quitarlo. 'unsigned': falta su firma. 'new': todavía no lo guarda
+  // 'fixed': está en la carta y no puede quitarlo. 'unsigned': falta en ella. 'new': todavía no lo guarda
   const letterStatus = (courseId) =>
     unsignedIds.includes(courseId) ? 'unsigned' : letters.has(courseId) && savedIds.includes(courseId) ? 'fixed' : 'new'
 
@@ -408,7 +408,7 @@ export default function Survey({ period, profile }) {
         courses: payload
       })
 
-      // Un curso con carta recién elegido queda sin firma. Si esta lectura falla, el sondeo igual ya se guardó
+      // Un curso con carta recién elegido queda pendiente. Si esta lectura falla, el sondeo igual ya se guardó
       const [after, withLetter] = await Promise.all([getSurvey(profile.id, period.id), getLetterCourseIds(period.id)]).catch(() => [])
       if (after) {
         setLetters(withLetter)
