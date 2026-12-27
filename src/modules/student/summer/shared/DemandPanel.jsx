@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getDemand, splitBySchool, getInterestedStudents, getPlanCourseIds } from '../../../../services/summer.service'
+import { getDemand, getInterestedStudents, getPlanCourseIds } from '../../../../services/summer.service'
 import CommitmentCharts from './CommitmentCharts'
 import { watchDemand } from './liveDemand'
 
 /* schoolId: si se indica, solo se muestran los cursos del plan de esa escuela
-   (EPIES o EPIEC) y solo se cuentan sus alumnos. Sin ella, un curso común sale una vez por escuela.
+   (EPIES o EPIEC). El conteo de un curso común a ambas es el total.
    refreshKey: al cambiar, recarga al momento (el alumno acaba de guardar su voto). */
 export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0, title = 'Demanda en vivo' }) {
   const [rows, setRows] = useState([])
@@ -14,11 +14,11 @@ export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0,
   async function load() {
     try {
       const [data, planIds, interested] = await Promise.all([
-        getDemand(periodId, schoolId),
+        getDemand(periodId),
         schoolId ? getPlanCourseIds(schoolId) : Promise.resolve(null),
         getInterestedStudents(periodId, schoolId).catch(() => null)   // sin este dato, la demanda por curso igual se muestra
       ])
-      setRows(splitBySchool(data).filter(r => r.interested_count > 0 && r.course_status !== 'descartado' && (!planIds || planIds.has(r.course_id))))
+      setRows(data.filter(r => r.interested_count > 0 && r.course_status !== 'descartado' && (!planIds || planIds.has(r.course_id))))
       setStudents(interested)
     } finally {
       setBusy(false)

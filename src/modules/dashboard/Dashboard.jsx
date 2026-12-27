@@ -4,7 +4,7 @@ import { useAuth } from '../../hooks/useAuth'
 import Icon from '../../components/Icon'
 import Fireworks from '../../components/Fireworks'
 import { SEASON, SEASON_CLASS, NEGRITA_IMG } from '../../config/season'
-import { getActiveSummerPeriod, getSurvey, getDemand, splitBySchool } from '../../services/summer.service'
+import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summer.service'
 import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
 import { getRequestGroups, getSchedulePeriod, getScheduleBoard } from '../../services/secretary.service'
 import { listUsers } from '../../services/admin.service'
@@ -49,7 +49,7 @@ async function loadStats(role, profile) {
   }
   if (role === 'admin') {
     const [users, summer, regular] = await Promise.all([safe(listUsers()), safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod())])
-    const [demand, groups] = await Promise.all([summer ? safe(getDemand(summer.id).then(splitBySchool)) : null, regular ? safe(getRequestGroups(regular.id)) : null])
+    const [demand, groups] = await Promise.all([summer ? safe(getDemand(summer.id)) : null, regular ? safe(getRequestGroups(regular.id)) : null])
     return [
       { label: 'Usuarios registrados', value: users ? users.length : '—', hint: users ? `${users.filter(u => u.role === 'student').length} estudiantes` : '' },
       { label: 'Cursos de verano que alcanzan el mínimo', value: demand ? demand.filter(d => !d.is_low).length : '—', hint: demand ? `de ${demand.length} con demanda` : 'No hay sondeo activo' },
