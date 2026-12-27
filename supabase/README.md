@@ -26,8 +26,14 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227060000_etapa_orden_de_pago` | Agrega la etapa `confirmacion_pago`. Va aparte, como el rol de secretaría. |
 | `20261227060100_orden_de_pago` | Confirmación final del verano: seguir o retirarse, datos para la orden de pago (`summer_payment_data`, solo los ven el alumno y el admin), cierre con precio fijo y lista para el Excel. |
 | `20261227070000_avisos_telegram_cambios` | Telegram avisa cambios de precio, docente y horario, y el precio definitivo. |
+| `20261227080000_sin_rol_docente` | Quita el rol docente y sus cuentas; deja estudiante, secretaría y administrador. |
+| `20261227090000_mantenimiento` | Botón de mantenimiento: bloqueo de cambios, cierres por fecha detenidos y avisos de Telegram guardados. |
 
 ## Reglas que hace cumplir la base
+
+- **Mantenimiento:** el admin pausa y reanuda con `start_maintenance` y `end_maintenance`. En la pausa, el trigger
+  `a_maintenance_guard` rechaza los cambios de quien no es admin. **Toda tabla nueva que escriban estudiantes o
+  secretaría necesita ese trigger.** Para salir a mano: `update maintenance set is_on = false;`
 
 - **Roles:** `student`, `secretary`, `admin`. Solo el admin cambia roles (`set_user_role`) y da
   acceso a la secretaría (`add_secretary`). Un usuario no puede editar su propio rol. `teacher`

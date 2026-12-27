@@ -5,6 +5,7 @@ import TopBar from './TopBar'
 import Credit from '../components/Credit'
 import SeasonEffects from '../components/SeasonEffects'
 import NegritaFab from '../components/NegritaFab'
+import MaintenanceBar from '../modules/maintenance/MaintenanceBar'
 import './AppShell.css'
 
 export default function AppShell({ children }) {
@@ -44,6 +45,7 @@ export default function AppShell({ children }) {
       )}
 
       <div className="shell__main">
+        <MaintenanceBar />
         <TopBar onMenuClick={() => setSidebarOpen(o => !o)} />
         <main className="shell__content">
           <div className="shell__page">{children}</div>

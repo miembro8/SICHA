@@ -8,6 +8,7 @@ import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summ
 import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
 import { getRequestGroups, getSchedulePeriod, getScheduleBoard } from '../../services/secretary.service'
 import { listUsers } from '../../services/admin.service'
+import MaintenanceCard from '../maintenance/MaintenanceCard'
 import './dashboard.css'
 import { prettyCourseName } from '../../shared/courseName'
 import { greetingName } from '../../shared/personName'
@@ -98,6 +99,8 @@ export default function Dashboard() {
         </div>
         {SEASON && <img className="dash__mascot" src={NEGRITA_IMG} alt="" />}
       </section>
+
+      {role === 'admin' && <MaintenanceCard />}
 
       <section className="dash__stats">
         {(stats ?? Array(role === 'student' ? 2 : 3).fill({})).map((s, i) => (

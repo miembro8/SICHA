@@ -72,6 +72,15 @@ async function textoPrecioFinal(db: Deps['db'], periodo: string, nombre: string)
 
 // Texto del aviso con los datos de ahora, o null si ya no corresponde enviarlo
 export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Promise<string | null> {
+  if (a.tipo === 'mantenimiento_inicio') {
+    const mensaje = a.cambios?.[0]?.mensaje
+    return `<b>🛠 SICHA está en mantenimiento</b>\n\nPor ahora no se puede entrar ni hacer cambios. Lo que ya guardaste sigue igual.` +
+      (mensaje ? `\n\n${esc(mensaje)}` : '') + `\n\nTe aviso cuando vuelva.${PIE}`
+  }
+  if (a.tipo === 'mantenimiento_fin') {
+    return `<b>✅ SICHA ya está disponible</b>\n\nTerminó el mantenimiento. Ya puedes entrar en ${WEB_URL}${PIE}`
+  }
+
   const { data: p, error } = await db.from('academic_periods')
     .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_closed_at')
     .eq('id', a.period_id).maybeSingle()

@@ -45,6 +45,10 @@ Telegram no deja escribirle a alguien que nunca abrió el bot.
 | Docente | Cambia el docente de un curso ya abierto (1 minuto después) |
 | Horario | La secretaría comparte o cambia un horario (1 minuto después) |
 | Precio definitivo | Cierra la confirmación final; también dice qué cursos se cerraron (10 segundos después) |
+| Mantenimiento | El admin pone SICHA en mantenimiento o la reanuda (al momento, a todos los suscritos) |
+
+Durante el mantenimiento los demás avisos se guardan (`enviar_desde` en el año 9999) y no salen recordatorios. Al reanudar,
+el admin decide si los guardados se envían.
 
 Los votos y retiros no avisan, aunque muevan el precio por alumno. `telegram_cursos` guarda lo último que se
 avisó de cada curso: si algo cambia y vuelve a quedar igual, no sale nada.

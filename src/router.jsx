@@ -4,6 +4,7 @@ import Privacy from './modules/legal/Privacy'
 import Terms from './modules/legal/Terms'
 import AppShell from './layout/AppShell'
 import { ProtectedRoute } from './guards/ProtectedRoute'
+import { MaintenanceGate } from './guards/MaintenanceGate'
 import { RoleGate } from './guards/RoleGate'
 import SummerLayout from './modules/student/summer/SummerLayout'
 import SchedulePage from './modules/student/schedules/SchedulePage'
@@ -34,9 +35,11 @@ function HomeRedirect() {
 function Page({ allow, children }) {
   return (
     <ProtectedRoute>
-      <RoleGate allow={allow}>
-        <AppShell>{children}</AppShell>
-      </RoleGate>
+      <MaintenanceGate>
+        <RoleGate allow={allow}>
+          <AppShell>{children}</AppShell>
+        </RoleGate>
+      </MaintenanceGate>
     </ProtectedRoute>
   )
 }

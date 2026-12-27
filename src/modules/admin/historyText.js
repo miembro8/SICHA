@@ -10,6 +10,7 @@ export const HISTORY_AREAS = [
   { value: 'cuentas',   label: 'Cuentas y accesos',     tables: ['profiles', 'accesos', 'docentes'] },
   { value: 'creditos',  label: 'Créditos',              tables: ['student_records'] },
   { value: 'periodos',  label: 'Periodos y cursos de verano', tables: ['academic_periods', 'summer_course_settings'] },
+  { value: 'pausas',    label: 'Mantenimiento',         tables: ['maintenance'] },
   { value: 'catalogo',  label: 'Cursos, planes y aulas', tables: ['courses', 'plan_courses', 'plan_prerequisites', 'relative_cycle_ranges', 'classrooms', 'schools', 'study_plans', 'announcements'] }
 ]
 
@@ -23,7 +24,8 @@ export const TABLE_LABEL = {
   student_records: 'Créditos del alumno', academic_periods: 'Periodo', summer_course_settings: 'Curso de verano',
   courses: 'Curso', plan_courses: 'Plan de estudios', plan_prerequisites: 'Prerrequisitos del plan',
   relative_cycle_ranges: 'Rangos de ciclo relativo', classrooms: 'Aulas', schools: 'Escuelas',
-  study_plans: 'Planes', announcements: 'Anuncios'
+  study_plans: 'Planes', announcements: 'Anuncios',
+  maintenance: 'Mantenimiento'
 }
 
 export const ACTION_LABEL = { INSERT: 'Agregó', DELETE: 'Quitó', UPDATE: 'Cambió' }
@@ -46,6 +48,7 @@ const FIELD_LABEL = {
   allow_advance: 'permite adelantar cursos', max_courses_per_student: 'máximo de cursos por alumno',
   default_min_interested: 'mínimo por defecto', default_section_capacity: 'cupos por defecto',
   credits: 'créditos', cycle: 'ciclo', course_type: 'tipo', type: 'tipo',
+  is_on: 'en mantenimiento', message: 'mensaje', started_at: 'inicio',
   min_credits: 'créditos desde', max_credits: 'créditos hasta'
 }
 
