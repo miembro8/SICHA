@@ -10,7 +10,7 @@ Bot gratuito de SICHA: **@SichaNegritaBot** (https://t.me/SichaNegritaBot). Corr
 | `/start` | Saludo de Negrita y menú con botones |
 | `/verano` | Demanda del verano activo (total, mínimo, sí o sí, opcional y precio estimado), con filtro por escuela. Tras la decisión final, solo los cursos que se abren |
 | `/precios` | Precio estimado de los cursos abiertos, igual que en la web. Se presenta como estimado de SICHA, no como monto oficial |
-| `/cierre` | Según la etapa: cierre del sondeo 1, del sondeo 2 o del plazo para cambiar de curso |
+| `/cierre` | Según la etapa: cierre del sondeo 1, del sondeo 2, del plazo para cambiar de curso o de la confirmación final |
 | `/avisos` | Etapa del periodo activo, qué hacer en ella, fecha límite y últimos 5 anuncios para todo público (fijados primero, sin vencidos) |
 | `/ayuda` | Preguntas frecuentes por tema con botones; cada respuesta ofrece el Gem del tema |
 | `/web` | Enlace a https://sicha-dkv.pages.dev |
@@ -37,7 +37,7 @@ Telegram no deja escribirle a alguien que nunca abrió el bot.
 
 | Aviso | Cuándo sale |
 |---|---|
-| Etapa | Se abre o cierra el sondeo 1 o el 2, sale la decisión final o el horario guía (10 segundos después) |
+| Etapa | Se abre o cierra el sondeo 1 o el 2, sale la decisión final, se abre la confirmación final o sale el horario guía (10 segundos después) |
 | Fecha | Se fija o cambia la fecha límite de la etapa actual (10 segundos después) |
 | Cursos | Se abre un curso; si se abren varios seguidos sale un solo mensaje, 3 minutos después del último |
 | Recordatorio | Falta un día para que cierre un sondeo |

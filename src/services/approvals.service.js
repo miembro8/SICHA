@@ -112,7 +112,7 @@ export async function getProposalForReview(proposalId) {
     proposal: {
       id: p.id,
       is_summer: isSummer,
-      is_final: isSummer && ['horario_publicado', 'cerrado'].includes(p.academic_periods?.state),   // publicado: ya no se devuelve
+      is_final: isSummer && ['confirmacion_pago', 'horario_publicado', 'cerrado'].includes(p.academic_periods?.state),   // ya no se devuelve
       status: PROPOSAL_STATUS[p.status] ?? p.status,
       version: p.version,
       submitted_at: p.submitted_at,

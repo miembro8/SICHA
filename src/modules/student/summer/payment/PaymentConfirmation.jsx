@@ -9,6 +9,7 @@ import { prettyPersonName } from '../../../../shared/personName'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
 import SummerPlan from '../plan/SummerPlan'
+import PaymentSummary from './PaymentSummary'
 
 const fmt = iso => new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
 
@@ -66,6 +67,10 @@ export default function PaymentConfirmation({ period, profile }) {
 
   const isOpen = !period.payment_closed_at && period.payment_closes_at && new Date(period.payment_closes_at) > new Date()
   const priceOf = id => demand.find(d => d.course_id === id)?.price_per_student
+  const countOf = id => {
+    const d = demand.find(x => x.course_id === id)
+    return d && `${d.interested} alumnos, mínimo ${d.min_interested}`
+  }
   const staying = courses.filter(c => (isOpen ? keeps[c.course_id] : c.keeps))
   const decided = courses.every(c => c.course_id in keeps)
   const total = staying.reduce((sum, c) => sum + Number(priceOf(c.course_id) ?? 0), 0)
@@ -87,21 +92,7 @@ export default function PaymentConfirmation({ period, profile }) {
   if (!isOpen) {
     return (
       <div className="plan">
-        <Card title="Tu confirmación final">
-          {staying.length === 0
-            ? <p style={{ margin: 0 }}>No llevas cursos este verano.</p>
-            : (
-              <>
-                <ul className="pay__final">
-                  {staying.map(c => <li key={c.course_id}><strong>{nameOf(c)}</strong><span>{priceOf(c.course_id) != null && soles(priceOf(c.course_id))}</span></li>)}
-                  <li className="pay__total"><span>Total</span><strong>{soles(total)}</strong></li>
-                </ul>
-                <p className="u-muted" style={{ margin: '12px 0 0' }}>
-                  {period.payment_closed_at ? 'El precio ya es definitivo. La facultad generará tu orden de pago con los datos que llenaste.' : 'El plazo venció. En un momento verás tu precio definitivo.'}
-                </p>
-              </>
-            )}
-        </Card>
+        <PaymentSummary courses={staying} priceOf={priceOf} isFinal={Boolean(period.payment_closed_at)} />
         {staying.length > 0 && <SummerPlan period={period} mode="result" />}
       </div>
     )
@@ -111,7 +102,7 @@ export default function PaymentConfirmation({ period, profile }) {
     <div className="plan">
       <div className="alert alert--info">
         <strong>Confirmación final.</strong> Decide si sigues en cada curso o te retiras; ya no se puede cambiar por otro. Tienes hasta el <strong>{fmt(period.payment_closes_at)}</strong>.
-        Si no respondes, sales de la lista.
+        Si no respondes, sales de la lista. Al cerrar, un curso que quede bajo su mínimo de alumnos se cierra.
       </div>
       {error && <div className="alert alert--error" role="alert">{error}</div>}
       {msg && <div className="alert alert--success" role="status">{msg}</div>}
@@ -121,7 +112,7 @@ export default function PaymentConfirmation({ period, profile }) {
           {courses.map(c => (
             <div key={c.course_id} className="pay__course">
               <div className="pay__head">
-                <CourseTitle name={c.course_name} code={c.course_code} />
+                <CourseTitle name={c.course_name} code={c.course_code} extra={countOf(c.course_id)} />
                 {priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
               </div>
               <div className="commit-picker" role="radiogroup" aria-label={`¿Sigues en ${nameOf(c)}?`}>

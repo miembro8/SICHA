@@ -13,6 +13,7 @@ export default function Privacy() {
       <ul>
         <li><strong>Para entrar:</strong> Google nos da tu nombre, tu correo UNI y tu foto de perfil. No vemos tu contraseña, tus correos ni tus archivos.</li>
         <li><strong>Si eres estudiante:</strong> tu código, tu escuela y tus créditos aprobados, según las listas de la facultad.</li>
+        <li><strong>Si sigues en un curso de verano:</strong> tu DNI, nombres y apellidos, dirección, celular y el banco donde pagarás. Los llenas tú en la confirmación final y se borran de esa lista si te retiras de todos tus cursos.</li>
         <li><strong>Si le escribes a Negrita en Telegram:</strong> solo el número de tu chat, para enviarte avisos. No guardamos tu nombre ni tus mensajes, ni lo relacionamos con tu cuenta. Con /silenciar dejas de recibirlos.</li>
         <li><strong>Lo que haces en SICHA:</strong> tus respuestas a los sondeos, los pedidos de cambio con su motivo, los horarios que guardas o propones y tus avisos. También queda un registro de los cambios, para poder revisarlos.</li>
       </ul>
@@ -21,7 +22,7 @@ export default function Privacy() {
       <h2>Para qué los usamos</h2>
       <p>
         Para saber quién eres, mostrarte los cursos que te corresponden, estimar cuántos estudiantes
-        llevarían cada curso, coordinar horarios y mejorar la planificación de los siguientes ciclos.
+        llevarían cada curso, coordinar horarios, generar tu orden de pago del verano y mejorar la planificación de los siguientes ciclos.
         No vendemos tus datos ni los usamos para publicidad.
       </p>
 
@@ -29,7 +30,8 @@ export default function Privacy() {
       <ul>
         <li><strong>Otros estudiantes:</strong> no ven tus datos ni tus respuestas; solo totales por curso.</li>
         <li><strong>Secretaría:</strong> arma los horarios. No ve tus créditos, tu correo ni tus respuestas. Del sondeo de verano solo ve totales por curso, y de los pedidos de cambio, cuántos estudiantes piden cada uno y los motivos, sin nombres.</li>
-        <li><strong>Tercio estudiantil:</strong> gestiona SICHA. Puede ver tus datos, como tus créditos, tus respuestas al sondeo y tus horarios guardados, para coordinar los cursos y horarios.</li>
+        <li><strong>Tercio estudiantil:</strong> gestiona SICHA. Puede ver tus datos, como tus créditos, tus respuestas al sondeo y tus horarios guardados, para coordinar los cursos y horarios, y los datos de tu orden de pago.</li>
+        <li><strong>El área de la facultad que genera las órdenes de pago:</strong> recibe la lista de quienes siguen en cada curso de verano, con los datos que llenaron y el monto.</li>
       </ul>
 
       <h2>Dónde se guardan</h2>

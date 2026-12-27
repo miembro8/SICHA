@@ -61,7 +61,7 @@ type Fila = Record<string, any>
 async function periodoActivo(db: Deps['db']): Promise<Fila | null> {
   const { data, error } = await db
     .from('academic_periods')
-    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, enrollment_url')
+    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, enrollment_url')
     .eq('is_active', true)
     .limit(1)
   if (error) throw error
@@ -79,12 +79,13 @@ const ETAPA_VERANO: Record<string, string> = {
   confirmacion_final: 'Sondeo 2 abierto',
   sondeo_2_cerrado: 'Sondeo 2 cerrado',
   cursos_confirmados: 'Cursos confirmados',
+  confirmacion_pago: 'Confirmación final y orden de pago',
   horarios_en_elaboracion: 'Horarios en elaboración',
   horario_publicado: 'Horario guía publicado',
   cerrado: 'Ciclo de verano cerrado',
 }
 // Después de la decisión final ya no se muestra demanda, solo los cursos que se abren
-const DECIDIDO = ['cursos_confirmados', 'horarios_en_elaboracion', 'horario_publicado', 'cerrado']
+const DECIDIDO = ['cursos_confirmados', 'confirmacion_pago', 'horarios_en_elaboracion', 'horario_publicado', 'cerrado']
 
 const ESCUELAS: Record<string, string> = { EPIES: 'Estadística', EPIEC: 'Economía' }
 const URL_MATRICULA = 'https://matricula-alumno.uni.edu.pe/login'
@@ -243,6 +244,8 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
         (p.change_closes_at && new Date(p.change_closes_at) > now
           ? `\n\nSi tu curso no se abre, puedes cambiarlo hasta el <b>${esc(fecha(p.change_closes_at))}</b> (hora de Lima), ${falta(p.change_closes_at, now)}.`
           : '')
+    case 'confirmacion_pago':
+      return plazo(p.payment_closes_at, 'La confirmación final', `Hasta entonces sigues o te retiras, y llenas tus datos para la orden de pago en ${WEB_URL}`)
     default:
       return cabeza + 'Los sondeos ya cerraron. Mira los cursos que se abren en /verano.'
   }
@@ -261,6 +264,7 @@ const QUE_HACER: Record<string, string> = {
   confirmacion_final: `Decide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
   sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
   cursos_confirmados: 'Ya se sabe qué cursos se abren: míralos en /verano.',
+  confirmacion_pago: `Decide si sigues o te retiras y llena tus datos para la orden de pago en ${WEB_URL}. Si no los llenas, sales de la lista.`,
   horarios_en_elaboracion: 'Se están terminando los horarios de los cursos que se abren.',
   horario_publicado: `El horario guía está en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.`,
   cerrado: 'El ciclo de verano ya cerró en SICHA.',
@@ -272,7 +276,7 @@ function textoEtapa(p: Fila | null, now: Date): string {
   if (p.type !== 'verano') {
     return ETAPA_REGULAR[p.state] ? `<b>📍 ${esc(p.name)}</b>\n${ETAPA_REGULAR[p.state]}\n\n` : ''
   }
-  const limite = { sondeo_abierto: p.survey_closes_at, confirmacion_final: p.confirmation_closes_at, cursos_confirmados: p.change_closes_at }[p.state as string]
+  const limite = { sondeo_abierto: p.survey_closes_at, confirmacion_final: p.confirmation_closes_at, cursos_confirmados: p.change_closes_at, confirmacion_pago: p.payment_closes_at }[p.state as string]
   let t = `<b>📍 ${esc(p.name)}: ${(ETAPA_VERANO[p.state] ?? '').toLowerCase()}</b>\n${QUE_HACER[p.state] ?? ''}`
   if (limite && new Date(limite) > now) {
     t += `\n⏰ ${p.state === 'cursos_confirmados' ? 'Plazo para cambiar si tu curso no se abre' : 'Cierra'}: <b>${esc(fecha(limite))}</b>, ${falta(limite, now)}.`

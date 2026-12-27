@@ -22,7 +22,7 @@ async function listaCursos(db: Deps['db'], periodo: string, ids?: string[]): Pro
 // Texto del aviso con los datos de ahora, o null si ya no corresponde enviarlo
 export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Promise<string | null> {
   const { data: p, error } = await db.from('academic_periods')
-    .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at')
+    .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at')
     .eq('id', a.period_id).maybeSingle()
   if (error) throw error
   if (!p?.is_active || p.type !== 'verano') return null
@@ -48,6 +48,8 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
         return `<b>📋 ${nombre}: ya se sabe qué cursos se abren</b>\n\n${cursos.join('\n') || 'No se abre ningún curso.'}` +
           (plazo && cursos.length ? `\n\nSi tu curso no está en la lista, puedes pasar a otro hasta el <b>${esc(fecha(plazo))}</b> en ${WEB_URL}` : '') + PIE
       }
+      case 'confirmacion_pago':
+        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\nSi tu curso se abre, entra a ${WEB_URL}, decide si sigues o te retiras y llena tus datos para la orden de pago. Si no los llenas, sales de la lista.${cierra(p.payment_closes_at)}${PIE}`
       case 'horario_publicado':
         return `<b>🗓 ${nombre}: ya está el horario guía</b>\n\nMíralo en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.${PIE}`
       default:
@@ -58,14 +60,21 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
   if (a.tipo === 'fecha' || a.tipo === 'recordatorio') {
     const sondeo1 = ['configuracion', 'sondeo_abierto'].includes(p.state)
     const sondeo2 = ['cursos_en_evaluacion', 'confirmacion_final'].includes(p.state)
-    const iso = vigente(sondeo1 ? p.survey_closes_at : sondeo2 ? p.confirmation_closes_at
+    const pago = p.state === 'confirmacion_pago'
+    const iso = vigente(sondeo1 ? p.survey_closes_at : sondeo2 ? p.confirmation_closes_at : pago ? p.payment_closes_at
       : p.state === 'cursos_confirmados' ? p.change_closes_at : null)
     if (!iso) return null
     const cual = sondeo1 ? 'sondeo 1' : 'sondeo 2'
     if (a.tipo === 'recordatorio') {
-      if (!['sondeo_abierto', 'confirmacion_final'].includes(p.state)) return null
+      if (!['sondeo_abierto', 'confirmacion_final', 'confirmacion_pago'].includes(p.state)) return null
       if (new Date(iso).getTime() !== new Date(a.limite).getTime()) return null // cambiaron la fecha
+      if (pago) {
+        return `<b>⏰ ${nombre}: último día para confirmar tus cursos</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Si todavía no llenaste tus datos para la orden de pago, hazlo en ${WEB_URL} o sales de la lista.${PIE}`
+      }
       return `<b>⏰ ${nombre}: el ${cual} está por cerrar</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Hasta entonces puedes elegir o cambiar tus cursos en ${WEB_URL}${PIE}`
+    }
+    if (pago) {
+      return `<b>📅 ${nombre}: fecha de la confirmación final</b>\n\nTienes hasta el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}, para seguir o retirarte y llenar tus datos para la orden de pago en ${WEB_URL}${PIE}`
     }
     if (!sondeo1 && !sondeo2) {
       return `<b>📅 ${nombre}: plazo para cambiar de curso</b>\n\nSi tu curso no se abre, puedes pasar a otro hasta el <b>${esc(fecha(iso))}</b> en ${WEB_URL}${PIE}`
@@ -81,7 +90,7 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
     const elegir = ['sondeo_abierto', 'confirmacion_final'].includes(p.state)
     return `<b>☀️ ${nombre}: ${cursos.length === 1 ? 'se abrió un curso' : 'se abrieron cursos'}</b>\n\n${cursos.join('\n')}\n\n` +
       (elegir ? `Puedes elegirlo en ${WEB_URL}` : 'Mira cómo va todo en /verano') +
-      (['cursos_confirmados', 'horarios_en_elaboracion'].includes(p.state) ? '' : '\nPara que se dicte también debe llegar al mínimo de alumnos.') + PIE
+      (['cursos_confirmados', 'confirmacion_pago', 'horarios_en_elaboracion'].includes(p.state) ? '' : '\nPara que se dicte también debe llegar al mínimo de alumnos.') + PIE
   }
   return null
 }

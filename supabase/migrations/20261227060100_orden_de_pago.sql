@@ -1,6 +1,7 @@
 -- Verano: último paso antes del horario guía (Helfer, 26 dic).
 -- Los alumnos de los cursos que se abren solo pueden seguir o retirarse. Quien sigue llena los datos con los
--- que la facultad genera su orden de pago. Al cerrar el plazo ya no hay cambios y el precio queda fijo.
+-- que la facultad genera su orden de pago. Al cerrar el plazo, quien no los llenó sale, el curso que quedó bajo
+-- su mínimo se cierra, y ya no hay cambios: el precio queda fijo.
 --   cursos_confirmados → confirmacion_pago (abierta) → confirmacion_pago (cerrada) → horario_publicado
 
 alter table public.academic_periods
@@ -14,6 +15,9 @@ comment on column public.summer_surveys.payment_confirmed_at is 'Cuándo respond
 
 -- Igual a withdrawn_at solo si se fue en esta etapa: puede volver mientras siga abierta
 alter table public.summer_selections add column payment_withdrawn_at timestamptz;
+
+alter table public.summer_course_settings add column payment_dropped_at timestamptz;
+comment on column public.summer_course_settings.payment_dropped_at is 'Cuándo se cerró por quedar bajo el mínimo en la confirmación final. Nulo: no pasó.';
 
 -- ---------- Datos para la orden de pago ----------
 -- Una fila por alumno, aunque lleve dos cursos. Sin copia en audit_log: son datos personales.
@@ -122,13 +126,14 @@ end $$;
 revoke all on function public.submit_summer_payment(uuid, uuid[], jsonb) from public, anon;
 grant execute on function public.submit_summer_payment(uuid, uuid[], jsonb) to authenticated;
 
--- ---------- Cierre: quien no llenó sus datos sale de la lista y el precio queda fijo ----------
+-- ---------- Cierre: salen quienes no llenaron sus datos, se cierran los cursos bajo el mínimo y el precio queda fijo ----------
 create function public.close_summer_payment_internal(p_period_id uuid) returns void
 language plpgsql security definer set search_path to ''
 as $$
 declare
   per   public.academic_periods;
   v_out uuid[];
+  r     record;
 begin
   select * into per from public.academic_periods where id = p_period_id for update;
   if per.type is distinct from 'verano' or per.state::text <> 'confirmacion_pago' or per.payment_closed_at is not null then return; end if;
@@ -142,9 +147,42 @@ begin
     returning sv.student_id)
   select array_agg(distinct student_id) into v_out from fuera;
 
+  -- Va antes de cerrar cursos: summer_final_price_guard solo deja cambiarlos en este mismo cierre
   update public.academic_periods
      set payment_closed_at = now(), payment_closes_at = least(payment_closes_at, now())
    where id = p_period_id;
+
+  for r in
+    select scs.course_id, public.pretty_course_name(c.name) as name, coalesce(d.interested, 0) as n,
+           coalesce(scs.min_interested, per.default_min_interested) as m
+    from public.summer_course_settings scs
+    join public.courses c on c.id = scs.course_id
+    left join public.summer_demand_counts d on d.period_id = scs.period_id and d.course_id = scs.course_id
+    where scs.period_id = p_period_id and scs.status = 'confirmado'
+      and coalesce(d.interested, 0) < coalesce(scs.min_interested, per.default_min_interested)
+  loop
+    update public.summer_course_settings
+       set status = 'descartado', sections_opened = null, payment_dropped_at = now(), updated_at = now(),
+           note = format('Quedó bajo el mínimo en la confirmación final (%s de %s)', r.n, r.m)
+     where period_id = p_period_id and course_id = r.course_id;
+    update public.sections set is_open = false where period_id = p_period_id and course_id = r.course_id;
+    perform public.notify(public.secretary_ids(), 'sondeo', r.name || ' se cerró',
+      format('En la confirmación final quedaron %s de %s alumnos necesarios.', r.n, r.m), '/secretaria/horarios');
+    perform public.notify(
+      array(select sv.student_id from public.summer_selections se
+            join public.summer_surveys sv on sv.id = se.survey_id
+            where sv.period_id = p_period_id and se.course_id = r.course_id and se.withdrawn_at is null),
+      'sondeo', r.name || ' se cerró',
+      format('En la confirmación final quedaron %s de %s alumnos necesarios. No se te cobrará este curso.', r.n, r.m), '/verano');
+  end loop;
+
+  -- Quien se quedó sin cursos no necesita orden de pago: sus datos se borran
+  delete from public.summer_payment_data d
+   using public.summer_surveys sv
+   where sv.id = d.survey_id and sv.period_id = p_period_id
+     and not exists (select 1 from public.summer_selections se
+                     join public.summer_course_settings scs on scs.period_id = p_period_id and scs.course_id = se.course_id and scs.status = 'confirmado'
+                     where se.survey_id = sv.id and se.withdrawn_at is null);
 
   perform public.notify(v_out, 'sondeo', per.name || ': saliste de la lista',
     'No llenaste tus datos para la orden de pago antes del cierre, así que ya no cuentas en tus cursos de verano.', '/verano');
@@ -178,15 +216,17 @@ language sql stable security definer set search_path to ''
 as $$
   select p.id, p.full_name, p.code, p.email, regexp_replace(s.name, '^Escuela Profesional de ', ''),
          c.id, c.code, c.name,
-         case when se.withdrawn_at is null then v.price_per_student end,
-         case when se.withdrawn_at is null and d.survey_id is not null then 'sigue'
+         case when se.withdrawn_at is null and scs.status = 'confirmado' then v.price_per_student end,
+         case when scs.status <> 'confirmado' then 'curso_cerrado'
+              when se.withdrawn_at is null and d.survey_id is not null then 'sigue'
               when se.withdrawn_at is null then 'falta'
               when sv.payment_confirmed_at is null then 'no_respondio'
               else 'se_retiro' end,
          d.document_number, d.first_names, d.paternal_surname, d.maternal_surname, d.address, d.phone, d.bank
   from public.summer_surveys sv
   join public.summer_selections se on se.survey_id = sv.id and (se.withdrawn_at is null or se.withdrawn_at = se.payment_withdrawn_at)
-  join public.summer_course_settings scs on scs.period_id = sv.period_id and scs.course_id = se.course_id and scs.status = 'confirmado'
+  join public.summer_course_settings scs on scs.period_id = sv.period_id and scs.course_id = se.course_id
+       and (scs.status = 'confirmado' or scs.payment_dropped_at is not null)
   join public.courses c on c.id = se.course_id
   join public.profiles p on p.id = sv.student_id
   left join public.schools s on s.id = p.school_id
@@ -220,7 +260,10 @@ create or replace function public.summer_final_price_guard() returns trigger
 language plpgsql set search_path to ''
 as $$
 begin
-  if public.summer_is_final(new.period_id) then
+  -- El propio cierre de la confirmación final sí cierra los cursos que quedaron bajo el mínimo
+  if public.summer_is_final(new.period_id)
+     and not exists (select 1 from public.academic_periods
+                      where id = new.period_id and state::text = 'confirmacion_pago' and payment_closed_at = now()) then
     raise exception 'Los cursos y precios del verano ya son definitivos: no se pueden cambiar';
   end if;
   return new;
@@ -239,19 +282,21 @@ create trigger academic_periods_summer_hour_cost_guard
         and old.hour_cost is distinct from new.hour_cost)
   execute function public.summer_final_hour_cost_guard();
 
--- Cerrada la confirmación, su fecha no se mueve
+-- Cerrada la confirmación, su fecha no se mueve y solo queda publicar
 create function public.summer_payment_date_guard() returns trigger
 language plpgsql set search_path to ''
 as $$
 begin
-  raise exception 'La confirmación final ya cerró: la fecha no se puede cambiar';
+  raise exception 'La confirmación final ya cerró y es definitiva';
 end $$;
 revoke all on function public.summer_payment_date_guard() from public, anon, authenticated;
 create trigger academic_periods_payment_date_guard
-  before update of payment_closes_at on public.academic_periods
+  before update of payment_closes_at, payment_closed_at, state on public.academic_periods
   for each row
-  when (old.payment_closed_at is not null and new.payment_closed_at is not null
-        and old.payment_closes_at is distinct from new.payment_closes_at)
+  when (old.payment_closed_at is not null
+        and (old.payment_closes_at is distinct from new.payment_closes_at
+             or old.payment_closed_at is distinct from new.payment_closed_at
+             or new.state not in ('confirmacion_pago', 'horario_publicado', 'cerrado')))
   execute function public.summer_payment_date_guard();
 
 -- ---------- Etapas, publicación, cierre por fecha y Telegram ----------
@@ -287,11 +332,7 @@ $a$,
     end if;
   end if;
 
-  -- Al entrar o volver atrás, la confirmación final empieza sin cerrar
-  update public.academic_periods
-     set state = p_state,
-         payment_closed_at = case when p_state::text in ('horario_publicado', 'cerrado') then payment_closed_at end
-   where id = p_period_id returning * into v;
+  update public.academic_periods set state = p_state where id = p_period_id returning * into v;
 $b$),
     ('set_period_state',
      $a$  elsif v.type = 'verano' and p_state::text = 'cursos_en_evaluacion' then$a$,
@@ -303,7 +344,7 @@ $b$),
             where sv.period_id = p_period_id),
       'sondeo', v.name || ': confirma tus cursos y llena tus datos',
       'Decide si sigues o te retiras, y llena tus datos para la orden de pago. Tienes hasta el ' ||
-        to_char(v.payment_closes_at at time zone 'America/Lima', 'DD/MM HH24:MI') || '; si no los llenas, sales de la lista.', '/verano');
+        to_char(v.payment_closes_at at time zone 'America/Lima', 'DD/MM HH24:MI') || '; si no los llenas, sales de la lista. Un curso que quede bajo su mínimo se cierra.', '/verano');
   elsif v.type = 'verano' and p_state::text = 'cursos_en_evaluacion' then$b$),
 
     ('publish_schedule',

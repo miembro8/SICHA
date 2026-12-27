@@ -159,7 +159,7 @@ function Publish({ p, busy, run }) {
       <>
         <p className="admin__muted">Podrás publicar el horario guía cuando cierre la confirmación final.</p>
         <ConfirmButton variant="ghost" label="Cerrar la confirmación ahora" yes="Sí, cerrar" disabled={busy}
-          ask="Los alumnos que no llenaron sus datos salen de la lista y el precio queda fijo. Se les avisará."
+          ask="Los alumnos que no llenaron sus datos salen de la lista, los cursos que queden bajo su mínimo se cierran y el precio queda fijo. Se avisará a los alumnos. No se deshace."
           onConfirm={() => run(() => closePayment(p.id))} />
       </>
     )
@@ -270,7 +270,7 @@ export default function SummerPeriod({ p, busy, run }) {
         </details>
       )}
 
-      {index > 0 && !published && (
+      {index > 0 && !published && !p.payment_closed_at && (
         <details>
           <summary>Más opciones</summary>
           <div className="stage__more">

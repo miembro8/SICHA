@@ -203,7 +203,7 @@ export default function AdminSummer() {
 
   return (
     <div className="admin">
-      {locked && <PaymentList period={period} refreshKey={rows} />}
+      {locked && <PaymentList period={period} demand={rows} />}
       {waitingToOpen.length > 0 && (
         <div className="alert alert--warning">
           <strong>{waitingToOpen.length === 1 ? 'Un curso sin abrir ya llegó al mínimo:' : 'Hay cursos sin abrir que ya llegaron al mínimo:'}</strong>

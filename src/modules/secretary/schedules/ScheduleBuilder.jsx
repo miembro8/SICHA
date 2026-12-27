@@ -74,7 +74,7 @@ export default function ScheduleBuilder() {
   // Una vez que los alumnos lo ven en el sondeo 2 queda fijo, salvo que falte el horario de otra sección
   const isFixed = isSummer && SHARED_IS_FIXED.includes(period?.state) && !!proposal?.shared_at && !missingSection
   const canShare = isSummer && !isFixed && ['cursos_en_evaluacion', ...SHARED_IS_FIXED].includes(period?.state)
-  const isFinal = isSummer && ['horario_publicado', 'cerrado'].includes(period?.state)   // guía publicada: definitivo
+  const isFinal = isSummer && ['confirmacion_pago', 'horario_publicado', 'cerrado'].includes(period?.state)   // desde la confirmación final no cambia
   const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
 
   async function refreshChecks(id) {
@@ -359,7 +359,7 @@ export default function ScheduleBuilder() {
       {notOpening.length > 0 && <NotOpening courses={notOpening} />}
       {isFinal && (
         <div className="alert alert--info">
-          El horario guía ya se publicó y es definitivo. Si algo cambia, avísale al administrador por WhatsApp.
+          {period.state === 'confirmacion_pago' ? 'Los alumnos ya están confirmando con este horario' : 'El horario guía ya se publicó'} y es definitivo. Si algo cambia, avísale al administrador por WhatsApp.
         </div>
       )}
       {isSummer && isDraft && !isFinal && (

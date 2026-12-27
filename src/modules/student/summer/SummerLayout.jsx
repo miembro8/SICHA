@@ -10,6 +10,7 @@ import BuildingSchedules from './schedules/BuildingSchedules'
 import SummerPlan from './plan/SummerPlan'
 import SecondSurvey from './round2/SecondSurvey'
 import FinalCount from './round2/FinalCount'
+import { PublishedPayment } from './payment/PaymentSummary'
 import PaymentConfirmation from './payment/PaymentConfirmation'
 
 import './summer.css'
@@ -24,7 +25,7 @@ const STATE_COMPONENT = {
   confirmacion_pago:       PaymentConfirmation,
   horarios_en_elaboracion: BuildingSchedules,
   // En verano no se eligen secciones: la matrícula oficial de la UNI las asigna.
-  horario_publicado:       props => <SummerPlan {...props} mode="guide" />,
+  horario_publicado:       props => <div className="plan"><PublishedPayment {...props} /><SummerPlan {...props} mode="guide" /></div>,
   // Ya no se usa: queda por si hay un verano antiguo en ese estado
   cerrado:                 props => <SummerPlan {...props} mode="guide" />
 }
