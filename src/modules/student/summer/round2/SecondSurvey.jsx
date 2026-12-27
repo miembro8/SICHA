@@ -16,14 +16,16 @@ import CycleFilter, { matchesCycle, electiveLabel } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import PrereqList from '../shared/PrereqList'
 import CommitmentPicker from '../shared/CommitmentPicker'
+import CreditCounter, { sumCredits } from '../shared/CreditCounter'
 import CommitmentCharts from '../shared/CommitmentCharts'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
 import { groupLabels } from '../../../../shared/summerGroups'
-import { EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
+import { DEFAULT_SUMMER_CREDITS, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 const fmt = iso => (iso ? new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }).replace(/\.$/, '') : null)   // sin el punto de «p. m.»: lo pone la frase
 const nameOf = c => prettyCourseName(c.course_name) || c.course_code
+const namesOf = list => new Intl.ListFormat('es').format(list.map(nameOf))   // «A, B y C»
 const overlap = (a, b) => a.day_of_week === b.day_of_week && a.start_time < b.end_time && b.start_time < a.end_time
 // Dos cursos se cruzan si no hay ninguna combinación de grupos que se pueda llevar a la vez
 const coursesClash = (a, b) => {
@@ -100,7 +102,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const { rows: demand, reload: reloadDemand } = useSummerDemand(period.id)          // alumnos y precio, en vivo
   const liveOf = o => demand.find(d => d.course_id === o.course_id) ?? o
 
-  const MAX = period.max_courses_per_student ?? 2
+  const MAX = period.max_credits_per_student ?? DEFAULT_SUMMER_CREDITS   // créditos en total
   const closesAt = isChange ? period.change_closes_at : period.confirmation_closes_at
   const isOpen = period.current_state !== 'sondeo_2_cerrado' && (!closesAt || new Date() < new Date(closesAt))
   const historyIncludesCurrent = record?.last_period_code === EXPECTED_LAST_PERIOD_CODE
@@ -134,19 +136,23 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const chosen = useMemo(
     () => picked.map(id => options.find(o => o.course_id === id)).filter(Boolean), [picked, options])
   const locked = options.filter(o => o.locked)
-  const limit = isChange ? Math.min(MAX, locked.length + slots) : MAX
+  const usedCredits = sumCredits(chosen)
+  // En el plazo de cambio, además, solo se reemplazan los cursos que no se abrieron
+  const canAdd = o => usedCredits + o.credits <= MAX && (!isChange || picked.length < locked.length + slots)
+  const isFull = chosen.length > 0 && !options.some(o => !picked.includes(o.course_id) && canAdd(o))
   // Plazo de cambio: «no llevar» es una decisión que se marca; sin marcar nada, todavía no decide
   const noOtherLabel = locked.length > 0 ? 'No llevar otro curso' : 'No llevar ningún curso'
   const undecided = isChange && !noOther && chosen.length === locked.length
 
-  const clash = chosen.length === 2 && coursesClash(chosen[0], chosen[1])
+  const clashIds = useMemo(() => new Set(chosen.flatMap((a, i) => chosen.slice(i + 1)
+    .filter(b => coursesClash(a, b)).flatMap(b => [a.course_id, b.course_id]))), [chosen])
   const gridSections = useMemo(() => chosen.flatMap(c => c.sections.map((sec, g) => ({
     section_id: `${c.course_id}-${sec.section_code}`, group_label: labelsOf(c)[g],
     course_id: c.course_id, course_code: c.course_code, course_name: c.course_name,
     color: getCourseColor(c.course_id),
     slots: sec.slots.map((s, i) => ({ ...s, id: i, day_of_week: dayName(s.day_of_week) }))
   }))), [chosen])
-  const clashKeys = useMemo(() => new Set(clash ? gridSections.map(s => s.section_id) : []), [clash, gridSections])
+  const clashKeys = useMemo(() => new Set(gridSections.filter(s => clashIds.has(s.course_id)).map(s => s.section_id)), [clashIds, gridSections])
 
   function toggle(o) {
     setError(null); setMsg(null)
@@ -208,8 +214,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       await load()
       setMsg(chosen.length === 0
         ? 'Decisión guardada: no llevarás ningún curso.'
-        : isChange && noOther ? `Decisión guardada: te quedas solo con ${chosen.map(nameOf).join(' y ')}.`
-        : `Decisión guardada: ${chosen.map(nameOf).join(' y ')}.`)
+        : isChange && noOther ? `Decisión guardada: te quedas solo con ${namesOf(chosen)}.`
+        : `Decisión guardada: ${namesOf(chosen)}.`)
     } catch (e) { setError(e.message) } finally { setSaving(false) }
   }
 
@@ -241,13 +247,13 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     const on = picked.includes(o.course_id)
     const isShown = expanded.includes(o.course_id)
     const hasSlots = o.sections.some(s => s.slots.length > 0)
-    const disabled = !isOpen || saving || o.locked || (!on && picked.length >= limit)
+    const disabled = !isOpen || saving || o.locked || (!on && !canAdd(o))
     return (
       <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
         <label className="round2-pick__main">
           <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
           <div className="round2-pick__body">
-            <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, electiveLabel(o)].filter(Boolean).join(' · ')} />
+            <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, `${o.credits} créditos`, electiveLabel(o)].filter(Boolean).join(' · ')} />
             <PickInfo option={o} live={liveOf(o)} expanded={isShown} />
           </div>
         </label>
@@ -277,11 +283,11 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         <div className="alert alert--info">
           <strong>Plazo para cambiar de curso.</strong> Un curso que elegiste no se abre este verano.
           Puedes pasar a otro que sí se abre o decidir que no llevas {locked.length > 0 ? 'otro' : 'ninguno'}{closesAt && <>, hasta el <strong>{fmt(closesAt)}</strong></>}.
-          {locked.length > 0 && ' Tu otro curso se mantiene.'}
+          {locked.length > 0 && ' Lo demás que elegiste se mantiene.'}
         </div>
       ) : isOpen ? (
         <div className="alert alert--info">
-          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX}: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
+          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX} créditos en total sumando los de cada curso: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
           El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
         </div>
@@ -319,7 +325,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                   <p className="u-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
                     {survey?.change_confirmed_at
                       ? `Respondiste el ${fmt(survey.change_confirmed_at)}. ${isOpen ? 'Puedes cambiar de idea hasta el cierre del plazo.' : ''}`
-                      : isOpen && `Si no respondes, te quedas ${locked.length > 0 ? 'solo con tu otro curso' : 'sin ningún curso'}.`}
+                      : isOpen && `Si no respondes, te quedas ${locked.length > 0 ? 'solo con lo demás que elegiste' : 'sin ningún curso'}.`}
                   </p>
                 )}
                 {!isChange && (
@@ -334,8 +340,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
             <Card title={isChange ? 'Cursos que sí se abren' : isOpen ? 'Elige tus cursos' : 'Cursos del sondeo 2'}>
               {!isChange && !historyIncludesCurrent && creditsField}
-              <div className={`counter ${picked.length >= limit ? 'is-full' : ''}`} style={{ marginBottom: 12 }}>
-                Cursos elegidos: {picked.length}/{limit}
+              <div style={{ marginBottom: 12 }}>
+                <CreditCounter courses={chosen} max={MAX} full={isFull} />
               </div>
               {!isChange && options.length > 0 && (
                 <CycleFilter courses={options} value={cycleFilter} onChange={setCycleFilter} />
@@ -369,7 +375,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                     <div className="round2-pick__body">
                       <strong>{noOtherLabel}</strong>
                       <span className="u-muted">{locked.length > 0
-                        ? `Te quedas solo con ${locked.map(nameOf).join(' y ')}.`
+                        ? `Te quedas solo con ${namesOf(locked)}.`
                         : 'Este verano no llevarás cursos.'}</span>
                     </div>
                   </label>
@@ -386,7 +392,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           <div className="plan__side">
             {options.length > 0 && (
               <Card title="Horario de lo que elegiste">
-                {clash && <div className="alert alert--warning">Estos dos cursos se cruzan: tendrás clases a la misma hora.</div>}
+                {clashIds.size > 0 && <div className="alert alert--warning">Se cruzan: {chosen.filter(c => clashIds.has(c.course_id)).map(nameOf).join(', ')}. Tendrás clases a la misma hora.</div>}
                 {chosen.length === 0
                   ? <p className="u-muted" style={{ margin: 0 }}>Cuando elijas un curso, su horario aparece aquí.</p>
                   : gridSections.every(s => s.slots.length === 0)

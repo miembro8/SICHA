@@ -46,7 +46,7 @@ function textoCambios(tipo: string, nombre: string, cambios: Fila[]): string | n
     return `<b>👩‍🏫 ${nombre}: ${uno ? 'cambió el docente' : 'cambiaron docentes'}</b>\n\n${cuerpo}\n\nEl horario puede cambiar; te aviso cuando salga el nuevo.${PIE}`
   }
   const que = nuevo ? (uno ? 'ya hay un horario' : 'ya hay horarios') : uno ? 'cambió un horario' : 'cambiaron horarios'
-  return `<b>🗓 ${nombre}: ${que}</b>\n\n${cuerpo}\n\nRevisa que no se cruce con tu otro curso en ${WEB_URL}${PIE}`
+  return `<b>🗓 ${nombre}: ${que}</b>\n\n${cuerpo}\n\nRevisa que no se cruce con tus otros cursos en ${WEB_URL}${PIE}`
 }
 
 async function textoPrecioFinal(db: Deps['db'], periodo: string, nombre: string): Promise<string | null> {
@@ -94,7 +94,7 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
   if (a.tipo === 'etapa') {
     switch (p.state) {
       case 'sondeo_abierto':
-        return `<b>☀️ ${nombre}: se abrió el sondeo 1</b>\n\nElige hasta 2 cursos en ${WEB_URL}${cierra(p.survey_closes_at)}${PIE}`
+        return `<b>☀️ ${nombre}: se abrió el sondeo 1</b>\n\nElige tus cursos, hasta 11 créditos en total, en ${WEB_URL}${cierra(p.survey_closes_at)}${PIE}`
       case 'cursos_en_evaluacion':
         return `<b>🔒 ${nombre}: cerró el sondeo 1</b>\n\nAhora se evalúa qué cursos se pueden abrir. En el sondeo 2 podrás decidir de nuevo; te aviso cuando empiece.` +
           (vigente(p.confirmation_closes_at) ? `\n\n📅 El sondeo 2 cerrará el <b>${esc(fecha(p.confirmation_closes_at))}</b>.` : '') + PIE
