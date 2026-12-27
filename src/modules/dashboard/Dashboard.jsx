@@ -69,7 +69,6 @@ const LINKS = {
   ],
   admin: [
     { to: '/admin/verano', icon: 'chart', title: 'Demanda de verano', desc: 'Gráficos, mínimos y cursos que se abren.' },
-    { to: '/secretaria/horarios', icon: 'edit', title: 'Armar horarios', desc: 'Lo que ve y hace la secretaría.' },
     { to: '/admin/usuarios', icon: 'users', title: 'Usuarios y roles', desc: 'Da acceso a la secretaría y cambia roles.' },
     { to: '/admin/periodos', icon: 'layers', title: 'Periodos', desc: 'Cambia etapas y publica horarios.' }
   ],
