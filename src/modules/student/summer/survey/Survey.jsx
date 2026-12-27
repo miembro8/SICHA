@@ -40,6 +40,7 @@ export default function Survey({ period, profile }) {
   const [discarded, setDiscarded]                   = useState([])   // elegidos que el admin descartó
   const [letters, setLetters]                       = useState(new Set())   // se abren con carta
   const [savedIds, setSavedIds]                     = useState([])   // cursos ya guardados en la base
+  const [unsignedIds, setUnsignedIds]               = useState([])   // guardados, con carta y sin su firma
   const [cycleFilter, setCycleFilter]               = useState('')
   const [selected, setSelected]                     = useState([])
   const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
@@ -116,6 +117,7 @@ export default function Survey({ period, profile }) {
             }))
             setSelected(mapped)
             setSavedIds(mapped.map(m => m.course.course_id))
+            setUnsignedIds(existing.survey_courses.filter(sc => sc.signature_pending).map(sc => sc.course_id))
             setLocked(mapped.length > 0)
           }
 
@@ -202,8 +204,9 @@ export default function Survey({ period, profile }) {
   const isSelected = (courseId) =>
     selected.some(s => s.course.course_id === courseId)
 
-  // Con carta y ya guardado, el alumno no puede quitarlo
-  const isFixed = (courseId) => letters.has(courseId) && savedIds.includes(courseId)
+  // 'fixed': firmó la carta y no puede quitarlo. 'unsigned': falta su firma. 'new': todavía no lo guarda
+  const letterStatus = (courseId) =>
+    unsignedIds.includes(courseId) ? 'unsigned' : letters.has(courseId) && savedIds.includes(courseId) ? 'fixed' : 'new'
 
   const usedCredits = sumCredits(selected.map(s => s.course))
   const fits = (course) => usedCredits + course.credits <= MAX
@@ -342,6 +345,8 @@ export default function Survey({ period, profile }) {
       if (hasPersistedSurvey) {
         await removeSurveyCourse(period.id, course.course_id)
         setVotes(v => v + 1)
+        setSavedIds(ids => ids.filter(id => id !== course.course_id))
+        setUnsignedIds(ids => ids.filter(id => id !== course.course_id))
       }
       setSelected(sel => sel.filter(s => s.course.course_id !== course.course_id))
       setLocked(false)
@@ -402,6 +407,13 @@ export default function Survey({ period, profile }) {
         credits: Number(savedCredits),
         courses: payload
       })
+
+      // Un curso con carta recién elegido queda sin firma. Si esta lectura falla, el sondeo igual ya se guardó
+      const [after, withLetter] = await Promise.all([getSurvey(profile.id, period.id), getLetterCourseIds(period.id)]).catch(() => [])
+      if (after) {
+        setLetters(withLetter)
+        setUnsignedIds(after.survey_courses.filter(sc => sc.signature_pending).map(sc => sc.course_id))
+      }
 
       setSaved(true)
       setSavedIds(selected.map(s => s.course.course_id))
@@ -576,7 +588,7 @@ export default function Survey({ period, profile }) {
               const picked      = isSelected(course.course_id)
               const loadingThis = loadingPrereqs.has(course.course_id)
               const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
-              const disabled    = !isOpen || (picked && (locked || isFixed(course.course_id))) || loadingThis || blocked ||
+              const disabled    = !isOpen || (picked && (locked || letterStatus(course.course_id) === 'fixed')) || loadingThis || blocked ||
                                   (!fits(course) && !picked)
               return (
                 <label
@@ -649,7 +661,7 @@ export default function Survey({ period, profile }) {
               data={s}
               isOpen={isOpen && !locked}   // campos editables
               hasLetter={letters.has(s.course.course_id)}
-              isFixed={isFixed(s.course.course_id)}
+              letterStatus={letterStatus(s.course.course_id)}
               canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
               selectedCourseIds={selectedCourseIds}
               onChangePrereq={(prereqId, approved) =>

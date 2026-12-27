@@ -7,7 +7,7 @@ export default function SurveyCourseCard({
   data,
   isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
   hasLetter = false,   // se abre con carta
-  isFixed = false,     // con carta y ya guardado: no se puede quitar
+  letterStatus = 'new', // ver LetterNote; 'fixed': no se puede quitar
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)
   selectedCourseIds = [],
   onChangePrereq,
@@ -27,7 +27,7 @@ export default function SurveyCourseCard({
             {course.course_code}{course.cycle_in_plan != null && ` · Ciclo ${course.cycle_in_plan}`}
           </div>
         </div>
-        {canRemove && !isFixed && (
+        {canRemove && letterStatus !== 'fixed' && (
           <button
             type="button"
             onClick={onRemove}
@@ -38,7 +38,7 @@ export default function SurveyCourseCard({
         )}
       </div>
 
-      {hasLetter && <LetterNote fixed={isFixed} />}
+      {hasLetter && <LetterNote status={letterStatus} canChange={canRemove} />}
 
       {onCommit && (
         <CommitmentPicker id={course.course_id} courseName={prettyCourseName(course.course_name) || course.course_code}

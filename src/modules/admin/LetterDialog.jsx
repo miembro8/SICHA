@@ -6,8 +6,9 @@ import { prettyPersonName } from '../../shared/personName'
 import '../approvals/approvals.css'
 
 /* Curso bajo el mínimo: recuerda la carta y muestra a los alumnos marcados para compararlos con ella.
+   `teachers`: docentes asignados; sin docente no hay carta (el horario y el precio pueden faltar).
    `onOpen`: abrir sin carta (solo si todavía no está abierto). `onLetter(ids)`: abrir, si hace falta, y marcar la carta. */
-export default function LetterDialog({ periodId, course, min, isOpen, onOpen, onLetter, onClose }) {
+export default function LetterDialog({ periodId, course, min, teachers, isOpen, onOpen, onLetter, onClose }) {
   const [students, setStudents] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -34,6 +35,9 @@ export default function LetterDialog({ periodId, course, min, isOpen, onOpen, on
         <p className="modal__hint">
           El mínimo es {min}. {isOpen ? 'Para que no se cierre' : 'Para abrirlo así'} necesitas una carta en la que los alumnos acuerdan llevar el curso.
         </p>
+        <p className="modal__hint">
+          <strong>Docente:</strong> {teachers.length ? teachers.join(' y ') : 'falta asignarlo. Sin docente no se puede marcar la carta.'}
+        </p>
         {extra > 0 && (
           <div className="alert alert--warning">
             El costo se divide entre menos alumnos: con {n} en lugar de {min}, cada uno pagaría {extra} % más.
@@ -50,6 +54,7 @@ export default function LetterDialog({ periodId, course, min, isOpen, onOpen, on
             <p className="modal__hint">
               Al confirmar, quedan fijos: ya no podrán quitar el curso ni retirarse, y SICHA no lo cerrará por falta de alumnos.
               Si alguien no está en la carta, primero tiene que desmarcar el curso.
+              Quien lo elija después no contará hasta que registres su firma.
             </p>
           </>
         )}
@@ -57,7 +62,7 @@ export default function LetterDialog({ periodId, course, min, isOpen, onOpen, on
         <div className="modal__actions">
           <Button variant="ghost" disabled={busy} onClick={onClose}>Cancelar</Button>
           {!isOpen && <Button variant="ghost" disabled={busy} onClick={() => run(onOpen)}>Abrir sin carta todavía</Button>}
-          <Button disabled={busy || n === 0} onClick={() => run(() => onLetter(students.map(s => s.id)))}>
+          <Button disabled={busy || n === 0 || teachers.length === 0} onClick={() => run(() => onLetter(students.map(s => s.id)))}>
             {busy ? 'Guardando…' : isOpen ? 'La carta coincide' : 'La carta coincide, abrir'}
           </Button>
         </div>
