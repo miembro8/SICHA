@@ -1,6 +1,6 @@
 // Avisos automáticos: la base anota qué pasó (telegram_avisos) y aquí se escribe y se envía.
 
-import { esc, falta, fecha, nombreCurso, WEB_URL, type Deps } from './bot.ts'
+import { esc, falta, fecha, nombreCurso, soles, WEB_URL, type Deps } from './bot.ts'
 
 // deno-lint-ignore no-explicit-any
 type Fila = Record<string, any>
@@ -19,10 +19,61 @@ async function listaCursos(db: Deps['db'], periodo: string, ids?: string[]): Pro
   return filas.length > 30 ? [...filas.slice(0, 30), `… y ${filas.length - 30} más en /verano`] : filas
 }
 
+const MAX_CAMBIOS = 20 // caben de sobra en un mensaje (4096 caracteres)
+const titulo = (r: Fila) => `<b>${esc(nombreCurso(r.name ?? r.course_name))}</b> <i>${esc(r.code ?? r.course_code)}</i>`
+// Los docentes se guardan en mayúsculas, uno por línea
+const docentes = (t: string) => esc(t.split('\n').map((n) =>
+  n.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())).join(' y '))
+
+function textoCambios(tipo: string, nombre: string, cambios: Fila[]): string | null {
+  if (!cambios.length) return null
+  const uno = cambios.length === 1
+  const nuevo = cambios.every((c) => c.antes == null)
+  const lista = cambios.slice(0, MAX_CAMBIOS).map((c) => {
+    if (tipo === 'precio') {
+      return `${titulo(c)}\n` + (c.antes == null ? '' : `Antes: ${soles(c.antes)}\nAhora: `) + `<b>${soles(c.ahora)}</b> por alumno`
+    }
+    if (tipo === 'docente') return `${titulo(c)}\nAntes: ${docentes(c.antes)}\nAhora: <b>${docentes(c.ahora)}</b>`
+    return `${titulo(c)}\n` + (c.docentes ? `Docente: ${docentes(c.docentes)}\n` : '') +
+      (c.antes == null ? '' : `\nAntes:\n${esc(c.antes)}\n\nAhora:\n`) + `<b>${esc(c.ahora)}</b>`
+  })
+  if (cambios.length > MAX_CAMBIOS) lista.push(`… y ${cambios.length - MAX_CAMBIOS} más en ${WEB_URL}`)
+  const cuerpo = lista.join('\n\n')
+  if (tipo === 'precio') {
+    return `<b>💰 ${nombre}: ${nuevo ? 'ya hay precio' : 'cambió el precio'}</b>\n\n${cuerpo}\n\nEs un estimado: también se mueve según cuántos alumnos haya. Míralo en /precios${PIE}`
+  }
+  if (tipo === 'docente') {
+    return `<b>👩‍🏫 ${nombre}: ${uno ? 'cambió el docente' : 'cambiaron docentes'}</b>\n\n${cuerpo}\n\nEl horario puede cambiar; te aviso cuando salga el nuevo.${PIE}`
+  }
+  const que = nuevo ? (uno ? 'ya hay un horario' : 'ya hay horarios') : uno ? 'cambió un horario' : 'cambiaron horarios'
+  return `<b>🗓 ${nombre}: ${que}</b>\n\n${cuerpo}\n\nRevisa que no se cruce con tu otro curso en ${WEB_URL}${PIE}`
+}
+
+async function textoPrecioFinal(db: Deps['db'], periodo: string, nombre: string): Promise<string | null> {
+  const [d, s] = await Promise.all([
+    db.from('v_summer_demand').select('course_id, course_code, course_name, course_status, interested, min_interested, price_per_student')
+      .eq('period_id', periodo).in('course_status', ['confirmado', 'descartado']).order('course_name'),
+    db.from('summer_course_settings').select('course_id, payment_dropped_at').eq('period_id', periodo),
+  ])
+  if (d.error || s.error) throw d.error ?? s.error
+  const cerrados = new Set((s.data ?? []).filter((r: Fila) => r.payment_dropped_at).map((r: Fila) => r.course_id))
+  const alumnos = (n: unknown) => `${n} alumno${Number(n) === 1 ? '' : 's'}`
+  const abren = (d.data ?? []).filter((r: Fila) => r.course_status === 'confirmado' && r.price_per_student != null)
+  const lista = [
+    ...abren.map((r: Fila) => `✅ ${titulo(r)}\n<b>${soles(r.price_per_student)}</b> por alumno · ${alumnos(r.interested)}`),
+    ...(d.data ?? []).filter((r: Fila) => cerrados.has(r.course_id))
+      .map((r: Fila) => `❌ ${titulo(r)}\nSe cerró: quedaron ${r.interested} de ${alumnos(r.min_interested)}`),
+  ]
+  if (!lista.length) return null
+  if (lista.length > MAX_CAMBIOS) lista.splice(MAX_CAMBIOS, lista.length, `… y ${lista.length - MAX_CAMBIOS} más en ${WEB_URL}`)
+  return `<b>🔒 ${nombre}: ${abren.length ? 'precios definitivos' : 'cerró la confirmación final'}</b>\n\n${lista.join('\n\n')}` +
+    (abren.length ? '\n\nLos precios ya no cambian.' : '') + PIE
+}
+
 // Texto del aviso con los datos de ahora, o null si ya no corresponde enviarlo
 export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Promise<string | null> {
   const { data: p, error } = await db.from('academic_periods')
-    .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at')
+    .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_closed_at')
     .eq('id', a.period_id).maybeSingle()
   if (error) throw error
   if (!p?.is_active || p.type !== 'verano') return null
@@ -83,6 +134,14 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
     return `<b>📅 ${nombre}: fecha del ${cual}</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}.\n` +
       (abierto ? `Ya está abierto: elige tus cursos en ${WEB_URL}` : 'Todavía no se abre; te aviso por aquí cuando empiece.') + PIE
   }
+
+  if (['precio', 'docente', 'horario'].includes(a.tipo)) {
+    const { data, error: e } = await db.rpc('telegram_ver_cambios', { p_aviso_id: a.id })
+    if (e) throw e
+    return textoCambios(a.tipo, nombre, data ?? [])
+  }
+
+  if (a.tipo === 'precio_final') return p.payment_closed_at ? await textoPrecioFinal(db, p.id, nombre) : null
 
   if (a.tipo === 'cursos') {
     const cursos = await listaCursos(db, p.id, a.curso_ids)

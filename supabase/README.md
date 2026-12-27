@@ -25,6 +25,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227040000_avisos_telegram_10_segundos` | Etapas y fechas a los 10 segundos. |
 | `20261227060000_etapa_orden_de_pago` | Agrega la etapa `confirmacion_pago`. Va aparte, como el rol de secretaría. |
 | `20261227060100_orden_de_pago` | Confirmación final del verano: seguir o retirarse, datos para la orden de pago (`summer_payment_data`, solo los ven el alumno y el admin), cierre con precio fijo y lista para el Excel. |
+| `20261227070000_avisos_telegram_cambios` | Telegram avisa cambios de precio, docente y horario, y el precio definitivo. |
 
 ## Reglas que hace cumplir la base
 
