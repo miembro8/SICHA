@@ -6,7 +6,7 @@ export default function BuildingSchedules({ period }) {
     <Card title="Horarios en elaboración">
       <div className="alert alert--info">
         La secretaría está armando los horarios de los cursos confirmados.
-        Cuando terminen, el administrador publica el horario guía.
+        Cuando terminen, el tercio estudiantil publica el horario guía.
       </div>
 
       <EmptyState

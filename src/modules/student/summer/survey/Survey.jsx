@@ -56,7 +56,7 @@ export default function Survey({ period, profile }) {
     ;(async () => {
       try {
         if (!profile?.school_id) {
-          throw new Error('Tu perfil no tiene una escuela asignada. Pide al administrador que la registre.')
+          throw new Error('Tu perfil no tiene una escuela asignada. Pide al tercio estudiantil que la registre.')
         }
 
         const [baseRecord, existing, dropped] = await Promise.all([

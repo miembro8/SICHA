@@ -143,7 +143,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <EmptyState
         icon="🗓️"
         title="El horario todavía no está listo"
-        description="Cuando el administrador abra la elaboración de horarios, aquí verás el horario de referencia."
+        description="Cuando el tercio estudiantil abra la elaboración de horarios, aquí verás el horario de referencia."
       />
     )
   }
@@ -155,7 +155,7 @@ export default function SchedulePage({ periodId: propPeriodId }) {
       <EmptyState
         icon="🗓️"
         title="Aún no hay horarios publicados"
-        description="Cuando el administrador publique el horario, aparecerá aquí."
+        description="Cuando el tercio estudiantil publique el horario, aparecerá aquí."
       />
     )
   }
