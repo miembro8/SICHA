@@ -10,23 +10,13 @@ export async function listUsers() {
   return data ?? []
 }
 
-export async function setUserRole(userId, role, schoolId = null) {
-  const { error } = await supabase.rpc('set_user_role', {
-    p_user_id: userId,
-    p_role: role,
-    p_school_id: schoolId
-  })
-  if (error) throw error
-}
-
-export async function setUserActive(userId, active) {
-  const { error } = await supabase.rpc('set_user_active', { p_user_id: userId, p_active: active })
-  if (error) throw error
-}
-
 /* Correo que podrá entrar con Google como secretaría */
 export async function addSecretary({ email, fullName }) {
   const { error } = await supabase.rpc('add_secretary', { p_email: email, p_full_name: fullName })
+  // El mensaje de la base manda a «Cambiar rol», un botón que la web ya no tiene
+  if (error?.message.includes('Esa persona ya entró a SICHA')) {
+    throw new Error('Esa persona ya entró a SICHA. Búscala en la lista para ver su rol; aquí no se puede cambiar.')
+  }
   if (error) throw error
 }
 
