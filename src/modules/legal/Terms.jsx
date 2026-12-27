@@ -9,7 +9,7 @@ export default function Terms() {
         <li><strong>No es la matrícula oficial.</strong> Responder un sondeo o guardar un horario no te matricula ni te reserva una vacante. La matrícula se hace en el sistema de la UNI.</li>
         <li>Los horarios y los cursos por abrir pueden cambiar. Confirma siempre la información oficial.</li>
         <li>Usa solo tu propia cuenta y da respuestas verdaderas: con ellas se decide qué cursos se abren.</li>
-        <li>El administrador puede desactivar una cuenta que se use mal.</li>
+        <li>El tercio estudiantil puede desactivar una cuenta que se use mal.</li>
         <li>Si tienes dudas o problemas con SICHA, escribe a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</li>
       </ul>
     </LegalPage>

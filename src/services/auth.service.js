@@ -18,7 +18,7 @@ export function googleErrorMessage() {
   if (!oauthError) return null
   if (oauthError.code === 'access_denied') return 'No se completó el ingreso con Google. Inténtalo de nuevo.'
   if (/saving new user/i.test(oauthError.description)) {
-    return 'Ese correo no está en las listas de SICHA. Entra con tu correo UNI (@uni.pe o @uni.edu.pe). Si ya lo hiciste, avisa al administrador.'
+    return 'Ese correo no está en las listas de SICHA. Entra con tu correo UNI (@uni.pe o @uni.edu.pe). Si ya lo hiciste, avisa al tercio estudiantil.'
   }
   return 'No se pudo entrar con Google. Inténtalo de nuevo en unos minutos.'
 }

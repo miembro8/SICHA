@@ -40,7 +40,7 @@ const NOT_YET = 'todavía no disponible'
 // La lista viene ordenada: primero los abiertos. Los descartados por el admin no llegan
 const GROUPS = [
   { status: 'confirmado', title: 'Cursos abiertos' },
-  { status: 'en_sondeo',  title: 'Todavía no se abren', hint: 'También puedes elegirlos: tu voto cuenta. Si un curso llega al mínimo, el administrador decide si lo abre.' }
+  { status: 'en_sondeo',  title: 'Todavía no se abren', hint: 'También puedes elegirlos: tu voto cuenta. Si un curso llega al mínimo, el tercio estudiantil decide si lo abre.' }
 ]
 
 /* Precio y alumnos primero, luego el docente. Los días y horas van plegados;
