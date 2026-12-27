@@ -18,9 +18,9 @@ export const NEGRITA_ASSISTANTS = [
   {
     key: 'matricula',
     icon: '📚',
-    title: 'Matrícula regular',
+    title: 'Matrícula',
     description:
-      'Guía paso a paso sobre el proceso de matrícula, fechas, requisitos y solución de problemas frecuentes.',
+      'Guía paso a paso sobre la matrícula del ciclo regular y de verano: fechas, requisitos y problemas frecuentes.',
     url: 'https://gemini.google.com/gem/1cGQIJsY6J5Wam976MEPG05gDKLsDzF0p?usp=sharing'
   },
   {
