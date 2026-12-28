@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { busyFetch } from './busyFetch'
 
 const url  = import.meta.env.VITE_SUPABASE_URL
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -40,6 +41,7 @@ function withoutGoogleKeys(value) {
 }
 
 export const supabase = createClient(url, anon, {
+  global: { fetch: busyFetch },
   auth: {
     persistSession: true,
     autoRefreshToken: true,

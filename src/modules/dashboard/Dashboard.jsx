@@ -60,7 +60,7 @@ async function loadStats(role, profile) {
 
 const LINKS = {
   student: [
-    { to: '/verano', icon: 'summer', title: 'Ciclo de verano', desc: 'Elige hasta 11 créditos en cursos y mira la demanda en vivo.' },
+    { to: '/verano', icon: 'summer', title: 'Ciclo de verano', desc: 'Elige hasta 11 créditos en cursos y mira la demanda.' },
     { to: '/regular/horarios', icon: 'calendar', title: 'Arma tu horario', desc: 'Prueba combinaciones y detecta cruces.' },
     { to: '/regular/solicitudes', icon: 'swap', title: 'Pedir un cambio', desc: 'Propón otro día u hora para una sección.' }
   ],

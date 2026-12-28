@@ -6,9 +6,9 @@ import { prettyCourseName } from '../shared/courseName'
 import Icon from './Icon'
 import './NotificationBell.css'
 
-/* Se consulta cada minuto con la pestaña visible, en vez de abrir una conexión en
- * tiempo real por persona: el plan gratis tiene un tope y lo usa la demanda en vivo. */
-const REFRESH_MS = 60_000
+/* Se consulta cada 3 minutos con la pestaña visible (y al abrirla), en vez de abrir una conexión en
+ * tiempo real por persona: el plan gratis no lo soporta con cientos de alumnos. */
+const REFRESH_MS = 180_000
 
 const ROLE_NAME = { student: 'Estudiante', secretary: 'Secretaría', admin: 'Administrador' }
 const COURSE = /\b([A-Z]{2,4}\d{2,3}) ([A-ZÁÉÍÓÚÜÑ]+(?: [A-ZÁÉÍÓÚÜÑ]+)*)(?![\wáéíóúüñ])/g
@@ -46,10 +46,12 @@ export default function NotificationBell() {
   const rootRef = useRef(null)
   const btnRef = useRef(null)
   const requestRef = useRef(0)   // descarta respuestas atrasadas
+  const lastRef = useRef(0)      // última consulta: cambiar de página o de pestaña no repite una reciente
 
   const load = useCallback(async () => {
     if (!userId) return
     const n = ++requestRef.current
+    lastRef.current = Date.now()
     try {
       const next = await getMyNotifications(userId)
       if (n === requestRef.current) { setData(next); setError(false) }
@@ -58,10 +60,11 @@ export default function NotificationBell() {
     }
   }, [userId])
 
-  useEffect(() => { load(); setOpen(false) }, [load, pathname])
+  useEffect(() => { load() }, [load])
+  useEffect(() => { setOpen(false) }, [pathname])
 
   useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') load() }
+    const refresh = () => { if (document.visibilityState === 'visible' && Date.now() - lastRef.current >= REFRESH_MS - 1_000) load() }
     const timer = setInterval(refresh, REFRESH_MS)
     document.addEventListener('visibilitychange', refresh)
     return () => {

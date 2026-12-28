@@ -205,7 +205,7 @@ export default function AdminSummer() {
         getTeacherHistory().then(setHistory, e => setError(e.message))
         if (p) {
           await load(p)
-          if (!gone) stop = watchDemand(`admin-demand-${p.id}`, p.id, () => load(p))
+          if (!gone) stop = watchDemand(() => load(p).catch(() => {}))
         }
       } catch (e) { setError(e.message) } finally { setBusy(false) }
     })()
