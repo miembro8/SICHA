@@ -85,7 +85,7 @@ export default function SummerPlan({ period, mode }) {
       ) : visible.length > 0 && (
         <div className="alert alert--info">
           <strong>{visible.length === 1 ? 'Tu curso se abre este verano.' : 'Tus cursos se abren este verano.'}</strong> El
-          horario que ves es una propuesta y todavía puede cambiar. SICHA te avisará cuando se publique el horario guía.
+          horario es el mismo que viste en el sondeo 2. SICHA te avisará cuando se abra la confirmación final.
         </div>
       )}
 
@@ -107,7 +107,7 @@ export default function SummerPlan({ period, mode }) {
         </Card>
       ) : (
       <div className="plan__grid">
-        <Card title={mode === 'guide' ? 'Tu horario guía' : 'Horario propuesto'}>
+        <Card title={mode === 'guide' ? 'Tu horario guía' : 'Tu horario'}>
           {gridSections.length === 0
             ? <div className="week-empty">El horario de tus cursos está en revisión o todavía no está disponible.</div>
             : <WeekGrid sections={gridSections} conflictKeys={clashKeys} />}
@@ -127,7 +127,6 @@ export default function SummerPlan({ period, mode }) {
               <Card key={c.course_id} title={`${prettyCourseName(c.course_name) || c.course_code} · ${c.course_code}`}>
                 <div className="plan-course__meta">
                   {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested}){letters.has(c.course_id) && <> <LetterTag>Se abre con carta</LetterTag></>}
-                  {mode !== 'guide' && c.groups.length > 0 && ' · horario propuesto'}
                 </div>
                 {c.groups.length > 0 ? c.groups.map(g => (
                   <div key={g.key}>

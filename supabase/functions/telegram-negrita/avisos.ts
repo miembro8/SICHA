@@ -101,15 +101,18 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
       case 'confirmacion_final':
         return `<b>☀️ ${nombre}: se abrió el sondeo 2</b>\n\nDecide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.${cierra(p.confirmation_closes_at)}${PIE}`
       case 'sondeo_2_cerrado':
-        return `<b>🔒 ${nombre}: cerró el sondeo 2</b>\n\nYa no se aceptan cambios. Falta la decisión final; te aviso qué cursos se abren.${PIE}`
+        return `<b>🔒 ${nombre}: cerró el sondeo 2</b>\n\nYa no se aceptan cambios. Te aviso qué cursos se abren.${PIE}`
       case 'cursos_confirmados': {
         const cursos = await listaCursos(db, p.id)
         const plazo = vigente(p.change_closes_at)
         return `<b>📋 ${nombre}: ya se sabe qué cursos se abren</b>\n\n${cursos.join('\n') || 'No se abre ningún curso.'}` +
           (plazo && cursos.length ? `\n\nSi tu curso no está en la lista, puedes pasar a otro hasta el <b>${esc(fecha(plazo))}</b> en ${WEB_URL}` : '') + PIE
       }
-      case 'confirmacion_pago':
-        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\nSi tu curso se abre, entra a ${WEB_URL}, decide si sigues o te retiras y llena tus datos para la orden de pago. Si no los llenas, sales de la lista. En un curso con carta tu lugar ya es fijo: solo llena tus datos.${cierra(p.payment_closes_at)}${PIE}`
+      case 'confirmacion_pago': {
+        // Si todos los cursos se abren, este es el primer aviso que los nombra
+        const cursos = await listaCursos(db, p.id)
+        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\n${cursos.length ? `Se abren:\n${cursos.join('\n')}\n\n` : ''}Si llevas uno de ellos, entra a ${WEB_URL}, decide si sigues o te retiras y llena tus datos para la orden de pago. Si no los llenas, sales de la lista. En un curso con carta tu lugar ya es fijo: solo llena tus datos.${cierra(p.payment_closes_at)}${PIE}`
+      }
       case 'horario_publicado':
         return `<b>🗓 ${nombre}: ya está el horario guía</b>\n\nMíralo en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.${PIE}`
       default:

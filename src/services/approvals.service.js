@@ -37,7 +37,7 @@ export async function getMyQueue() {
   })
 }
 
-/* Verano: horarios que los alumnos ya ven en el sondeo 2 y aún no se envían como finales */
+/* Verano: horarios que los alumnos ya ven, antes de que la decisión final los deje como finales */
 export async function getSharedSchedules() {
   const { data, error } = await supabase
     .from('schedule_proposals')
@@ -112,7 +112,7 @@ export async function getProposalForReview(proposalId) {
     proposal: {
       id: p.id,
       is_summer: isSummer,
-      is_final: isSummer && ['confirmacion_pago', 'horario_publicado', 'cerrado'].includes(p.academic_periods?.state),   // ya no se devuelve
+      is_final: isSummer && !['cursos_en_evaluacion', 'confirmacion_final'].includes(p.academic_periods?.state),   // cerrado el sondeo 2, ya no se devuelve
       status: PROPOSAL_STATUS[p.status] ?? p.status,
       version: p.version,
       submitted_at: p.submitted_at,

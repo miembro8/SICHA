@@ -11,13 +11,13 @@ export const SUMMER_STAGES = [
     help: 'El sondeo 1 ya cerró. Mira qué pidieron, abre los cursos y propón docentes en «Verano: demanda». Si un docente todavía no te confirma, puedes hacerlo durante el sondeo 2.',
     next: 'Abrir el sondeo 2', ask: 'Se avisará a todos los alumnos que ya pueden decidir de nuevo.' },
   { state: 'confirmacion_final', name: 'Sondeo 2 abierto',
-    help: 'Los alumnos deciden de nuevo. Mientras tanto puedes abrir o descartar cursos, proponer docentes y poner el precio en «Verano: demanda». Las cartas y los alumnos que falten en ellas se registran ahí antes del cierre.',
-    next: 'Cerrar el sondeo 2', ask: 'Los alumnos ya no podrán cambiar su decisión. Se les avisará. Ya no se registran cartas: quien eligió un curso con carta y no figura en ella sale de ese curso.' },
+    help: 'Los alumnos deciden de nuevo. Mientras tanto puedes abrir o descartar cursos, proponer docentes y poner el precio en «Verano: demanda». Las cartas y los alumnos que falten en ellas se registran ahí antes del cierre. Al cerrar, los horarios y docentes quedan fijos.',
+    next: 'Cerrar el sondeo 2', ask: 'Los alumnos ya no podrán cambiar su decisión y los horarios y docentes quedan fijos: ya no podrás devolver un horario ni cambiar de docente. Se les avisará. Ya no se registran cartas: quien eligió un curso con carta y no figura en ella sale de ese curso.' },
   { state: 'sondeo_2_cerrado', name: 'Sondeo 2 cerrado',
-    help: 'Falta decidir qué cursos se abren. La secretaría todavía puede compartir los horarios que faltan.',
-    next: 'Aplicar la decisión final de cursos', ask: 'Se avisará a los alumnos y a la secretaría qué cursos se abren. No se deshace.' },
-  { state: 'cursos_confirmados', name: 'Decisión final aplicada',
-    help: 'Los alumnos de un curso que no se abre pueden cambiar hasta que venza el plazo, y la secretaría envía los horarios finales. Si ves un error en un horario, devuélvelo antes de seguir: después ya no se cambia.',
+    help: 'Los horarios compartidos ya quedaron fijos. Si todos los cursos elegidos se abren, pasas directo a la confirmación final. Si alguno no se abre, primero sus alumnos tienen un plazo para cambiar.',
+    next: 'Abrir el plazo para cambiar', ask: 'Se avisará a los alumnos y a la secretaría qué cursos se abren. No se deshace.' },
+  { state: 'cursos_confirmados', name: 'Plazo para cambiar de curso',
+    help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno llena sus datos para la orden de pago o se retira.',
     next: 'Abrir la confirmación final' },
   { state: 'confirmacion_pago', name: 'Confirmación final y orden de pago',
     help: 'Los alumnos siguen o se retiran, y llenan sus datos para la orden de pago. Al cerrar, quien no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Mira cómo va y descarga el Excel en «Verano: demanda».',
@@ -28,6 +28,8 @@ export const SUMMER_STAGES = [
 
 // Las cartas se registran hasta que cierra el sondeo 2
 export const canEditLetter = state => ['configuracion', 'sondeo_abierto', 'cursos_en_evaluacion', 'confirmacion_final'].includes(state)
+// Cerrado el sondeo 2, un curso abierto ya no cambia de docente ni de grupos
+export const areTeachersFixed = state => !canEditLetter(state)
 // Desde la confirmación final, los cursos, horarios y precios ya no cambian (el precio, solo por los retiros)
 export const isSummerFixed = state => ['confirmacion_pago', 'horario_publicado', 'cerrado'].includes(state)
 // Publicado el horario guía, el verano es definitivo: si algo cambia, se avisa por WhatsApp

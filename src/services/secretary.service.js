@@ -17,7 +17,8 @@ const byTime = (a, b) => a.day_of_week - b.day_of_week || a.start_time.localeCom
 function sectionStage(section, proposal, isSummer) {
   const mine = (proposal?.proposal_slots ?? []).filter(s => s.section_id === section.section_id)
   if (!proposal) return { stage: isSummer ? 'empty' : 'reference', slots: section.slots }
-  if (proposal.status === 'aprobada') return mine.length ? { stage: 'final', slots: mine } : { stage: 'left_out', slots: [] }
+  // Verano: si al docente se le abre otro curso, la secretaría completa solo ese
+  if (proposal.status === 'aprobada') return mine.length ? { stage: 'final', slots: mine } : { stage: isSummer ? 'empty' : 'left_out', slots: [] }
   if (proposal.returned_at && !proposal.shared_at) return { stage: 'returned', slots: mine }
   if (!mine.length) return { stage: 'empty', slots: [] }
   return { stage: proposal.shared_at ? 'shared' : 'draft', slots: mine }
@@ -104,19 +105,18 @@ export async function getProposalDetail(proposalId) {
   }
 }
 
+const slotPayload = slots => slots.map(s => ({
+  section_id:   s.section_id,
+  day_of_week:  dayNumber(s.day_of_week),
+  start_time:   s.start_time,
+  end_time:     s.end_time,
+  category:     s.category,
+  classroom_id: s.classroom_id || null,
+  teacher_name: s.teacher_name || null
+}))
+
 export async function replaceProposalSlots(proposalId, slots) {
-  const { error } = await supabase.rpc('replace_proposal_slots', {
-    p_proposal_id: proposalId,
-    p_slots: slots.map(s => ({
-      section_id:   s.section_id,
-      day_of_week:  dayNumber(s.day_of_week),
-      start_time:   s.start_time,
-      end_time:     s.end_time,
-      category:     s.category,
-      classroom_id: s.classroom_id || null,
-      teacher_name: s.teacher_name || null
-    }))
-  })
+  const { error } = await supabase.rpc('replace_proposal_slots', { p_proposal_id: proposalId, p_slots: slotPayload(slots) })
   if (error) throw error
 }
 
@@ -208,6 +208,12 @@ export async function getClassrooms() {
 /* ---------- Verano: compartir con alumnos y reglas ---------- */
 export async function shareSummerProposal(proposalId) {
   const { error } = await supabase.rpc('share_summer_proposal', { p_proposal_id: proposalId })
+  if (error) throw error
+}
+
+/* Verano: agrega y comparte solo los cursos que faltan. Los que los alumnos ya ven no se tocan */
+export async function completeSummerSchedule(proposalId, slots) {
+  const { error } = await supabase.rpc('complete_summer_schedule', { p_proposal_id: proposalId, p_slots: slotPayload(slots) })
   if (error) throw error
 }
 

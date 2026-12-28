@@ -108,6 +108,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const MAX = period.max_credits_per_student ?? DEFAULT_SUMMER_CREDITS   // créditos en total
   const closesAt = isChange ? period.change_closes_at : period.confirmation_closes_at
   const isOpen = period.current_state !== 'sondeo_2_cerrado' && (!closesAt || new Date() < new Date(closesAt))
+  // Plazo para reemplazar un curso que no se abra: el alumno lo conoce desde el sondeo 2
+  const changeUntil = !isChange && period.change_closes_at && new Date(period.change_closes_at) > new Date(closesAt ?? Date.now())
+    ? period.change_closes_at : null
   const historyIncludesCurrent = record?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const needsCredits = !isChange && !survey && !historyIncludesCurrent
 
@@ -329,10 +332,12 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX} créditos en total sumando los de cada curso: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
           El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
+          {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
         </div>
       ) : (
         <div className="alert alert--info">
-          <strong>El sondeo 2 ya cerró.</strong> Puedes ver tu decisión, pero no cambiarla. Falta la decisión final de qué cursos se abren: SICHA te avisará.
+          <strong>El sondeo 2 ya cerró.</strong> Puedes ver tu decisión, pero no cambiarla. Falta confirmar qué cursos se abren: SICHA te avisará.
+          {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
         </div>
       )}
       {isChange && !isOpen && <div className="alert alert--warning">El plazo ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}

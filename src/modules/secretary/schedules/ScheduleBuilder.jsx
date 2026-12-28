@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   getSchedulePeriod, openSchedule, getProposalDetail, getReturnComment, replaceProposalSlots,
   submitProposal, getClassrooms, getReferenceSchedules, checkProposal,
-  shareSummerProposal, checkSummerProposal, checkSummerSlot, getRequestGroups, getDiscardedSummerCourses
+  shareSummerProposal, completeSummerSchedule, checkSummerProposal, checkSummerSlot, getRequestGroups, getDiscardedSummerCourses
 } from '../../../services/secretary.service'
 import Card from '../../../components/Card'
 import Button from '../../../components/Button'
@@ -17,6 +17,7 @@ import ReferencePanel from './ReferencePanel'
 import CourseTitle from '../../../components/CourseTitle'
 import { prettyCourseName } from '../../../shared/courseName'
 import { prettyPersonName } from '../../../shared/personName'
+import { shortDate } from '../../admin/localDate'
 import '../secretary.css'
 
 const slotKey = s => s.id ?? `local-${s.section_id}-${s.day_of_week}-${s.start_time}`
@@ -66,16 +67,17 @@ export default function ScheduleBuilder() {
 
   const [discarded, setDiscarded] = useState([])         // verano: cursos que no se abren, con el motivo
 
-  // Le asignaron otra sección después de compartir: puede agregar su horario
   const savedSections = new Set((proposal?.proposal_slots ?? []).map(s => s.section_id))
   const missingSection = (proposal?.proposal_sections ?? []).some(ps => ps.sections.is_open && !savedSections.has(ps.section_id))
 
   const isSummer = period?.type === 'verano'
-  // Una vez que los alumnos lo ven en el sondeo 2 queda fijo, salvo que falte el horario de otra sección
-  const isFixed = isSummer && SHARED_IS_FIXED.includes(period?.state) && !!proposal?.shared_at && !missingSection
+  const seen = !!proposal?.shared_at || proposal?.status === 'approved'   // los alumnos ya lo ven
+  // Desde el sondeo 2, lo que los alumnos ven queda fijo. Si después le abren otro curso, se completa solo ese
+  const completing = isSummer && SHARED_IS_FIXED.includes(period?.state) && seen && missingSection
+  const isFixed = isSummer && SHARED_IS_FIXED.includes(period?.state) && seen && !missingSection
   const canShare = isSummer && !isFixed && ['cursos_en_evaluacion', ...SHARED_IS_FIXED].includes(period?.state)
   const isFinal = isSummer && ['confirmacion_pago', 'horario_publicado', 'cerrado'].includes(period?.state)   // desde la confirmación final no cambia
-  const canSendSummer = isSummer && period?.state === 'cursos_confirmados'
+  const roundClosed = isSummer && ['sondeo_2_cerrado', 'cursos_confirmados'].includes(period?.state)
 
   async function refreshChecks(id) {
     setServerConflicts(await checkProposal(id))
@@ -167,6 +169,9 @@ export default function ScheduleBuilder() {
     })
   }, [proposal, slots, classrooms, isSummer])
 
+  const missingNames = [...new Set(sections.filter(s => !savedSections.has(s.section_id))
+    .map(s => prettyCourseName(s.course_name) || s.course_code))].join(', ')
+
   // Verano: cursos que tenía a su cargo y no se abren
   const notOpening = useMemo(() => {
     const mine = new Set((proposal?.proposal_sections ?? []).map(ps => ps.sections.course_offerings.course_id))
@@ -193,7 +198,8 @@ export default function ScheduleBuilder() {
   const hasConflicts = conflictSectionIds.size > 0
   const isDraft = proposal?.status === 'draft'
   const summerLocked = isSummer && (isFixed || isFinal)
-  const canEdit = isDraft && !summerLocked
+  const canEdit = (isDraft || completing) && !summerLocked
+  const isMissing = id => !savedSections.has(id)
 
   async function onSave() {
     setSaving(true); setError(null); setMsg(null)
@@ -208,7 +214,7 @@ export default function ScheduleBuilder() {
 
   async function onSubmit() {
     if (hasConflicts) {
-      setError(isSummer ? 'Hay dos clases a la misma hora. Corrígelo antes de enviar.' : 'Corrige los conflictos de aula antes de enviar');
+      setError('Corrige los conflictos de aula antes de enviar');
       return
     }
     if (slots.length === 0) {
@@ -217,8 +223,7 @@ export default function ScheduleBuilder() {
     }
     setSaving(true); setError(null); setMsg(null)
     try {
-      // En verano se envía tal cual se compartió (guardar de nuevo lo «descomparte»)
-      if (!isSummer) await replaceProposalSlots(proposal.id, slots)
+      await replaceProposalSlots(proposal.id, slots)
       const found = await checkProposal(proposal.id)
       setServerConflicts(found)
       if (found.some(c => c.conflict_type === 'aula_ocupada')) {
@@ -226,11 +231,6 @@ export default function ScheduleBuilder() {
       }
       if (found.some(c => c.conflict_type === 'mismo_ciclo')) {
         throw new Error('El horario choca con un curso del mismo ciclo y sección. Revisa la lista de cruces.')
-      }
-      if (isSummer) {
-        const rules = await checkSummerProposal(proposal.id)
-        setSummerChecks(rules)
-        if (rules.some(c => c.severity === 'regla')) throw new Error(rules.find(c => c.severity === 'regla').message)
       }
       await submitProposal(proposal.id)
       setMsg('Horario enviado. Ya es el horario final; el administrador lo publica.')
@@ -254,11 +254,20 @@ export default function ScheduleBuilder() {
     if (slots.length === 0) { setError('Agrega al menos un bloque antes de compartir'); return }
     setSaving(true); setError(null); setMsg(null)
     try {
-      await replaceProposalSlots(proposal.id, slots)
-      await refreshChecks(proposal.id)
-      await shareSummerProposal(proposal.id)
+      if (completing) {
+        await completeSummerSchedule(proposal.id, slots.filter(s => isMissing(s.section_id)))
+        await refreshChecks(proposal.id)
+      } else {
+        await replaceProposalSlots(proposal.id, slots)
+        await refreshChecks(proposal.id)
+        await shareSummerProposal(proposal.id)
+      }
       setProposal(await getProposalDetail(proposal.id))
-      setMsg('Horario compartido. Los alumnos lo verán en el sondeo 2 y decidirán si se quedan en el curso.')
+      setMsg(roundClosed
+        ? 'Horario compartido. Ya es el definitivo.'
+        : period.state === 'confirmacion_final'
+          ? 'Horario compartido. Los alumnos ya lo ven y es el definitivo.'
+          : 'Horario compartido. Los alumnos lo verán en el sondeo 2 y decidirán con él.')
     } catch (e) { setError(e.message) }
     finally { setSaving(false) }
   }
@@ -302,7 +311,7 @@ export default function ScheduleBuilder() {
         {notOpening.length > 0 ? (
           <>
             <NotOpening courses={notOpening} />
-            <p style={{ margin: '12px 0 0' }}>No hace falta compartir ni enviar ningún horario.</p>
+            <p style={{ margin: '12px 0 0' }}>No hace falta compartir ningún horario.</p>
           </>
         ) : (
           <EmptyState icon="☀️" title="Este docente ya no tiene cursos de verano"
@@ -321,7 +330,7 @@ export default function ScheduleBuilder() {
       <div className="builder__head">
         <div>
           <h2>{teacher}</h2>
-          <span className={`prop-status ${proposal.status}`}>{STATUS_LABEL[proposal.status] ?? proposal.status}</span>
+          <span className={`prop-status ${proposal.status}`}>{isSummer && seen ? (proposal.status === 'approved' ? 'Horario definitivo' : 'Compartido con alumnos') : STATUS_LABEL[proposal.status] ?? proposal.status}</span>
         </div>
         {isDraft && !isSummer && (
           <div style={{ display: 'flex', gap: 8 }}>
@@ -333,23 +342,17 @@ export default function ScheduleBuilder() {
             </Button>
           </div>
         )}
-        {isDraft && isSummer && !isFinal && (
+        {isSummer && canEdit && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            {!summerLocked && (
+            {!completing && (
               <Button variant="ghost" onClick={onSave} disabled={saving}>
                 {saving ? '…' : 'Guardar borrador'}
               </Button>
             )}
-            <span title={isFixed ? 'Los alumnos ya ven este horario. Para cambiarlo, pide al administrador que lo devuelva' : !canShare ? 'Se habilita cuando el administrador pasa a «Cursos en evaluación»' : ruleBreaks.length ? 'Primero corrige el cruce' : ''}>
-              <Button variant={canSendSummer ? 'ghost' : 'primary'} onClick={onShare}
+            <span title={!canShare ? 'Se habilita cuando el administrador pasa a «Cursos en evaluación»' : ruleBreaks.length ? 'Primero corrige el cruce' : ''}>
+              <Button variant="primary" onClick={onShare}
                 disabled={saving || !canShare || hasConflicts || ruleBreaks.length > 0}>
-                1. Compartir con alumnos
-              </Button>
-            </span>
-            <span title={!canSendSummer ? 'Se habilita cuando termina el sondeo 2 de los alumnos' : !proposal.shared_at ? 'Primero comparte el horario con los alumnos' : ''}>
-              <Button variant="primary" onClick={onSubmit}
-                disabled={saving || !canSendSummer || !proposal.shared_at || hasConflicts || ruleBreaks.length > 0}>
-                2. Enviar horario final
+                {completing ? 'Compartir lo que falta' : 'Compartir con alumnos'}
               </Button>
             </span>
           </div>
@@ -362,20 +365,24 @@ export default function ScheduleBuilder() {
           {period.state === 'confirmacion_pago' ? 'Los alumnos ya están confirmando con este horario' : 'El horario guía ya se publicó'} y es definitivo. Si algo cambia, avísale al administrador por WhatsApp.
         </div>
       )}
-      {isSummer && isDraft && !isFinal && (
+      {isSummer && !isFinal && (
         <div className="alert alert--info">
-          {proposal.shared_at
-            ? <>Compartido con los alumnos el {new Date(proposal.shared_at).toLocaleString()}. {canShare ? 'Si cambias algo, vuelve a compartirlo.' : 'Ya lo están viendo; si necesitas cambiarlo, pide al administrador que lo devuelva.'}</>
+          {completing
+            ? <><strong>Falta el horario de {missingNames}.</strong> Agrega solo sus bloques y compártelos. Los demás cursos ya quedaron fijos.</>
+            : seen
+            ? <>Compartido con los alumnos{proposal.shared_at && ` el ${shortDate(proposal.shared_at)}`}. {
+              roundClosed ? 'El sondeo 2 ya cerró: este horario es definitivo y ya no cambia.'
+                : isFixed ? 'Es el horario definitivo: solo cambia si el administrador te lo devuelve antes de que cierre el sondeo 2.'
+                : 'Puedes corregirlo hasta que se abra el sondeo 2; si cambias algo, vuelve a compartirlo.'}</>
             : proposal.returned_at
               ? <><strong>El administrador devolvió este horario.</strong>{returnComment && ` Pide: «${returnComment}».`} Los alumnos ven «Horario en revisión» hasta que lo compartas otra vez.</>
-              : <>Todavía no se comparte con los alumnos: ellos ven «Horario: todavía no disponible».</>}
-          {' '}Orden en verano: compartir → los alumnos deciden en el sondeo 2 → enviar horario final.
+              : <>Todavía no se comparte con los alumnos: ellos ven «Horario: todavía no disponible». Desde el sondeo 2, lo que compartes es el horario definitivo.</>}
         </div>
       )}
-      {proposal.status === 'approved' && (
+      {!isSummer && proposal.status === 'approved' && (
         <div className="alert alert--success">
           Este horario ya se envió como final{proposal.submitted_at ? ` el ${new Date(proposal.submitted_at).toLocaleString()}` : ''}.
-          {!isFinal && ' Si necesitas cambiarlo, pide al administrador que lo devuelva.'}
+          {' '}Si necesitas cambiarlo, pide al administrador que lo devuelva.
         </div>
       )}
       {!isSummer && isDraft && pendingReqs > 0 && (
@@ -386,8 +393,8 @@ export default function ScheduleBuilder() {
       )}
       {shownError && <div className="alert alert--error">{shownError}</div>}
       {msg && <div className="alert alert--success">{msg}</div>}
-      {dirty && isSummer && isDraft && (
-        <div className="alert alert--warning">Tienes cambios sin guardar. Al guardar o compartir, SICHA vuelve a revisar las reglas.</div>
+      {dirty && isSummer && canEdit && (
+        <div className="alert alert--warning">Tienes cambios sin {completing ? 'compartir. Al compartir' : 'guardar. Al guardar o compartir'}, SICHA vuelve a revisar las reglas.</div>
       )}
       {ruleBreaks.length > 0 && (
         <div className="alert alert--error">
@@ -398,7 +405,7 @@ export default function ScheduleBuilder() {
                 {c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
             ))}
           </ul>
-          <div style={{ marginTop: 6 }}>No podrás compartir ni enviar el horario hasta que lo corrijas.</div>
+          <div style={{ marginTop: 6 }}>No podrás compartir el horario hasta que lo corrijas.</div>
         </div>
       )}
       {draftBreaks.length > 0 && (
@@ -448,7 +455,7 @@ export default function ScheduleBuilder() {
             ))}
           </ul>
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            Si el aula está ocupada o choca con un curso del mismo ciclo{!isSummer && ' y sección'}, no podrás enviar el horario.{!isSummer && ' Si es un cruce de docente, solo es un aviso.'}
+            Si el aula está ocupada o choca con un curso del mismo ciclo{!isSummer && ' y sección'}, no podrás {isSummer ? 'compartir' : 'enviar'} el horario.{!isSummer && ' Si es un cruce de docente, solo es un aviso.'}
           </div>
         </div>
       )}
@@ -461,7 +468,7 @@ export default function ScheduleBuilder() {
           </h3>
           {canEdit ? (
             <SlotEditor
-              sections={sections}
+              sections={completing ? sections.filter(s => isMissing(s.section_id)) : sections}
               classrooms={classrooms}
               onAdd={addSlot}
               onCheck={isSummer ? checkSlot : undefined}
@@ -470,10 +477,8 @@ export default function ScheduleBuilder() {
             />
           ) : (
             <p className="u-muted" style={{ fontSize: 13 }}>
-              {summerLocked && isDraft && !isFinal
-                ? (canSendSummer
-                  ? 'El curso se abre. Los alumnos ya ven este horario, así que quedó fijo: solo falta enviarlo.'
-                  : 'Los alumnos ya ven este horario en el sondeo 2, así que quedó fijo. Cuando termine, solo falta enviarlo.')
+              {isFixed
+                ? 'Los alumnos ya ven este horario, así que quedó fijo.'
                 : 'Este horario ya no se puede editar.'}
             </p>
           )}
@@ -527,14 +532,14 @@ export default function ScheduleBuilder() {
           ) : (
             <>
               {isSummer && canEdit && (
-                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>Toca un bloque para ver su detalle o quitarlo.</p>
+                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>{completing ? 'Solo puedes quitar los bloques que estás agregando.' : 'Toca un bloque para ver su detalle o quitarlo.'}</p>
               )}
               <div className={isSummer && canEdit ? 'week-pick' : undefined}>
                 <WeekGrid
                   sections={sections}
                   conflictKeys={conflictSectionIds}
                   onBlockClick={isSummer && canEdit && !saving
-                    ? (block, e) => setPicked({ block, anchor: { x: e.clientX, y: e.clientY } })
+                    ? (block, e) => (!completing || isMissing(block.sectionId)) && setPicked({ block, anchor: { x: e.clientX, y: e.clientY } })
                     : undefined}
                 />
               </div>
