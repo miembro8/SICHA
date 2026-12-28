@@ -8,8 +8,9 @@ const GROUPS = [
   { outcome: 'no_se_abre',    title: 'No se abren' }
 ]
 
-/* Antes de aplicar la decisión final: qué cursos se abren, cuáles no y por qué. */
-export default function FinalDecision({ period, onReady }) {
+/* Cerrado el sondeo 2: qué cursos se abren, cuáles no y por qué.
+   onResult: null mientras revisa; `direct` si todos los elegidos se abren y no hace falta el plazo para cambiar. */
+export default function FinalDecision({ period, onResult }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
 
@@ -26,15 +27,19 @@ export default function FinalDecision({ period, onReady }) {
   // Sin ningún curso abierto no hay a cuál pasar, así que el plazo no hace falta
   const needsDate = of('se_abre').length > 0 && affected.length > 0
     && !(period.change_closes_at && new Date(period.change_closes_at) > new Date())
-  const ready = rows != null && !blocked && !needsDate
-  useEffect(() => { onReady(ready) }, [ready, onReady])
+  const direct = !blocked && affected.length === 0 && of('se_abre').length > 0
+  useEffect(() => {
+    onResult(rows && {
+      ready: !blocked && !needsDate, direct, needsChange: affected.length > 0, opens: rows.filter(r => r.outcome === 'se_abre')
+    })
+  }, [rows, blocked, needsDate, direct, affected.length, onResult])
 
   if (error) return <div className="alert alert--error">{error}</div>
   if (!rows) return <span className="admin__muted">Revisando qué cursos se abren…</span>
 
   return (
     <div className="final-decision">
-      <strong>Esto pasará si aplicas la decisión final ahora:</strong>
+      <strong>{direct ? 'Todos los cursos elegidos se abren. Nadie necesita cambiar.' : 'Así quedarían los cursos:'}</strong>
       {rows.length === 0 && <p>No hay cursos con votos ni abiertos.</p>}
       {rows.length > 0 && of('se_abre').length === 0 && !blocked && <div className="alert alert--warning">No se abriría ningún curso.</div>}
       {GROUPS.map(g => of(g.outcome).length > 0 && (
@@ -51,8 +56,7 @@ export default function FinalDecision({ period, onReady }) {
         </section>
       ))}
       {blocked && <div className="alert alert--warning">Espera a que la secretaría complete el horario que falta, o descarta el curso en «Verano: demanda».</div>}
-      {needsDate && <div className="alert alert--warning">Antes guarda la fecha del «Plazo para cambiar de curso», para que los alumnos de los cursos que no se abren puedan pasar a otro.</div>}
-      {ready && <p className="admin__muted">Se avisará a los alumnos y a la secretaría. No se deshace.</p>}
+      {needsDate && <div className="alert alert--warning">Guarda abajo la fecha del «Plazo para cambiar de curso», para que los alumnos de los cursos que no se abren puedan pasar a otro.</div>}
     </div>
   )
 }

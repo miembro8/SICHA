@@ -69,6 +69,12 @@ export async function setPeriodState(periodId, state, comment = null) {
   if (error) throw error
 }
 
+/* Verano: todos los cursos elegidos se abren, así que se salta el plazo para cambiar de curso */
+export async function openPaymentDirect(periodId) {
+  const { error } = await supabase.rpc('open_summer_payment_direct', { p_period_id: periodId })
+  if (error) throw error
+}
+
 /* En verano la base no deja publicar si falta el horario final de algún curso */
 export async function publishSchedule(periodId, note = null) {
   const { data, error } = await supabase.rpc('publish_schedule', { p_period_id: periodId, p_note: note })
@@ -208,14 +214,15 @@ export async function getScheduleGaps(periodId) {
 export async function getPublishReadiness(periodId) {
   const [pend, open] = await Promise.all([
     supabase.rpc('period_pending_teachers', { p_period_id: periodId }),
-    supabase.from('v_summer_demand').select('course_name, price_total')
+    supabase.from('v_summer_demand').select('course_id, course_name, price_total')
       .eq('period_id', periodId).eq('course_status', 'confirmado')
   ])
   if (pend.error) throw pend.error
   if (open.error) throw open.error
+  const unpriced = open.data.filter(c => c.price_total == null)
   return {
     pending: pend.data ?? [], openCount: open.data.length,
-    unpriced: open.data.filter(c => c.price_total == null).map(c => c.course_name)
+    unpriced: unpriced.map(c => c.course_name), unpricedIds: unpriced.map(c => c.course_id)
   }
 }
 

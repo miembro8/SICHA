@@ -242,7 +242,7 @@ export default function AdminSummer() {
         <div className="alert alert--warning">
           <strong>{waitingToOpen.length === 1 ? 'Un curso sin abrir ya llegó al mínimo:' : 'Hay cursos sin abrir que ya llegaron al mínimo:'}</strong>
           {' '}{waitingToOpen.map(r => `${prettyCourseName(r.name) || r.code} (${r.interested_count} alumnos)`).join(', ')}.
-          {' '}Ábrelo abajo y asigna docente, o descártalo. Si no lo abres antes de la decisión final, no se abre y sus alumnos tendrán que cambiar.
+          {' '}Ábrelo abajo y asigna docente, o descártalo. Si no lo abres antes de pasar a la siguiente etapa, no se abre y sus alumnos tendrán que cambiar.
         </div>
       )}
       {rows.length > 0 && (
@@ -285,7 +285,7 @@ export default function AdminSummer() {
           del mismo docente o de dos distintos. La secretaría recibe un aviso y arma el horario. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
         <p className="admin__muted">
-          Puedes abrir, cambiar docente o descartar en cualquier momento hasta la decisión final, también con el
+          Puedes abrir, cambiar docente o descartar en cualquier momento hasta la confirmación final, también con el
           sondeo 2 abierto. Con menos alumnos que el mínimo, un curso solo se abre si tiene docente y una carta de todos sus alumnos. Las cartas y los alumnos que se suman a ellas se registran hasta que cierra el sondeo 2. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
         </>)}

@@ -26,7 +26,7 @@ const TODO = {
   sondeo_abierto:       'El sondeo 1 sigue abierto. Los cursos aparecen aquí cuando el administrador los abre.',
   cursos_en_evaluacion: 'Arma el horario de cada curso y compártelo con los alumnos.',
   confirmacion_final:   'Los alumnos están en el sondeo 2 y deciden con estos horarios. Lo que compartes es el horario definitivo: solo cambia si el administrador te lo devuelve antes de que cierre el sondeo 2.',
-  sondeo_2_cerrado:     'El sondeo 2 ya cerró y los horarios compartidos quedaron fijos. Si falta alguno, completa solo ese: sin él no se puede tomar la decisión final.',
+  sondeo_2_cerrado:     'El sondeo 2 ya cerró y los horarios compartidos quedaron fijos. Si falta alguno, completa solo ese: sin él los alumnos no pueden pasar al siguiente paso.',
   cursos_confirmados:   'Los horarios ya son definitivos. Si se abre otro curso, completa solo ese.',
   confirmacion_pago:    'Los alumnos están confirmando sus cursos. Los horarios ya son definitivos.',
   horario_publicado:    'El horario guía ya se publicó y es definitivo.',

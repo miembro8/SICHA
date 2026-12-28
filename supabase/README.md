@@ -32,6 +32,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227110000_carta_bajo_minimo` | Verano: un curso con carta de sus alumnos no se cierra por quedar bajo el mínimo, y esos alumnos quedan fijos. |
 | `20261227120000_firmas_de_la_carta` | Verano: quien elige un curso que ya tiene carta no cuenta hasta que el admin confirma que figura en ella. Al cerrar el sondeo 2 sale quien no figura. |
 | `20261227130000_textos_de_la_carta` | Textos: no basta la firma, el alumno envía la carta completa que lo incluye. |
+| `20261228010000_saltar_plazo_de_cambio` | Verano: si todos los cursos elegidos se abren, `open_summer_payment_direct` pasa directo a la confirmación final, sin plazo para cambiar y con un solo aviso. |
 | `20261228000000_horarios_fijos_al_cerrar_sondeo_2` | Verano: lo compartido ya es el horario definitivo, sin «Enviar horario final». Cerrado el sondeo 2 ya no se devuelve; si falta un curso, se completa solo ese. Avisa qué cursos no tienen horario. |
 
 ## Reglas que hace cumplir la base
