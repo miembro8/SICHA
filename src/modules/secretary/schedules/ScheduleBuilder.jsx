@@ -391,10 +391,10 @@ export default function ScheduleBuilder() {
       )}
       {ruleBreaks.length > 0 && (
         <div className="alert alert--error">
-          <strong>Cruce no permitido.</strong> Un docente no puede estar en dos lugares a la vez, y a la misma hora no pueden ir dos cursos del mismo ciclo de una escuela ni usar la misma aula.
+          <strong>Cruce no permitido.</strong> Un docente no puede estar en dos lugares a la vez, y a la misma hora no pueden ir dos cursos del mismo ciclo ni usar la misma aula.
           <ul style={{ margin: '6px 0 0 18px' }}>
             {ruleBreaks.map((c, i) => (
-              <li key={i} className="rule-line">{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}
+              <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}
                 {c.other_teacher && ` (docente: ${c.other_teacher})`}</li>
             ))}
           </ul>
@@ -406,7 +406,7 @@ export default function ScheduleBuilder() {
           <strong>Advertencia: cruce con un horario que todavía no se comparte.</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
             {draftBreaks.map((c, i) => (
-              <li key={i} className="rule-line">{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
+              <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
             ))}
           </ul>
           <div style={{ marginTop: 6 }}>
@@ -421,7 +421,7 @@ export default function ScheduleBuilder() {
           <strong>Avisos (tú decides):</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
             {summerChecks.filter(c => c.severity === 'aviso').map((c, i) => (
-              <li key={i} className="rule-line">{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
+              <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
             ))}
           </ul>
         </div>
