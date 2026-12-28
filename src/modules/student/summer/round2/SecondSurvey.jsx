@@ -17,6 +17,7 @@ import CycleFilter, { matchesCycle, electiveLabel } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import PrereqList from '../shared/PrereqList'
 import CommitmentPicker from '../shared/CommitmentPicker'
+import { prereqClash } from '../shared/prereqClash'
 import { sumCredits } from '../shared/CreditCounter'
 import ChosenCourses, { ChosenBar } from './ChosenCourses'
 import CommitmentCharts from '../shared/CommitmentCharts'
@@ -167,12 +168,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   function toggle(o) {
     setError(null); setMsg(null)
     if (picked.includes(o.course_id)) { setPicked(p => p.filter(id => id !== o.course_id)); return }
-    const prereqOf = chosen.find(c => c.prerequisites.some(p => p.prerequisite_id === o.course_id))
-    const own = o.prerequisites.find(p => picked.includes(p.prerequisite_id))
-    if (prereqOf || own) {
-      setError(`No puedes llevar ${nameOf(o)} junto con ${prereqOf ? nameOf(prereqOf) : prettyCourseName(own.prerequisite_name)}: uno es prerrequisito del otro.`)
-      return
-    }
+    const clash = prereqClash(o, chosen)
+    if (clash) { setError(`No puedes llevar ${nameOf(o)}. ${clash}`); return }
     setNoOther(false)
     setPicked(p => [...p, o.course_id])
   }
@@ -289,7 +286,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     const on = picked.includes(o.course_id)
     const isShown = expanded.includes(o.course_id)
     const hasSlots = o.sections.some(s => s.slots.length > 0)
-    const disabled = !isOpen || saving || o.locked || isFixed(o) || (!on && !canAdd(o))
+    const clash = on ? null : prereqClash(o, chosen)   // uno es prerrequisito del otro
+    const disabled = !isOpen || saving || o.locked || isFixed(o) || clash || (!on && !canAdd(o))
     return (
       <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
         <label className="round2-pick__main">
@@ -297,6 +295,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           <div className="round2-pick__body">
             <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, `${o.credits} créditos`, electiveLabel(o)].filter(Boolean).join(' · ')} />
             <PickInfo option={o} live={liveOf(o)} expanded={isShown} unsigned={isUnsigned(o)} canChange={isOpen} />
+            {clash && <div className="course-pick__blocked">{clash}</div>}
           </div>
         </label>
         {hasSlots && (

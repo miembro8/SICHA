@@ -18,6 +18,7 @@ import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
 import CreditCounter, { sumCredits } from '../shared/CreditCounter'
+import { prereqClash } from '../shared/prereqClash'
 import LetterTag from '../../../../components/LetterTag'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
@@ -223,21 +224,10 @@ export default function Survey({ period, profile }) {
     [selected]
   )
 
-  function isClaimedAsPrereqBy(courseId, list) {
-    return list.some(s =>
-      s.prerequisites.some(p =>
-        p.prerequisite_id === courseId && p.declared_approved === true
-      )
-    )
-  }
-
-  function getDependentCourses(courseId, list) {
-    return list.filter(s =>
-      s.prerequisites.some(p =>
-        p.prerequisite_id === courseId && p.declared_approved === true
-      )
-    )
-  }
+  // Motivo por el que no se puede sumar a lo elegido: uno es prerrequisito del otro
+  const clashOf = (course) => prereqClash(course, selected.map(s => ({
+    course_id: s.course.course_id, course_name: s.course.course_name, prerequisites: s.prerequisites
+  })))
 
   /* -----------------------------------------------------------
    * Selección de cursos
@@ -259,12 +249,9 @@ export default function Survey({ period, profile }) {
       return
     }
 
-    if (isClaimedAsPrereqBy(course.course_id, selected)) {
-      const deps = getDependentCourses(course.course_id, selected)
-      setError(
-        `No puedes llevar ${course.course_code} porque lo declaraste como aprobado ` +
-        `para ${deps.map(d => d.course.course_code).join(', ')}.`
-      )
+    const clash = clashOf(course)
+    if (clash) {
+      setError(`No puedes llevar ${prettyCourseName(course.course_name)}. ${clash}`)
       return
     }
 
@@ -273,15 +260,6 @@ export default function Survey({ period, profile }) {
 
     try {
       const prereqs = course.prerequisites ?? []
-      const conflicto = prereqs.find(p => isSelected(p.prerequisite_id))
-      if (conflicto) {
-        setError(
-          `No puedes llevar ${course.course_code} porque su prerrequisito ` +
-          `${conflicto.prerequisite_code} también está en tu selección.`
-        )
-        return
-      }
-
       setLocked(false)
       setSaved(false)
       setSelected(sel => [...sel, {
@@ -596,8 +574,8 @@ export default function Survey({ period, profile }) {
             {filteredCourses.map(course => {
               const picked      = isSelected(course.course_id)
               const loadingThis = loadingPrereqs.has(course.course_id)
-              const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
-              const disabled    = !isOpen || (picked && (locked || letterStatus(course.course_id) === 'fixed')) || loadingThis || blocked ||
+              const clash       = picked ? null : clashOf(course)
+              const disabled    = !isOpen || (picked && (locked || letterStatus(course.course_id) === 'fixed')) || loadingThis || clash ||
                                   (!fits(course) && !picked)
               return (
                 <label
@@ -634,11 +612,7 @@ export default function Survey({ period, profile }) {
                         : 'Sin ciclo asignado'}
                       {' · '}{course.credits} créditos
                     </div>
-                    {blocked && (
-                      <div className="course-pick__blocked">
-                        Ya declarado como aprobado en tu selección
-                      </div>
-                    )}
+                    {clash && <div className="course-pick__blocked">{clash}</div>}
                   </div>
                   {loadingThis && (
                     <span className="u-muted" style={{ fontSize: 11 }}>cargando…</span>
