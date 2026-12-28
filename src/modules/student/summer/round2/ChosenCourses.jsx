@@ -1,3 +1,4 @@
+import CourseName from '../../../../components/CourseName'
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
 import { getCourseColor } from '../../../../shared/schedule/colors'
@@ -16,7 +17,7 @@ export default function ChosenCourses({ items, max, full, disabled, onCommit, on
       {items.map(({ course: c, live, commitment, isFixed, isUnsigned, canRemove, needsPrereqs }) => (
         <div key={c.course_id} className="chosen-row" style={{ borderColor: getCourseColor(c.course_id) }}>
           <div className="chosen-row__top">
-            <strong>{nameOf(c)}</strong>
+            <strong><CourseName name={c.course_name} code={c.course_code} /></strong>
             {canRemove && (
               <button type="button" className="chosen-row__remove" disabled={disabled}
                 aria-label={`Quitar ${nameOf(c)}`} onClick={() => onRemove(c)}>Quitar</button>

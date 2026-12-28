@@ -1,9 +1,9 @@
+import CourseName from '../../../../components/CourseName'
 import { useEffect, useState } from 'react'
 import { getConfirmedCourses } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
-import { prettyCourseName } from '../../../../shared/courseName'
 
 export default function ConfirmedCoursesView({ period }) {
   const [rows, setRows] = useState([])
@@ -50,7 +50,7 @@ export default function ConfirmedCoursesView({ period }) {
             <tr key={r.id}>
               <td data-label="Créditos">{r.courses?.credits}</td>
               <td className="u-muted">{r.courses?.code}</td>
-              <td><strong>{prettyCourseName(r.courses?.name)}</strong></td>
+              <td><strong><CourseName name={r.courses?.name} code={r.courses?.code} /></strong></td>
               <td data-label="Grupos" style={{ textAlign: 'right' }}>{r.sections_count}</td>
             </tr>
           ))}

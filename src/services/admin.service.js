@@ -147,11 +147,12 @@ export async function confirmSignature(periodId, courseId, studentId) {
 export const restoreSummerCourse = (periodId, courseId) =>
   upsertSummerCourse(periodId, courseId, { status: 'en_sondeo' })
 
-/* Cursos de los planes de ambas escuelas, una sola vez cada uno, para abrir o descartar aunque no tengan votos */
+/* Cursos de los planes de ambas escuelas, una sola vez cada uno, para abrir o descartar aunque no tengan votos.
+   Los que se separan por escuela salen como dos cursos, cada uno con su ciclo (school_cycle). */
 export async function listSummerCatalog() {
-  const { data, error } = await supabase.from('v_plan_courses').select('course_id, course_code, course_name').order('course_name')
+  const { data, error } = await supabase.from('v_plan_courses').select('course_id, course_code, course_name, cycle').eq('split_by_school', false).order('course_name')
   if (error) throw error
-  return [...new Map((data ?? []).map(c => [c.course_id, c])).values()]
+  return [...new Map((data ?? []).map(c => [c.course_id, { ...c, school_cycle: c.course_name.includes(' · ') ? c.cycle : null }])).values()]
 }
 
 /* Qué cursos se abrirían si se aplica ahora la decisión final, y por qué */
