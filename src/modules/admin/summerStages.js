@@ -11,8 +11,8 @@ export const SUMMER_STAGES = [
     help: 'El sondeo 1 ya cerró. Mira qué pidieron, abre los cursos y propón docentes en «Verano: demanda». Si un docente todavía no te confirma, puedes hacerlo durante el sondeo 2.',
     next: 'Abrir el sondeo 2', ask: 'Se avisará a todos los alumnos que ya pueden decidir de nuevo.' },
   { state: 'confirmacion_final', name: 'Sondeo 2 abierto',
-    help: 'Los alumnos deciden de nuevo. Mientras tanto puedes abrir o descartar cursos, proponer docentes y poner el precio en «Verano: demanda».',
-    next: 'Cerrar el sondeo 2', ask: 'Los alumnos ya no podrán cambiar su decisión. Se les avisará.' },
+    help: 'Los alumnos deciden de nuevo. Mientras tanto puedes abrir o descartar cursos, proponer docentes y poner el precio en «Verano: demanda». Las cartas y los alumnos que falten en ellas se registran ahí antes del cierre.',
+    next: 'Cerrar el sondeo 2', ask: 'Los alumnos ya no podrán cambiar su decisión. Se les avisará. Ya no se registran cartas: quien eligió un curso con carta y no figura en ella sale de ese curso.' },
   { state: 'sondeo_2_cerrado', name: 'Sondeo 2 cerrado',
     help: 'Falta decidir qué cursos se abren. La secretaría todavía puede compartir los horarios que faltan.',
     next: 'Aplicar la decisión final de cursos', ask: 'Se avisará a los alumnos y a la secretaría qué cursos se abren. No se deshace.' },
@@ -20,12 +20,14 @@ export const SUMMER_STAGES = [
     help: 'Los alumnos de un curso que no se abre pueden cambiar hasta que venza el plazo, y la secretaría envía los horarios finales. Si ves un error en un horario, devuélvelo antes de seguir: después ya no se cambia.',
     next: 'Abrir la confirmación final' },
   { state: 'confirmacion_pago', name: 'Confirmación final y orden de pago',
-    help: 'Los alumnos siguen o se retiran, y llenan sus datos para la orden de pago. Al cerrar, quien no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra y el precio queda fijo. Mira cómo va y descarga el Excel en «Verano: demanda».',
+    help: 'Los alumnos siguen o se retiran, y llenan sus datos para la orden de pago. Al cerrar, quien no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Mira cómo va y descarga el Excel en «Verano: demanda».',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
     help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página. No queda ningún paso: el verano termina cuando actives otro periodo, y desde ahí los alumnos dejan de ver este horario.' }
 ]
 
+// Las cartas se registran hasta que cierra el sondeo 2
+export const canEditLetter = state => ['configuracion', 'sondeo_abierto', 'cursos_en_evaluacion', 'confirmacion_final'].includes(state)
 // Desde la confirmación final, los cursos, horarios y precios ya no cambian (el precio, solo por los retiros)
 export const isSummerFixed = state => ['confirmacion_pago', 'horario_publicado', 'cerrado'].includes(state)
 // Publicado el horario guía, el verano es definitivo: si algo cambia, se avisa por WhatsApp

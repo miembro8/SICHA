@@ -8,6 +8,7 @@ import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
 import CourseTitle from '../../../../components/CourseTitle'
+import { LetterNote } from '../../../../components/LetterTag'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
 import { dayName } from '../../../../shared/schedule/days'
@@ -47,7 +48,7 @@ const GROUPS = [
 
 /* Precio y alumnos primero, luego el docente. Los días y horas van plegados;
    «Horario en revisión» y «todavía no disponible» se ven siempre. */
-function PickInfo({ option: o, live, expanded }) {
+function PickInfo({ option: o, live, expanded, unsigned, canChange }) {
   const isOpen = o.course_status === 'confirmado'
   const labels = labelsOf(o)
   return (
@@ -73,7 +74,8 @@ function PickInfo({ option: o, live, expanded }) {
             ))}
         </div>
       ))}
-      {o.locked && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
+      {isOpen && live.has_letter && <LetterNote status={unsigned ? 'unsigned' : o.selected ? 'fixed' : 'new'} canChange={canChange} />}
+      {o.locked && !live.has_letter && <div className="u-muted" style={{ fontSize: 12 }}>Este curso se mantiene.</div>}
     </>
   )
 }
@@ -135,6 +137,10 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
   const chosen = useMemo(
     () => picked.map(id => options.find(o => o.course_id === id)).filter(Boolean), [picked, options])
+  // Lo eligió cuando ya tenía carta y falta en ella: todavía no cuenta y puede quitarlo
+  const isUnsigned = o => Boolean(survey?.summer_selections?.some(s => s.course_id === o.course_id && s.signature_pending))
+  // Está en la carta: no puede quitarlo
+  const isFixed = o => Boolean(o.selected && liveOf(o).has_letter && !isUnsigned(o))
   const locked = options.filter(o => o.locked)
   const usedCredits = sumCredits(chosen)
   // En el plazo de cambio, además, solo se reemplazan los cursos que no se abrieron
@@ -247,14 +253,14 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     const on = picked.includes(o.course_id)
     const isShown = expanded.includes(o.course_id)
     const hasSlots = o.sections.some(s => s.slots.length > 0)
-    const disabled = !isOpen || saving || o.locked || (!on && !canAdd(o))
+    const disabled = !isOpen || saving || o.locked || isFixed(o) || (!on && !canAdd(o))
     return (
       <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
         <label className="round2-pick__main">
           <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(o)} />
           <div className="round2-pick__body">
             <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, `${o.credits} créditos`, electiveLabel(o)].filter(Boolean).join(' · ')} />
-            <PickInfo option={o} live={liveOf(o)} expanded={isShown} />
+            <PickInfo option={o} live={liveOf(o)} expanded={isShown} unsigned={isUnsigned(o)} canChange={isOpen} />
           </div>
         </label>
         {hasSlots && (
@@ -288,7 +294,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       ) : isOpen ? (
         <div className="alert alert--info">
           <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX} créditos en total sumando los de cada curso: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
-          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo.
+          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
         </div>
       ) : (

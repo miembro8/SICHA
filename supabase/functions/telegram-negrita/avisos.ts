@@ -10,12 +10,12 @@ const POR_TANDA = 25 // Telegram admite unos 30 mensajes por segundo
 const MAX_MS = 50_000 // el minutero vuelve a llamar cada minuto si queda algo
 
 async function listaCursos(db: Deps['db'], periodo: string, ids?: string[]): Promise<string[]> {
-  let q = db.from('v_summer_demand').select('course_id, course_code, course_name')
+  let q = db.from('v_summer_demand').select('course_id, course_code, course_name, has_letter')
     .eq('period_id', periodo).eq('course_status', 'confirmado').order('course_name')
   if (ids) q = q.in('course_id', ids)
   const { data, error } = await q
   if (error) throw error
-  const filas = (data ?? []).map((r: Fila) => `✅ <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>`)
+  const filas = (data ?? []).map((r: Fila) => `✅ <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>${r.has_letter ? ' · con carta' : ''}`)
   return filas.length > 30 ? [...filas.slice(0, 30), `… y ${filas.length - 30} más en /verano`] : filas
 }
 
@@ -109,7 +109,7 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
           (plazo && cursos.length ? `\n\nSi tu curso no está en la lista, puedes pasar a otro hasta el <b>${esc(fecha(plazo))}</b> en ${WEB_URL}` : '') + PIE
       }
       case 'confirmacion_pago':
-        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\nSi tu curso se abre, entra a ${WEB_URL}, decide si sigues o te retiras y llena tus datos para la orden de pago. Si no los llenas, sales de la lista.${cierra(p.payment_closes_at)}${PIE}`
+        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\nSi tu curso se abre, entra a ${WEB_URL}, decide si sigues o te retiras y llena tus datos para la orden de pago. Si no los llenas, sales de la lista. En un curso con carta tu lugar ya es fijo: solo llena tus datos.${cierra(p.payment_closes_at)}${PIE}`
       case 'horario_publicado':
         return `<b>🗓 ${nombre}: ya está el horario guía</b>\n\nMíralo en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.${PIE}`
       default:
@@ -158,7 +158,7 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
     const elegir = ['sondeo_abierto', 'confirmacion_final'].includes(p.state)
     return `<b>☀️ ${nombre}: ${cursos.length === 1 ? 'se abrió un curso' : 'se abrieron cursos'}</b>\n\n${cursos.join('\n')}\n\n` +
       (elegir ? `Puedes elegirlo en ${WEB_URL}` : 'Mira cómo va todo en /verano') +
-      (['cursos_confirmados', 'confirmacion_pago', 'horarios_en_elaboracion'].includes(p.state) ? '' : '\nPara que se dicte también debe llegar al mínimo de alumnos.') + PIE
+      (['cursos_confirmados', 'confirmacion_pago', 'horarios_en_elaboracion'].includes(p.state) ? '' : '\nPara que se dicte también debe llegar al mínimo de alumnos, salvo que tenga carta.') + PIE
   }
   return null
 }

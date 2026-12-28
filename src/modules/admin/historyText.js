@@ -41,7 +41,7 @@ const FIELD_LABEL = {
   is_open: 'abierta', is_default: 'predeterminado', capacity: 'cupos', reviewer_comment: 'comentario',
   details: 'detalle', note: 'nota', reason: 'motivo', docente: 'docente', es_prueba: 'cuenta de prueba',
   min_interested: 'mínimo de interesados', section_capacity: 'cupos por sección', sections_opened: 'grupos',
-  weekly_hours: 'horas por semana', dropped_at: 'descartado', payment_dropped_at: 'cerrado en la confirmación final', hour_cost: 'costo por hora',
+  letter_at: 'carta de los alumnos', signature_pending: 'falta en la carta', weekly_hours: 'horas por semana', dropped_at: 'descartado', payment_dropped_at: 'cerrado en la confirmación final', hour_cost: 'costo por hora',
   survey_closes_at: 'cierre del sondeo 1', confirmation_closes_at: 'cierre del sondeo 2',
   change_closes_at: 'fin del plazo de cambio', payment_closes_at: 'cierre de la confirmación final', payment_closed_at: 'confirmación final cerrada', suggestions_close_at: 'cierre de sugerencias',
   enrollment_opens_at: 'inicio de matrícula', enrollment_url: 'enlace de matrícula',

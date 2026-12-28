@@ -1,4 +1,5 @@
 import { prettyCourseName } from '../../../../shared/courseName'
+import LetterTag from '../../../../components/LetterTag'
 import './commitment-charts.css'
 
 const nameOf = r => prettyCourseName(r.course_name) || r.course_code
@@ -26,7 +27,7 @@ export default function CommitmentCharts({ rows }) {
               return (
                 <div key={r.course_id} className="commit-chart__row"
                   title={`${nameOf(r)}: ${r.interested} en total, ${r.sure} sí o sí, ${r.optional} opcional`}>
-                  <span className="commit-chart__name">{nameOf(r)}</span>
+                  <span className="commit-chart__name">{nameOf(r)}{isTotal && r.has_letter && <> <LetterTag /></>}</span>
                   <span className={`commit-chart__value ${ok ? 'is-ok' : ''}`}>{r[c.key]}{isTotal && <small>/{r.min_interested}</small>}</span>
                   <span className="commit-chart__track">
                     <span className={`commit-chart__bar is-${c.key} ${ok ? 'is-ok' : ''}`} style={{ width: `${(r[c.key] / max) * 100}%` }} />

@@ -3,7 +3,8 @@ import { prettyCourseName } from '../../shared/courseName'
 /* Formato que pide la facultad para generar las órdenes de pago. BANCO: el que eligió el alumno. */
 const COLUMNS = [
   ['DNI', 13, r => r.document_number],
-  ['NOMBRES', 26, r => r.first_names],
+  // Sin datos (alumno fijo por carta que no los llenó): al menos su nombre completo
+  ['NOMBRES', 26, r => r.first_names ?? r.student_name],
   ['PATERNO', 16, r => r.paternal_surname],
   ['MATERNO', 16, r => r.maternal_surname],
   ['DIRECCION', 38, r => r.address],
