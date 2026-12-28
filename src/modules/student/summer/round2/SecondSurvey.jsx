@@ -102,7 +102,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const [error, setError]       = useState(null)
   const [msg, setMsg]           = useState(null)
 
-  const { rows: demand, reload: reloadDemand } = useSummerDemand(period.id)          // alumnos y precio, en vivo
+  const { rows: demand, reload: reloadDemand } = useSummerDemand(period.id)          // alumnos y precio
   const liveOf = o => demand.find(d => d.course_id === o.course_id) ?? o
 
   const MAX = period.max_credits_per_student ?? DEFAULT_SUMMER_CREDITS   // créditos en total

@@ -3,7 +3,7 @@ import {
   getCoursesForStudent,
   getStudentCreditsRecord,
   getSurvey,
-  getMyDiscardedCourses,
+  getSurveyCourseFlags,
   getLetterCourseIds,
   saveSurveyCredits,
   submitSurvey,
@@ -12,6 +12,7 @@ import {
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
+import LoadError from '../../../../components/LoadError'
 import SurveyCourseCard from './SurveyCourseCard'
 import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
@@ -25,6 +26,8 @@ import { DEFAULT_SUMMER_CREDITS, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS }
 export default function Survey({ period, profile }) {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
+  const [loadError, setLoadError] = useState(null)   // sin los datos guardados no se muestra el formulario
+  const [attempt, setAttempt]     = useState(0)
   const [saved, setSaved]     = useState(false)
 
   // Estado del cuestionario de créditos
@@ -62,21 +65,24 @@ export default function Survey({ period, profile }) {
     ;(async () => {
       try {
         if (!profile?.school_id) {
-          throw new Error('Tu perfil no tiene una escuela asignada. Pide al tercio estudiantil que la registre.')
+          setError('Tu perfil no tiene una escuela asignada. Pide al tercio estudiantil que la registre.')
+          return
         }
 
-        const [baseRecord, existing, dropped, withLetter] = await Promise.all([
+        const [baseRecord, existing, flags] = await Promise.all([
           getStudentCreditsRecord(profile.code),
           getSurvey(profile.id, period.id),
-          getMyDiscardedCourses(period.id),
-          getLetterCourseIds(period.id)
+          getSurveyCourseFlags(period.id)
         ])
 
         if (!mounted) return
 
         setCreditsRecord(baseRecord)
+        const dropped = (existing?.survey_courses ?? [])
+          .filter(sc => !sc.withdrawn && flags.discarded.has(sc.course_id))
+          .map(sc => ({ course_id: sc.course_id, course_code: sc.courses?.code, course_name: sc.courses?.name }))
         setDiscarded(dropped)
-        setLetters(withLetter)
+        setLetters(flags.letters)
 
         const hasSavedCredits     = existing != null
         const lastMatchesCurrent  = baseRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
@@ -124,14 +130,14 @@ export default function Survey({ period, profile }) {
           if (existing) setHasPersistedSurvey(true)
         }
       } catch (e) {
-        if (mounted) setError(e.message)
+        if (mounted) setLoadError(e.message)
       } finally {
         if (mounted) setLoading(false)
       }
     })()
 
     return () => { mounted = false }
-  }, [period.id, profile?.id, profile?.school_id, profile?.code])
+  }, [period.id, profile?.id, profile?.school_id, profile?.code, attempt])
 
   /* -----------------------------------------------------------
    * Confirmar créditos
@@ -429,6 +435,9 @@ export default function Survey({ period, profile }) {
    * Render
    * ----------------------------------------------------------- */
   if (loading) return <Spinner label="Cargando sondeo…" />
+  if (loadError) {
+    return <LoadError message={loadError} onRetry={() => { setLoadError(null); setLoading(true); setAttempt(n => n + 1) }} />
+  }
 
   /* Fase 1: pregunta de créditos */
   if (!creditsConfirmed) {
@@ -501,7 +510,7 @@ export default function Survey({ period, profile }) {
         </div>
 
         <aside className="summer__demand-wide">
-          <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} title="Demanda en vivo" />
+          <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} />
         </aside>
       </div>
     )
@@ -687,7 +696,7 @@ export default function Survey({ period, profile }) {
       </aside>
 
       <section className="summer__demand-wide">
-        <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} title="Demanda en vivo" />
+        <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} />
       </section>
     </div>
   )

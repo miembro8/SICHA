@@ -3,9 +3,9 @@ import { useAuthCtx } from './AuthContext'
 import { getMaintenance } from '../services/maintenance.service'
 
 const MaintenanceContext = createContext(null)
-const EVERY_MS = 60_000
+const EVERY_MS = 180_000
 
-/* Se consulta cada minuto y al volver a la pestaña, no por Realtime (igual que la campanita). */
+/* Se consulta cada 3 minutos con la pestaña visible (y al volver, si ya tocaba), no por Realtime (igual que la campanita). */
 export function MaintenanceProvider({ children }) {
   const { session } = useAuthCtx()
   const userId = session?.user?.id
@@ -19,8 +19,13 @@ export function MaintenanceProvider({ children }) {
 
   useEffect(() => {
     if (!userId) { setState(null); return }
+    let last = Date.now()
     refresh()
-    const check = () => { if (document.visibilityState === 'visible') refresh() }
+    const check = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < EVERY_MS - 1_000) return
+      last = Date.now()
+      refresh()
+    }
     const timer = setInterval(check, EVERY_MS)
     document.addEventListener('visibilitychange', check)
     return () => {
