@@ -3,10 +3,11 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { signInWithGoogle, googleErrorMessage } from '../../services/auth.service'
 import { useAuth } from '../../hooks/useAuth'
 import Button from '../../components/Button'
+import LoadError from '../../components/LoadError'
 import AuthLayout from './AuthLayout'
 
 export default function Login() {
-  const { isAuthenticated, role, loading } = useAuth()
+  const { isAuthenticated, role, loading, loadFailed, retry } = useAuth()
   const [error, setError] = useState(googleErrorMessage)
   const [busy, setBusy]   = useState(false)
   const loc = useLocation()
@@ -22,6 +23,7 @@ export default function Login() {
   }
 
   if (loading) return <div style={{ padding: 40 }}>Cargando…</div>
+  if (loadFailed) return <LoadError onRetry={retry} />
   // Al volver de Google ya hay sesión
   if (isAuthenticated && role && !busy) return <Navigate to={loc.state?.from?.pathname ?? '/'} replace />
 

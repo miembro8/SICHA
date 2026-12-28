@@ -6,10 +6,11 @@ import { watchDemand } from './liveDemand'
 /* schoolId: si se indica, solo se muestran los cursos del plan de esa escuela
    (EPIES o EPIEC). El conteo de un curso común a ambas es el total.
    refreshKey: al cambiar, recarga al momento (el alumno acaba de guardar su voto). */
-export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0, title = 'Demanda en vivo' }) {
+export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0, title = 'Demanda' }) {
   const [rows, setRows] = useState([])
   const [students, setStudents] = useState(null)   // alumnos distintos, no elecciones
   const [busy, setBusy] = useState(true)
+  const [error, setError] = useState(null)
 
   async function load() {
     try {
@@ -20,6 +21,9 @@ export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0,
       ])
       setRows(data.filter(r => r.interested_count > 0 && r.course_status !== 'descartado' && (!planIds || planIds.has(r.course_id))))
       setStudents(interested)
+      setError(null)
+    } catch (e) {
+      setError(e.message)   // si ya había datos, se siguen viendo
     } finally {
       setBusy(false)
     }
@@ -28,16 +32,16 @@ export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0,
   useEffect(() => {
     if (!periodId) return
     load()
-    return watchDemand(`demand-${periodId}`, periodId, load)
+    return watchDemand(load)
   }, [periodId, schoolId])
 
   useEffect(() => { if (refreshKey) load() }, [refreshKey])
 
-  if (busy) {
+  if (busy || (error && rows.length === 0)) {
     return (
       <div className="demand-panel">
         <h3 className="demand-panel__title">{title}</h3>
-        <div className="u-muted" style={{ fontSize: 13 }}>Cargando…</div>
+        <div className="u-muted" style={{ fontSize: 13 }}>{busy ? 'Cargando…' : 'No se pudo cargar la demanda. Se volverá a intentar en un par de minutos.'}</div>
       </div>
     )
   }
@@ -48,7 +52,7 @@ export default function DemandPanel({ periodId, schoolId = null, refreshKey = 0,
     <div className="demand-panel">
       <h3 className="demand-panel__title">
         {title}
-        <span className="demand-panel__live">● en vivo</span>
+        <span className="demand-panel__live">● cada 2 min</span>
       </h3>
 
       {rows.length > 0 && (
