@@ -135,7 +135,7 @@ export default function PaymentConfirmation({ period, profile }) {
             </div>
           ))}
           {staying.length > 0 && <div className="pay__final pay__total"><span>Total por ahora</span><strong>{soles(total)}</strong></div>}
-          <p className="u-muted pay__note">El precio sube si otros alumnos se retiran. Queda fijo cuando cierre este plazo.</p>
+          <p className="u-muted pay__note">{!allFixed && 'El precio sube si otros alumnos se retiran. '}El precio queda fijo cuando cierre este plazo.</p>
         </Card>
 
         <Card title={staying.length || !decided ? '2. Tus datos para la orden de pago' : '2. Guarda tu decisión'}>
