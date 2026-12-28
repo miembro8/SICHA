@@ -15,9 +15,10 @@ import SurveyCourseCard from './SurveyCourseCard'
 import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
+import CreditCounter, { sumCredits } from '../shared/CreditCounter'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
-import { EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
+import { DEFAULT_SUMMER_CREDITS, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 export default function Survey({ period, profile }) {
   const [loading, setLoading] = useState(true)
@@ -43,7 +44,7 @@ export default function Survey({ period, profile }) {
   const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
 
   const isOpen = period.current_state === 'sondeo_abierto'
-  const MAX = period.max_courses_per_student ?? 2
+  const MAX = period.max_credits_per_student ?? DEFAULT_SUMMER_CREDITS   // créditos en total
   const historyIncludesCurrent = creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const canEditCredits = isOpen && !historyIncludesCurrent
 
@@ -194,6 +195,10 @@ export default function Survey({ period, profile }) {
   const isSelected = (courseId) =>
     selected.some(s => s.course.course_id === courseId)
 
+  const usedCredits = sumCredits(selected.map(s => s.course))
+  const fits = (course) => usedCredits + course.credits <= MAX
+  const isFull = selected.length > 0 && !allCourses.some(c => !isSelected(c.course_id) && fits(c))
+
   const selectedCourseIds = useMemo(
     () => selected.map(s => s.course.course_id),
     [selected]
@@ -221,8 +226,8 @@ export default function Survey({ period, profile }) {
   async function toggleCourse(course) {
     if (!isOpen) return
     // Con el sondeo guardado no se desmarca aquí (se usa "Quitar"),
-    // pero sí se puede agregar otro curso si aún no llega al máximo.
-    if (locked && (isSelected(course.course_id) || selected.length >= MAX)) return
+    // pero sí se puede agregar otro curso si sus créditos aún entran.
+    if (locked && (isSelected(course.course_id) || !fits(course))) return
 
     if (isSelected(course.course_id)) {
       setSelected(sel => sel.filter(s => s.course.course_id !== course.course_id))
@@ -230,8 +235,8 @@ export default function Survey({ period, profile }) {
       return
     }
 
-    if (selected.length >= MAX) {
-      setError(`En ciclo verano solo puedes seleccionar un máximo de ${MAX} cursos.`)
+    if (!fits(course)) {
+      setError(`En verano puedes llevar como máximo ${MAX} créditos en total. Llevas ${usedCredits} y ${prettyCourseName(course.course_name)} tiene ${course.credits}.`)
       return
     }
 
@@ -530,21 +535,26 @@ export default function Survey({ period, profile }) {
 
           <DiscardedNotice courses={discarded} hint={isOpen ? 'Puedes elegir otro de la lista.' : 'Podrás elegir otro en el sondeo 2.'} />
 
-          <CycleFilter courses={allCourses} value={cycleFilter} onChange={setCycleFilter} disabled={locked && selected.length >= MAX} />
+          <CycleFilter courses={allCourses} value={cycleFilter} onChange={setCycleFilter} disabled={locked && isFull} />
 
           {/* Contador */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-            <span className={`counter ${selected.length === MAX ? 'is-full' : ''}`}>
-              Cursos seleccionados: {selected.length}/{MAX}
-            </span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <CreditCounter courses={selected.map(s => s.course)} max={MAX} full={isFull} />
             {locked && (
               <span className="u-muted" style={{ fontSize: 12 }}>
-                {selected.length >= MAX
+                {isFull
                   ? 'Sondeo guardado. Quita un curso para elegir otro.'
                   : 'Sondeo guardado. Puedes agregar otro curso o quitar uno para cambiarlo.'}
               </span>
             )}
           </div>
+
+          {isOpen && (
+            <p className="u-muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
+              Puedes llevar hasta {MAX} créditos en total, sumando los de cada curso.
+              {selected.length > 0 && !isFull && ` Te quedan ${MAX - usedCredits}: solo se pueden marcar los cursos que entran en ese número.`}
+            </p>
+          )}
 
           {error && <div className="alert alert--error">{error}</div>}
           {saved && <div className="alert alert--success">Sondeo guardado correctamente.</div>}
@@ -556,7 +566,7 @@ export default function Survey({ period, profile }) {
               const loadingThis = loadingPrereqs.has(course.course_id)
               const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
               const disabled    = !isOpen || (locked && picked) || loadingThis || blocked ||
-                                  (selected.length >= MAX && !picked)
+                                  (!fits(course) && !picked)
               return (
                 <label
                   key={course.course_id}

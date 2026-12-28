@@ -28,6 +28,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227070000_avisos_telegram_cambios` | Telegram avisa cambios de precio, docente y horario, y el precio definitivo. |
 | `20261227080000_sin_rol_docente` | Quita el rol docente y sus cuentas; deja estudiante, secretaría y administrador. |
 | `20261227090000_mantenimiento` | Botón de mantenimiento: bloqueo de cambios, cierres por fecha detenidos y avisos de Telegram guardados. |
+| `20261227100000_limite_por_creditos` | Verano: límite de 11 créditos en total por alumno en lugar de 2 cursos. |
 
 ## Reglas que hace cumplir la base
 
@@ -42,7 +43,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
   con lo que él le mandó fuera de SICHA (`teacher_availability` quedó sin uso). Lo envía
   como final con `enviar`; el admin puede `devolver`lo. En verano `publish_schedule` no deja
   publicar si a un curso abierto le falta su horario final.
-- **Sondeo de verano:** máximo 2 cursos, el alumno puede cambiar su elección hasta
+- **Sondeo de verano:** máximo 11 créditos en total por alumno (`max_credits_per_student`), el alumno puede cambiar su elección hasta
   `survey_closes_at`, y solo puede elegir cursos de su plan hasta su ciclo relativo.
   Los prerrequisitos se **declaran** (no hay lista oficial de cursos aprobados): si el
   alumno declara que no aprobó uno, no puede elegir el curso.

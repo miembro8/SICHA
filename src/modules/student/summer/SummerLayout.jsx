@@ -32,7 +32,7 @@ const STATE_COMPONENT = {
 
 const STATE_LABEL = {
   sondeo_abierto:          'sondeo 1 abierto',
-  cursos_en_evaluacion:    'cursos en evaluación (la secretaría arma el horario)',
+  cursos_en_evaluacion:    'cursos en evaluación',
   confirmacion_final:      'sondeo 2',
   sondeo_2_cerrado:        'sondeo 2 cerrado',
   cursos_confirmados:      'cursos decididos, falta la confirmación final',

@@ -268,7 +268,7 @@ const ETAPA_REGULAR: Record<string, string> = {
 // Qué significa cada etapa para el alumno
 const QUE_HACER: Record<string, string> = {
   configuracion: 'El sondeo todavía no se abre.',
-  sondeo_abierto: `Elige hasta 2 cursos y marca cada uno como «sí o sí» u «opcional» en ${WEB_URL}`,
+  sondeo_abierto: `Elige tus cursos, hasta 11 créditos en total, y marca cada uno como «sí o sí» u «opcional» en ${WEB_URL}`,
   cursos_en_evaluacion: 'Se están buscando docentes. En el sondeo 2 podrás decidir de nuevo, con el docente, el horario y el precio que vayan saliendo.',
   confirmacion_final: `Decide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
   sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
