@@ -1,6 +1,7 @@
 -- =====================================================================
 -- SICHA · Verano: un grupo por escuela en los cursos compartidos que son de
 -- distinto ciclo en cada una (Helfer, 28 dic)
+-- Excepción suya: Redacción y Comunicación (BRC01) sigue junta, sumando a las dos.
 --
 -- Cada curso partido tiene dos copias, «· ESTADÍSTICA» y «· ECONÓMICA», y cada
 -- una está solo en el plan de su escuela. Como el verano se lleva por
@@ -19,7 +20,7 @@ alter table public.courses drop constraint courses_code_key;
 create unique index courses_code_key on public.courses (code) where base_course_id is null;
 create unique index courses_copia_key on public.courses (base_course_id, summer_school_id) where base_course_id is not null;
 
--- ---------- Los cinco cursos (también la llama 01_catalogo.sql en una base nueva) ----------
+-- ---------- Los cuatro cursos (también la llama 01_catalogo.sql en una base nueva) ----------
 create function public.create_school_courses() returns void
 language sql security definer set search_path = ''
 as $$
@@ -27,7 +28,7 @@ as $$
   select c.code, c.name || case s.code when 'EPIES' then ' · ESTADÍSTICA' else ' · ECONÓMICA' end, c.credits, c.id, s.id
     from public.courses c
     cross join public.schools s
-   where c.code in ('BRC01', 'BEG01', 'BEF01', 'FEA91', 'FEP01') and c.base_course_id is null
+   where c.code in ('BEG01', 'BEF01', 'FEA91', 'FEP01') and c.base_course_id is null
      and s.code in ('EPIES', 'EPIEC')
   on conflict do nothing;
 
@@ -174,7 +175,7 @@ declare v_split uuid[] := array(select distinct base_course_id from public.cours
 begin
   if exists (select 1 from public.summer_course_settings
               where period_id = any (v_periods) and course_id = any (v_split) and status = 'confirmado') then
-    raise exception 'Uno de los cinco cursos ya está abierto en el verano en curso: hay que repartirlo a mano';
+    raise exception 'Uno de los cuatro cursos ya está abierto en el verano en curso: hay que repartirlo a mano';
   end if;
 
   -- Mínimo, tope o descarte que ya tuviera el curso: vale para los dos grupos
