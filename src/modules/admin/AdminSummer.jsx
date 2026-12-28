@@ -20,7 +20,7 @@ import UnsignedStudents from './UnsignedStudents'
 import SummerPrices from './SummerPrices'
 import ChangeAnswers from './ChangeAnswers'
 import PaymentList from './PaymentList'
-import { canEditLetter, isSummerFinal, isSummerFixed } from './summerStages'
+import { areTeachersFixed, canEditLetter, isSummerFinal, isSummerFixed } from './summerStages'
 import { prettyCourseName } from '../../shared/courseName'
 
 const STATUS_LABEL = { en_sondeo: 'En sondeo', confirmado: 'Se abre', descartado: 'No se abre' }
@@ -44,7 +44,7 @@ function TeacherSelect({ title, value, past, docentes, disabled, onChange }) {
 // En verano se proponen 1 o 2 docentes por curso; la sección la designa la facultad
 const MAX_GROUPS = 2
 
-function Row({ r, periodId, locked, letterOpen, unsigned, canRestore, docentes, past, open, onDone }) {
+function Row({ r, periodId, locked, teachersFixed, letterOpen, unsigned, canRestore, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
@@ -55,6 +55,7 @@ function Row({ r, periodId, locked, letterOpen, unsigned, canRestore, docentes, 
   const [askLetter, setAskLetter] = useState(false)
 
   const isOpen = r.course_status === 'confirmado'
+  const keepTeachers = isOpen && teachersFixed  // cerrado el sondeo 2, un curso abierto conserva sus docentes
   const suggested = r.interested_count > (cap || 1) ? MAX_GROUPS : 1
   const groups = count ?? (isOpen && open.length ? open.length : suggested)
   // Se sugiere a quienes dictaron la teoría; si fue uno solo, a él en los dos grupos
@@ -101,7 +102,7 @@ function Row({ r, periodId, locked, letterOpen, unsigned, canRestore, docentes, 
           onChange={e => setCap(Number(e.target.value))} disabled={busy} />
       </td>
       <td data-label="Grupos">
-        <select className="form-select admin__groups" aria-label="Grupos" value={groups} disabled={busy} onChange={e => setCount(Number(e.target.value))}>
+        <select className="form-select admin__groups" aria-label="Grupos" value={groups} disabled={busy || keepTeachers} onChange={e => setCount(Number(e.target.value))}>
           <option value={1}>1</option>
           <option value={2}>2</option>
         </select>
@@ -110,8 +111,9 @@ function Row({ r, periodId, locked, letterOpen, unsigned, canRestore, docentes, 
       <td className="admin__teachers">
         {chosen.map((k, i) => (
           <TeacherSelect key={i} title={groups === 1 ? null : `Grupo ${i + 1}`} value={k} past={past} docentes={docentes}
-            disabled={busy} onChange={v => setPicks(p => ({ ...p, [i]: v }))} />
+            disabled={busy || keepTeachers} onChange={v => setPicks(p => ({ ...p, [i]: v }))} />
         ))}
+        {keepTeachers && !locked && <div className="admin__muted">Fijo desde que cerró el sondeo 2.</div>}
       </td>
       <td className="admin__decision">
         <span className={`admin__state ${isOpen ? 'is-active' : ''}`}>{STATUS_LABEL[r.course_status] ?? 'En sondeo'}</span>
@@ -285,8 +287,8 @@ export default function AdminSummer() {
           del mismo docente o de dos distintos. La secretaría recibe un aviso y arma el horario. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
         <p className="admin__muted">
-          Puedes abrir, cambiar docente o descartar en cualquier momento hasta la confirmación final, también con el
-          sondeo 2 abierto. Con menos alumnos que el mínimo, un curso solo se abre si tiene docente y una carta de todos sus alumnos. Las cartas y los alumnos que se suman a ellas se registran hasta que cierra el sondeo 2. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
+          Puedes abrir o descartar cursos en cualquier momento hasta la confirmación final. El docente de un curso abierto
+          se puede cambiar solo hasta que cierra el sondeo 2. Con menos alumnos que el mínimo, un curso solo se abre si tiene docente y una carta de todos sus alumnos. Las cartas y los alumnos que se suman a ellas se registran hasta que cierra el sondeo 2. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
         </>)}
         {beforeFinal && addable.length > 0 && (
@@ -309,7 +311,7 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Grupos</th><th>Docentes propuestos</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} letterOpen={canEditLetter(period.current_state)}
+                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} teachersFixed={areTeachersFixed(period.current_state)} letterOpen={canEditLetter(period.current_state)}
                   unsigned={unsigned.filter(s => s.course_id === r.course_id)} canRestore={beforeFinal} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
