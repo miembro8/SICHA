@@ -97,7 +97,7 @@ export default function ProposalReview() {
           )}
         </div>
         <div className="review__meta">
-          <span>Estado: <strong>{isShared ? 'Publicado para los alumnos (sondeo 2)' : STATUS_LABEL[proposal.status] ?? proposal.status}</strong></span>
+          <span>Estado: <strong>{isShared ? 'Publicado para los alumnos (sondeo 2)' : proposal.is_summer && proposal.status === 'approved' ? 'Horario definitivo' : STATUS_LABEL[proposal.status] ?? proposal.status}</strong></span>
         </div>
       </div>
 
@@ -106,7 +106,7 @@ export default function ProposalReview() {
       <div className="review">
         <div>
           <div className="review__panel">
-            <h3 className="review__panel-title">{isShared ? 'Horario que ven los alumnos' : 'Horario enviado'}</h3>
+            <h3 className="review__panel-title">{isShared || proposal.is_summer ? 'Horario que ven los alumnos' : 'Horario enviado'}</h3>
             {weekSections.length === 0 || weekSections.every(s => s.slots.length === 0) ? (
               <p className="u-muted">El horario no tiene bloques.</p>
             ) : (
@@ -153,10 +153,10 @@ export default function ProposalReview() {
             ) : (
               <div className="review__actions">
                 <div className="review__action-info is-warn">
-                  {proposal.is_final
-                    ? 'Este horario ya es definitivo: los alumnos confirmaron con él y ya no se puede devolver. Si algo cambia, avisa por WhatsApp.'
-                    : proposal.status === 'draft'
-                    ? 'La secretaría está corrigiendo este horario. Volverá a aparecer cuando lo envíe.'
+                  {proposal.status === 'draft' && !isShared
+                    ? `La secretaría está corrigiendo este horario. Volverá a aparecer cuando lo ${proposal.is_summer ? 'comparta' : 'envíe'}.`
+                    : proposal.is_final
+                    ? 'El sondeo 2 ya cerró, así que este horario es definitivo y ya no se puede devolver. Si algo cambia, avisa por WhatsApp.'
                     : `Estado actual: ${STATUS_LABEL[proposal.status] ?? proposal.status}.`}
                 </div>
                 <Button variant="ghost" onClick={() => nav(-1)}>

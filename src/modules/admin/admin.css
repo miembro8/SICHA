@@ -66,6 +66,8 @@
 .stage > .stage__next > h4 { margin: 0; }
 .stage__next > .form-row { width: min(100%, 460px); margin: 0; }
 .stage__next > .final-decision { width: min(100%, 720px); box-sizing: border-box; }
+.stage__gaps { display: grid; gap: var(--sp-3); justify-items: start; }
+.stage > .stage__gaps > h4, .stage__gaps > p { margin: 0; }
 .stage__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 460px)); gap: var(--sp-4) var(--sp-5); }
 .stage > details > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); }
 .stage__past { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-sm); }

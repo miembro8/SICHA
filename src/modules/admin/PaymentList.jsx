@@ -1,9 +1,9 @@
+import CourseName from '../../components/CourseName'
 import { useEffect, useState } from 'react'
 import { getPaymentList } from '../../services/admin.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import LetterTag from '../../components/LetterTag'
-import { prettyCourseName } from '../../shared/courseName'
 import { prettyPersonName } from '../../shared/personName'
 import { soles } from '../student/summer/shared/price'
 import { paymentSheets } from './paymentExcel'
@@ -69,7 +69,7 @@ export default function PaymentList({ period, demand }) {
               return (
                 <tr key={c.course_id}>
                   <td>
-                    <strong>{prettyCourseName(c.course_name)}</strong> {hasLetter && <LetterTag />}<div className="admin__muted">{c.course_code}</div>
+                    <strong><CourseName name={c.course_name} code={c.course_code} /></strong> {hasLetter && <LetterTag />}<div className="admin__muted">{c.course_code}</div>
                     {isDropped && <span className="admin__state">Se cerró: quedó bajo el mínimo</span>}
                     <details className="pay-students">
                       <summary>Ver alumnos</summary>

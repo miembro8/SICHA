@@ -522,7 +522,7 @@ on conflict (name) do nothing;
 insert into public.sections (period_id, course_id, code, teacher_name)
 select distinct on (c.id, _h.sec) ap.id, c.id, _h.sec, _h.teacher
 from _h
-join public.courses c on c.code = _h.course
+join public.courses c on c.code = _h.course and c.base_course_id is null
 join public.academic_periods ap on ap.code = '2026-2'
 order by c.id, _h.sec, (_h.cat = 'Teoria') desc, _h.t1
 on conflict (period_id, course_id, code) do nothing;
@@ -530,7 +530,7 @@ on conflict (period_id, course_id, code) do nothing;
 insert into public.section_slots (section_id, day_of_week, start_time, end_time, classroom_id, category, teacher_name)
 select s.id, _h.day, _h.t1, _h.t2, cr.id, _h.cat::public.slot_category, nullif(_h.teacher, s.teacher_name)
 from _h
-join public.courses c on c.code = _h.course
+join public.courses c on c.code = _h.course and c.base_course_id is null
 join public.academic_periods ap on ap.code = '2026-2'
 join public.sections s on s.period_id = ap.id and s.course_id = c.id and s.code = _h.sec
 left join public.classrooms cr on cr.name = _h.room

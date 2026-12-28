@@ -1,3 +1,4 @@
+import CourseName from '../../components/CourseName'
 import { useEffect, useState } from 'react'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
@@ -42,7 +43,7 @@ export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHou
         Precio = 8 semanas × horas por semana × costo de la hora × grupos ÷ total de alumnos. Con dos grupos se pagan los dos.{' '}
         {locked
           ? 'El costo de la hora ya no cambia. El precio queda fijo cuando cierra la confirmación final.'
-          : 'Cambia en vivo con el sondeo y queda fijo cuando cierra la confirmación final. Los alumnos lo ven cuando el curso ya tiene sus horas y el costo de la hora; mientras tanto les sale «todavía no disponible».'}
+          : 'Cambia con el sondeo y queda fijo cuando cierra la confirmación final. Los alumnos lo ven cuando el curso ya tiene sus horas y el costo de la hora; mientras tanto les sale «todavía no disponible».'}
       </p>
       <div className="form-row">
         <label className="form-label">Costo de la hora dictada (S/)</label>
@@ -61,7 +62,7 @@ export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHou
             <tbody>
               {rows.map(r => (
                 <tr key={r.course_id}>
-                  <td><strong>{prettyCourseName(r.name) || r.code}</strong><div className="admin__muted">{r.code}</div></td>
+                  <td><strong><CourseName name={r.name} code={r.code} /></strong><div className="admin__muted">{r.code}</div></td>
                   <td data-label="Horas por semana">
                     {locked
                       ? (r.weekly_hours ?? '—')
