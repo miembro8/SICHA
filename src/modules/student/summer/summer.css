@@ -252,10 +252,9 @@
 
 /* Curso bloqueado en la lista izquierda */
 .course-pick__blocked {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--c-danger);
   margin-top: 4px;
-  font-style: italic;
 }
 
 
