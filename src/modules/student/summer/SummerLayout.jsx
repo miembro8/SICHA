@@ -35,7 +35,7 @@ const STATE_LABEL = {
   cursos_en_evaluacion:    'cursos en evaluación (la secretaría arma el horario)',
   confirmacion_final:      'sondeo 2',
   sondeo_2_cerrado:        'sondeo 2 cerrado',
-  cursos_confirmados:      'cursos decididos, falta la confirmación final',
+  cursos_confirmados:      'plazo para cambiar de curso, falta la confirmación final',
   confirmacion_pago:       'confirmación final y datos para la orden de pago',
   horarios_en_elaboracion: 'horarios en elaboración',
   horario_publicado:       'horario guía publicado, falta tu matrícula en la página de la UNI',

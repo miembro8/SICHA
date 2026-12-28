@@ -336,7 +336,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         </div>
       ) : (
         <div className="alert alert--info">
-          <strong>El sondeo 2 ya cerró.</strong> Puedes ver tu decisión, pero no cambiarla. Falta la decisión final de qué cursos se abren: SICHA te avisará.
+          <strong>El sondeo 2 ya cerró.</strong> Puedes ver tu decisión, pero no cambiarla. Falta confirmar qué cursos se abren: SICHA te avisará.
           {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
         </div>
       )}
