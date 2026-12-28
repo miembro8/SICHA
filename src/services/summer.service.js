@@ -191,7 +191,13 @@ export async function getConfirmedCourses(periodId) {
   }))
 }
 
-/* Respuestas del sondeo por día (para la curva del admin) */
+/* Día de Lima (AAAA-MM-DD): la base guarda las fechas en hora universal,
+   donde a las 7 p. m. de Lima ya es el día siguiente */
+const LIMA_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit'
+})
+
+/* Respuestas del sondeo por día de Lima (para la curva del admin) */
 export async function getSurveyTimeline(periodId) {
   const { data, error } = await supabase
     .from('summer_surveys')
@@ -201,7 +207,7 @@ export async function getSurveyTimeline(periodId) {
   if (error) throw error
   const byDay = new Map()
   for (const r of data ?? []) {
-    const k = String(r.submitted_at).slice(0, 10)
+    const k = LIMA_DAY.format(new Date(r.submitted_at))
     byDay.set(k, (byDay.get(k) ?? 0) + 1)
   }
   let acc = 0
