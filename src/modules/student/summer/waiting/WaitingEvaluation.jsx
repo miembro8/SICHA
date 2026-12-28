@@ -1,6 +1,6 @@
+import CourseName from '../../../../components/CourseName'
 import { useEffect, useState } from 'react'
 import { getMyDiscardedCourses, getSurvey } from '../../../../services/summer.service'
-import { prettyCourseName } from '../../../../shared/courseName'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
 
@@ -30,7 +30,7 @@ export default function WaitingEvaluation({ period, profile }) {
             <span>{courses.length === 1 ? 'Tu curso:' : 'Tus cursos:'}</span>
             {courses.map(c => (
               <span key={c.course_id} className="waiting__course">
-                <strong>{prettyCourseName(c.courses?.name) || c.courses?.code}</strong>{COMMITMENT[c.commitment] && ` · ${COMMITMENT[c.commitment]}`}
+                <strong><CourseName name={c.courses?.name} code={c.courses?.code} /></strong>{COMMITMENT[c.commitment] && ` · ${COMMITMENT[c.commitment]}`}
               </span>
             ))}
           </div>

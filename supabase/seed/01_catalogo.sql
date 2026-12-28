@@ -169,7 +169,7 @@ insert into public.courses (code, name, credits) values
   ('FST61', 'PROCESOS ESTOCASTICOS', 4),
   ('FST71', 'ESTADISTICA BAYESIANA', 4),
   ('FEP91', 'EVALUACION SOCIAL DE PROYECTOS', 3)
-on conflict (code) do update set name = excluded.name, credits = excluded.credits;
+on conflict (code) where base_course_id is null do update set name = excluded.name, credits = excluded.credits;
 
 insert into public.plan_courses (plan_id, course_id, cycle, course_type)
 select sp.id, c.id, v.cycle, v.course_type::public.plan_course_type
@@ -345,7 +345,7 @@ from (values
 ) as v(school, course, cycle, course_type)
 join public.schools s on s.code = v.school
 join public.study_plans sp on sp.school_id = s.id and sp.is_current
-join public.courses c on c.code = v.course
+join public.courses c on c.code = v.course and c.base_course_id is null
 on conflict (plan_id, course_id) do update set cycle = excluded.cycle, course_type = excluded.course_type;
 
 -- Prerrequisitos: si un curso tiene varias filas, se exigen TODOS
@@ -492,9 +492,12 @@ from (values
 ) as v(school, course, prereq)
 join public.schools s on s.code = v.school
 join public.study_plans sp on sp.school_id = s.id and sp.is_current
-join public.courses c on c.code = v.course
-join public.courses p on p.code = v.prereq
+join public.courses c on c.code = v.course and c.base_course_id is null
+join public.courses p on p.code = v.prereq and p.base_course_id is null
 on conflict do nothing;
+
+-- Verano: copias por escuela de los cursos compartidos de distinto ciclo
+select public.create_school_courses();
 
 -- Ciclo relativo por créditos aprobados (99 = egresado / fuera de rango)
 insert into public.relative_cycle_ranges (school_id, cycle, min_credits, max_credits)

@@ -1,3 +1,4 @@
+import CourseName from '../../components/CourseName'
 import { useEffect, useState } from 'react'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
@@ -61,7 +62,7 @@ export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHou
             <tbody>
               {rows.map(r => (
                 <tr key={r.course_id}>
-                  <td><strong>{prettyCourseName(r.name) || r.code}</strong><div className="admin__muted">{r.code}</div></td>
+                  <td><strong><CourseName name={r.name} code={r.code} /></strong><div className="admin__muted">{r.code}</div></td>
                   <td data-label="Horas por semana">
                     {locked
                       ? (r.weekly_hours ?? '—')

@@ -309,7 +309,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             disabled={!isOpen || saving} onChange={v => setAnswer(o.course_id, () => ({ commitment: v }))} />
         )}
         {on && !o.selected && answers[o.course_id].prerequisites.length > 0 && (
-          <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCourseIds={picked}
+          <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCodes={chosen.map(c => c.course_code)}
             onChange={(pid, ok) => setAnswer(o.course_id, a => ({
               prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
             }))} />

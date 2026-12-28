@@ -219,14 +219,14 @@ export default function Survey({ period, profile }) {
   const fits = (course) => usedCredits + course.credits <= MAX
   const isFull = selected.length > 0 && !allCourses.some(c => !isSelected(c.course_id) && fits(c))
 
-  const selectedCourseIds = useMemo(
-    () => selected.map(s => s.course.course_id),
+  const selectedCodes = useMemo(
+    () => selected.map(s => s.course.course_code),
     [selected]
   )
 
   // Motivo por el que no se puede sumar a lo elegido: uno es prerrequisito del otro
   const clashOf = (course) => prereqClash(course, selected.map(s => ({
-    course_id: s.course.course_id, course_name: s.course.course_name, prerequisites: s.prerequisites
+    course_code: s.course.course_code, course_name: s.course.course_name, prerequisites: s.prerequisites
   })))
 
   /* -----------------------------------------------------------
@@ -367,7 +367,7 @@ export default function Survey({ period, profile }) {
 
       for (const s of selected) {
         for (const p of s.prerequisites) {
-          if (p.declared_approved && isSelected(p.prerequisite_id)) {
+          if (p.declared_approved && selectedCodes.includes(p.prerequisite_code)) {
             throw new Error(
               `Conflicto: ${s.course.course_code} tiene como prerrequisito a ` +
               `${p.prerequisite_code}, que también está en tu selección.`
@@ -646,7 +646,7 @@ export default function Survey({ period, profile }) {
               hasLetter={letters.has(s.course.course_id)}
               letterStatus={letterStatus(s.course.course_id)}
               canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
-              selectedCourseIds={selectedCourseIds}
+              selectedCodes={selectedCodes}
               onChangePrereq={(prereqId, approved) =>
                 updatePrerequisite(s.course.course_id, prereqId, approved)
               }
