@@ -1,7 +1,7 @@
+import CourseName from '../../../../components/CourseName'
 import { useEffect, useState } from 'react'
 import { getMyPaymentCourses } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
-import { prettyCourseName } from '../../../../shared/courseName'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
 
@@ -15,7 +15,7 @@ export default function PaymentSummary({ courses, priceOf, isFinal }) {
           <ul className="pay__final">
             {courses.map(c => (
               <li key={c.course_id}>
-                <strong>{prettyCourseName(c.course_name) || c.course_code}</strong>
+                <strong><CourseName name={c.course_name} code={c.course_code} /></strong>
                 <span>{priceOf(c.course_id) != null && soles(priceOf(c.course_id))}</span>
               </li>
             ))}

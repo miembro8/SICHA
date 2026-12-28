@@ -1,8 +1,8 @@
-import { prettyCourseName } from '../shared/courseName'
+import CourseName from './CourseName'
 
 /* Nombre del curso destacado y el código (y sección) en pequeño, debajo. Regla de diseño de SICHA. */
 export default function CourseTitle({ name, code, section, extra, inline = false }) {
-  const title = prettyCourseName(name) || code
+  const title = <CourseName name={name} code={code} />
   const meta = [code, section && `Sección ${section}`, extra].filter(Boolean).join(' · ')
   if (inline) {
     return (

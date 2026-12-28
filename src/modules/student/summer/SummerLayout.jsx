@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
 import { getActiveSummerPeriod } from '../../../services/summer.service'
 import Spinner from '../../../components/Spinner'
+import LoadError from '../../../components/LoadError'
 import SummerStepper from './SummerStepper'
 
 import Survey from './survey/Survey'
@@ -46,13 +47,15 @@ export default function SummerLayout() {
   const { profile } = useAuth()
   const [period, setPeriod] = useState(null)
   const [busy, setBusy] = useState(true)
+  const [error, setError] = useState(null)
 
-  useEffect(() => {
-    (async () => {
-      try { setPeriod(await getActiveSummerPeriod()) }
-      finally { setBusy(false) }
-    })()
-  }, [])
+  async function load() {
+    setBusy(true); setError(null)
+    try { setPeriod(await getActiveSummerPeriod()) }
+    catch (e) { setError(e.message) }
+    finally { setBusy(false) }
+  }
+  useEffect(() => { load() }, [])
 
   // Al llegar la fecha, la base cierra el sondeo en menos de un minuto: se vuelve a leer la etapa
   const closesAt = { sondeo_abierto: period?.survey_closes_at, confirmacion_final: period?.confirmation_closes_at,
@@ -66,6 +69,7 @@ export default function SummerLayout() {
   }, [closesAt, period?.current_state])
 
   if (busy) return <Spinner label="Cargando ciclo verano…" />
+  if (error) return <LoadError message={error} onRetry={load} />
 
   if (!period) {
     return (

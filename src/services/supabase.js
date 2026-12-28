@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { busyFetch } from './busyFetch'
 
 // SICHA DE PRUEBA: esta rama usa siempre el proyecto «SICHA PRUEBA», nunca la base real. No mezclar con main.
 const url  = 'https://lfsfrhhdrwqqivsqjadt.supabase.co'
@@ -37,6 +38,7 @@ function withoutGoogleKeys(value) {
 }
 
 export const supabase = createClient(url, anon, {
+  global: { fetch: busyFetch },
   auth: {
     persistSession: true,
     autoRefreshToken: true,

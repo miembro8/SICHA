@@ -115,16 +115,20 @@ export async function removeSurveyCourse(periodId, courseId) {
 }
 
 /* Cursos del plan de estudios vigente de una escuela (para filtrar la demanda) */
+const planCourseIds = new Map()   // el plan no cambia durante la visita: se pide una sola vez
 export async function getPlanCourseIds(schoolId) {
+  if (planCourseIds.has(schoolId)) return planCourseIds.get(schoolId)
   const { data, error } = await supabase
     .from('v_plan_courses')
     .select('course_id')
     .eq('school_id', schoolId)
   if (error) throw error
-  return new Set((data ?? []).map(r => r.course_id))
+  const ids = new Set((data ?? []).map(r => r.course_id))
+  planCourseIds.set(schoolId, ids)
+  return ids
 }
 
-/* Demanda en vivo (cuenta pública, sin datos personales) */
+/* Demanda (cuenta pública, sin datos personales) */
 export async function getDemand(periodId) {
   const { data, error } = await supabase
     .from('v_summer_demand')
@@ -150,6 +154,15 @@ export async function getLetterCourseIds(periodId) {
     .from('summer_course_settings').select('course_id').eq('period_id', periodId).not('letter_at', 'is', null)
   if (error) throw error
   return new Set((data ?? []).map(r => r.course_id))
+}
+
+/* Decisiones del admin que cambian el sondeo 1: cursos con carta y cursos que no se abren (course_id) */
+export async function getSurveyCourseFlags(periodId) {
+  const { data, error } = await supabase
+    .from('summer_course_settings').select('course_id, letter_at, status').eq('period_id', periodId)
+  if (error) throw error
+  const ids = rows => new Set(rows.map(r => r.course_id))
+  return { letters: ids(data.filter(r => r.letter_at)), discarded: ids(data.filter(r => r.status === 'descartado')) }
 }
 
 /* Alumnos distintos con al menos un curso elegido (un alumno puede elegir varios) */
@@ -178,7 +191,13 @@ export async function getConfirmedCourses(periodId) {
   }))
 }
 
-/* Respuestas del sondeo por día (para la curva del admin) */
+/* Día de Lima (AAAA-MM-DD): la base guarda las fechas en hora universal,
+   donde a las 7 p. m. de Lima ya es el día siguiente */
+const LIMA_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit'
+})
+
+/* Respuestas del sondeo por día de Lima (para la curva del admin) */
 export async function getSurveyTimeline(periodId) {
   const { data, error } = await supabase
     .from('summer_surveys')
@@ -188,7 +207,7 @@ export async function getSurveyTimeline(periodId) {
   if (error) throw error
   const byDay = new Map()
   for (const r of data ?? []) {
-    const k = String(r.submitted_at).slice(0, 10)
+    const k = LIMA_DAY.format(new Date(r.submitted_at))
     byDay.set(k, (byDay.get(k) ?? 0) + 1)
   }
   let acc = 0

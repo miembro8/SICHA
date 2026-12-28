@@ -1,3 +1,4 @@
+import CourseName from '../../components/CourseName'
 import { useEffect, useState } from 'react'
 import { getActiveSummerPeriod, getDemand, getSurveyTimeline, downloadSummerReport } from '../../services/summer.service'
 import Donut from '../../components/charts/Donut'
@@ -44,7 +45,7 @@ function TeacherSelect({ title, value, past, docentes, disabled, onChange }) {
 // En verano se proponen 1 o 2 docentes por curso; la sección la designa la facultad
 const MAX_GROUPS = 2
 
-function Row({ r, periodId, locked, teachersFixed, letterOpen, unsigned, canRestore, docentes, past, open, onDone }) {
+function Row({ r, cycle, periodId, locked, teachersFixed, letterOpen, unsigned, canRestore, docentes, past, open, onDone }) {
   const [min, setMin] = useState(r.min_interested)
   const [cap, setCap] = useState(r.section_capacity)
   const [count, setCount] = useState(null)      // null: lo ya abierto o lo sugerido por el tope
@@ -91,7 +92,7 @@ function Row({ r, periodId, locked, teachersFixed, letterOpen, unsigned, canRest
 
   return (
     <tr>
-      <td><strong>{prettyCourseName(r.name) || r.code}</strong><div className="admin__muted">{r.code}</div></td>
+      <td><strong><CourseName name={r.name} code={r.code} /></strong><div className="admin__muted">{r.code}{cycle != null && ` · Ciclo ${cycle}`}</div></td>
       <td data-label="Interesados" style={{ textAlign: 'right', fontSize: 18, fontWeight: 700, color: r.is_low ? undefined : 'var(--c-success)' }}>{r.interested_count}</td>
       <td data-label="Mínimo">
         <input className="form-input" type="number" min="1" style={{ width: 70, display: 'inline-block' }} value={min}
@@ -205,7 +206,7 @@ export default function AdminSummer() {
         getTeacherHistory().then(setHistory, e => setError(e.message))
         if (p) {
           await load(p)
-          if (!gone) stop = watchDemand(`admin-demand-${p.id}`, p.id, () => load(p))
+          if (!gone) stop = watchDemand(() => load(p).catch(() => {}))
         }
       } catch (e) { setError(e.message) } finally { setBusy(false) }
     })()
@@ -312,7 +313,7 @@ export default function AdminSummer() {
               </thead>
               <tbody>
                 {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} teachersFixed={areTeachersFixed(period.current_state)} letterOpen={canEditLetter(period.current_state)}
-                  unsigned={unsigned.filter(s => s.course_id === r.course_id)} canRestore={beforeFinal} docentes={docentes}
+                  cycle={catalog.find(c => c.course_id === r.course_id)?.school_cycle} unsigned={unsigned.filter(s => s.course_id === r.course_id)} canRestore={beforeFinal} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
             </table>

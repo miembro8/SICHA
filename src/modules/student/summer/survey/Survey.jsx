@@ -3,7 +3,7 @@ import {
   getCoursesForStudent,
   getStudentCreditsRecord,
   getSurvey,
-  getMyDiscardedCourses,
+  getSurveyCourseFlags,
   getLetterCourseIds,
   saveSurveyCredits,
   submitSurvey,
@@ -12,11 +12,13 @@ import {
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
+import LoadError from '../../../../components/LoadError'
 import SurveyCourseCard from './SurveyCourseCard'
 import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
 import CreditCounter, { sumCredits } from '../shared/CreditCounter'
+import { prereqClash } from '../shared/prereqClash'
 import LetterTag from '../../../../components/LetterTag'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
@@ -25,6 +27,8 @@ import { DEFAULT_SUMMER_CREDITS, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS }
 export default function Survey({ period, profile }) {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
+  const [loadError, setLoadError] = useState(null)   // sin los datos guardados no se muestra el formulario
+  const [attempt, setAttempt]     = useState(0)
   const [saved, setSaved]     = useState(false)
 
   // Estado del cuestionario de créditos
@@ -62,21 +66,24 @@ export default function Survey({ period, profile }) {
     ;(async () => {
       try {
         if (!profile?.school_id) {
-          throw new Error('Tu perfil no tiene una escuela asignada. Pide al tercio estudiantil que la registre.')
+          setError('Tu perfil no tiene una escuela asignada. Pide al tercio estudiantil que la registre.')
+          return
         }
 
-        const [baseRecord, existing, dropped, withLetter] = await Promise.all([
+        const [baseRecord, existing, flags] = await Promise.all([
           getStudentCreditsRecord(profile.code),
           getSurvey(profile.id, period.id),
-          getMyDiscardedCourses(period.id),
-          getLetterCourseIds(period.id)
+          getSurveyCourseFlags(period.id)
         ])
 
         if (!mounted) return
 
         setCreditsRecord(baseRecord)
+        const dropped = (existing?.survey_courses ?? [])
+          .filter(sc => !sc.withdrawn && flags.discarded.has(sc.course_id))
+          .map(sc => ({ course_id: sc.course_id, course_code: sc.courses?.code, course_name: sc.courses?.name }))
         setDiscarded(dropped)
-        setLetters(withLetter)
+        setLetters(flags.letters)
 
         const hasSavedCredits     = existing != null
         const lastMatchesCurrent  = baseRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
@@ -124,14 +131,14 @@ export default function Survey({ period, profile }) {
           if (existing) setHasPersistedSurvey(true)
         }
       } catch (e) {
-        if (mounted) setError(e.message)
+        if (mounted) setLoadError(e.message)
       } finally {
         if (mounted) setLoading(false)
       }
     })()
 
     return () => { mounted = false }
-  }, [period.id, profile?.id, profile?.school_id, profile?.code])
+  }, [period.id, profile?.id, profile?.school_id, profile?.code, attempt])
 
   /* -----------------------------------------------------------
    * Confirmar créditos
@@ -212,26 +219,15 @@ export default function Survey({ period, profile }) {
   const fits = (course) => usedCredits + course.credits <= MAX
   const isFull = selected.length > 0 && !allCourses.some(c => !isSelected(c.course_id) && fits(c))
 
-  const selectedCourseIds = useMemo(
-    () => selected.map(s => s.course.course_id),
+  const selectedCodes = useMemo(
+    () => selected.map(s => s.course.course_code),
     [selected]
   )
 
-  function isClaimedAsPrereqBy(courseId, list) {
-    return list.some(s =>
-      s.prerequisites.some(p =>
-        p.prerequisite_id === courseId && p.declared_approved === true
-      )
-    )
-  }
-
-  function getDependentCourses(courseId, list) {
-    return list.filter(s =>
-      s.prerequisites.some(p =>
-        p.prerequisite_id === courseId && p.declared_approved === true
-      )
-    )
-  }
+  // Motivo por el que no se puede sumar a lo elegido: uno es prerrequisito del otro
+  const clashOf = (course) => prereqClash(course, selected.map(s => ({
+    course_code: s.course.course_code, course_name: s.course.course_name, prerequisites: s.prerequisites
+  })))
 
   /* -----------------------------------------------------------
    * Selección de cursos
@@ -253,12 +249,9 @@ export default function Survey({ period, profile }) {
       return
     }
 
-    if (isClaimedAsPrereqBy(course.course_id, selected)) {
-      const deps = getDependentCourses(course.course_id, selected)
-      setError(
-        `No puedes llevar ${course.course_code} porque lo declaraste como aprobado ` +
-        `para ${deps.map(d => d.course.course_code).join(', ')}.`
-      )
+    const clash = clashOf(course)
+    if (clash) {
+      setError(`No puedes llevar ${prettyCourseName(course.course_name)}. ${clash}`)
       return
     }
 
@@ -267,15 +260,6 @@ export default function Survey({ period, profile }) {
 
     try {
       const prereqs = course.prerequisites ?? []
-      const conflicto = prereqs.find(p => isSelected(p.prerequisite_id))
-      if (conflicto) {
-        setError(
-          `No puedes llevar ${course.course_code} porque su prerrequisito ` +
-          `${conflicto.prerequisite_code} también está en tu selección.`
-        )
-        return
-      }
-
       setLocked(false)
       setSaved(false)
       setSelected(sel => [...sel, {
@@ -383,7 +367,7 @@ export default function Survey({ period, profile }) {
 
       for (const s of selected) {
         for (const p of s.prerequisites) {
-          if (p.declared_approved && isSelected(p.prerequisite_id)) {
+          if (p.declared_approved && selectedCodes.includes(p.prerequisite_code)) {
             throw new Error(
               `Conflicto: ${s.course.course_code} tiene como prerrequisito a ` +
               `${p.prerequisite_code}, que también está en tu selección.`
@@ -429,6 +413,9 @@ export default function Survey({ period, profile }) {
    * Render
    * ----------------------------------------------------------- */
   if (loading) return <Spinner label="Cargando sondeo…" />
+  if (loadError) {
+    return <LoadError message={loadError} onRetry={() => { setLoadError(null); setLoading(true); setAttempt(n => n + 1) }} />
+  }
 
   /* Fase 1: pregunta de créditos */
   if (!creditsConfirmed) {
@@ -501,7 +488,7 @@ export default function Survey({ period, profile }) {
         </div>
 
         <aside className="summer__demand-wide">
-          <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} title="Demanda en vivo" />
+          <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} />
         </aside>
       </div>
     )
@@ -587,8 +574,8 @@ export default function Survey({ period, profile }) {
             {filteredCourses.map(course => {
               const picked      = isSelected(course.course_id)
               const loadingThis = loadingPrereqs.has(course.course_id)
-              const blocked     = isClaimedAsPrereqBy(course.course_id, selected) && !picked
-              const disabled    = !isOpen || (picked && (locked || letterStatus(course.course_id) === 'fixed')) || loadingThis || blocked ||
+              const clash       = picked ? null : clashOf(course)
+              const disabled    = !isOpen || (picked && (locked || letterStatus(course.course_id) === 'fixed')) || loadingThis || clash ||
                                   (!fits(course) && !picked)
               return (
                 <label
@@ -625,11 +612,7 @@ export default function Survey({ period, profile }) {
                         : 'Sin ciclo asignado'}
                       {' · '}{course.credits} créditos
                     </div>
-                    {blocked && (
-                      <div className="course-pick__blocked">
-                        Ya declarado como aprobado en tu selección
-                      </div>
-                    )}
+                    {clash && <div className="course-pick__blocked">{clash}</div>}
                   </div>
                   {loadingThis && (
                     <span className="u-muted" style={{ fontSize: 11 }}>cargando…</span>
@@ -663,7 +646,7 @@ export default function Survey({ period, profile }) {
               hasLetter={letters.has(s.course.course_id)}
               letterStatus={letterStatus(s.course.course_id)}
               canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
-              selectedCourseIds={selectedCourseIds}
+              selectedCodes={selectedCodes}
               onChangePrereq={(prereqId, approved) =>
                 updatePrerequisite(s.course.course_id, prereqId, approved)
               }
@@ -687,7 +670,7 @@ export default function Survey({ period, profile }) {
       </aside>
 
       <section className="summer__demand-wide">
-        <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} title="Demanda en vivo" />
+        <DemandPanel periodId={period.id} schoolId={profile?.school_id} refreshKey={votes} />
       </section>
     </div>
   )

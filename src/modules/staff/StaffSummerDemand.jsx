@@ -10,7 +10,7 @@ import EmptyState from '../../components/EmptyState'
 import '../student/summer/summer.css'
 
 /* Demanda del sondeo de verano en solo lectura, para la secretaría.
-   Se actualiza en vivo; las decisiones (abrir / descartar) las toma el admin. */
+   Se actualiza cada 2 minutos; las decisiones (abrir / descartar) las toma el admin. */
 export default function StaffSummerDemand() {
   const [period, setPeriod] = useState(undefined)
   const [error, setError] = useState(null)
@@ -32,7 +32,7 @@ export default function StaffSummerDemand() {
       </p>
       {['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados', 'confirmacion_pago'].includes(period.current_state)
         ? <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
-        : <DemandPanel periodId={period.id} title="Demanda en vivo" />}
+        : <DemandPanel periodId={period.id} />}
     </Card>
   )
 }
