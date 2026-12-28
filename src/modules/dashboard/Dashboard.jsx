@@ -36,16 +36,15 @@ async function loadStats(role, profile) {
     const isSummer = period?.type === 'verano'
     const [board, groups] = period
       ? await Promise.all([safe(getScheduleBoard(period)), isSummer ? null : safe(getRequestGroups(period.id))]) : [null, null]
-    const final = board?.filter(r => r.stage === 'final').length
+    // Verano: lo compartido ya es el horario definitivo
+    const ready = board?.filter(r => r.stage === 'final' || (isSummer && r.stage === 'shared')).length
     const todo = board?.filter(r => ['empty', 'returned', 'left_out'].includes(r.stage)).length
     const top = groups?.length ? [...groups].sort((a, b) => b.demand_count - a.demand_count)[0] : null
     return [
-      { label: 'Cursos con horario final', value: board ? `${final}/${board.length}` : '—', hint: period?.name ?? 'No hay periodo activo' },
-      isSummer
-        ? { label: 'Cursos compartidos con los alumnos', value: board ? board.filter(r => r.stage === 'shared').length : '—', hint: 'Falta enviar su horario final' }
-        : { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: top ? `El más pedido: ${prettyCourseName(top.course_name) || top.course_code} (${top.section_code})` : '' },
+      { label: isSummer ? 'Cursos con horario compartido' : 'Cursos con horario final', value: board ? `${ready}/${board.length}` : '—', hint: period?.name ?? 'No hay periodo activo' },
+      !isSummer && { label: 'Pedidos de cambio pendientes', value: groups ? groups.reduce((a, g) => a + (g.demand_count ?? 0), 0) : '—', hint: top ? `El más pedido: ${prettyCourseName(top.course_name) || top.course_code} (${top.section_code})` : '' },
       { label: 'Cursos sin horario', value: board ? todo : '—', hint: todo ? 'Ármalos en «Armar horarios»' : '' }
-    ]
+    ].filter(Boolean)
   }
   if (role === 'admin') {
     const [users, summer, regular] = await Promise.all([safe(listUsers()), safe(getActiveSummerPeriod()), safe(getActiveRegularPeriod())])
