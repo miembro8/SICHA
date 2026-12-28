@@ -194,6 +194,16 @@ export async function upsertSummerCourse(periodId, courseId, fields) {
   if (error) throw error
 }
 
+/* Verano: cursos abiertos sin horario compartido y cuántos ya lo tienen */
+export async function getScheduleGaps(periodId) {
+  const { data, error } = await supabase.rpc('summer_schedule_status', { p_period_id: periodId })
+  if (error) throw error
+  const rows = data ?? []
+  const missing = rows.filter(r => r.status !== 'publicado')
+  const without = new Set(missing.map(r => r.course_id))
+  return { missing, missingCount: without.size, readyCount: new Set(rows.map(r => r.course_id)).size - without.size }
+}
+
 /* Antes de publicar: cursos sin horario final y cursos abiertos sin precio */
 export async function getPublishReadiness(periodId) {
   const [pend, open] = await Promise.all([

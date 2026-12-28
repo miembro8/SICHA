@@ -13,7 +13,7 @@ const ctx = {
   base: '/admin/propuestas',
   title: 'Horarios enviados por la secretaría',
   emptyTitle: 'Aún no hay horarios enviados',
-  emptyDesc: 'Cuando la secretaría envíe un horario final aparecerá aquí. Puedes revisarlo y, si hace falta, devolverlo.'
+  emptyDesc: 'Cuando la secretaría comparta un horario de verano o envíe uno del ciclo regular aparecerá aquí. Puedes revisarlo y, si hace falta, devolverlo.'
 }
 
 export default function ApprovalsQueue() {
@@ -43,7 +43,7 @@ export default function ApprovalsQueue() {
   const sharedCard = shared.length > 0 && (
     <Card title={`Horarios que ya ven los alumnos (${shared.length})`}>
       <p className="u-muted" style={{ marginTop: 0 }}>
-        Son del sondeo 2. Si hace falta un cambio, devuélvelo a la secretaría: los alumnos verán «Horario en revisión» hasta que lo comparta otra vez.
+        Si hace falta un cambio, devuélvelo a la secretaría antes de que cierre el sondeo 2: los alumnos verán «Horario en revisión» hasta que lo comparta otra vez. Al cerrar, todos quedan fijos.
       </p>
       {shared.map(row => (
         <div key={row.proposal_id} className="queue__item">
@@ -72,7 +72,7 @@ export default function ApprovalsQueue() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
     {sharedCard}
-    <Card title={`${ctx.title} (${rows.length})`}>
+    <Card title={`${rows.every(r => r.is_summer) ? 'Horarios definitivos' : ctx.title} (${rows.length})`}>
       {rows.map(row => (
         <div key={row.proposal_id} className="queue__item">
           <div className="queue__info">
@@ -82,7 +82,7 @@ export default function ApprovalsQueue() {
               <span><strong>{row.sections_count}</strong> {row.is_summer ? 'grupo(s)' : 'secciones'}</span>
               <span><strong>{row.slots_count}</strong> bloques</span>
               {row.submitted_at && (
-                <span>Enviada {new Date(row.submitted_at).toLocaleDateString()}</span>
+                <span>{row.is_summer ? 'Definitivo desde el' : 'Enviada'} {new Date(row.submitted_at).toLocaleDateString()}</span>
               )}
             </div>
           </div>

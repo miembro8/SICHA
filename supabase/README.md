@@ -32,6 +32,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261227110000_carta_bajo_minimo` | Verano: un curso con carta de sus alumnos no se cierra por quedar bajo el mínimo, y esos alumnos quedan fijos. |
 | `20261227120000_firmas_de_la_carta` | Verano: quien elige un curso que ya tiene carta no cuenta hasta que el admin confirma que figura en ella. Al cerrar el sondeo 2 sale quien no figura. |
 | `20261227130000_textos_de_la_carta` | Textos: no basta la firma, el alumno envía la carta completa que lo incluye. |
+| `20261228000000_horarios_fijos_al_cerrar_sondeo_2` | Verano: lo compartido ya es el horario definitivo, sin «Enviar horario final». Cerrado el sondeo 2 ya no se devuelve; si falta un curso, se completa solo ese. Avisa qué cursos no tienen horario. |
 
 ## Reglas que hace cumplir la base
 
@@ -43,9 +44,11 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
   acceso a la secretaría (`add_secretary`). Un usuario no puede editar su propio rol. `teacher`
   queda solo en cuentas antiguas: ya no se asigna ni puede armar horarios.
 - **Horarios:** la secretaría (o el admin) abre el horario de un docente con `open_schedule`,
-  con lo que él le mandó fuera de SICHA (`teacher_availability` quedó sin uso). Lo envía
-  como final con `enviar`; el admin puede `devolver`lo. En verano `publish_schedule` no deja
-  publicar si a un curso abierto le falta su horario final.
+  con lo que él le mandó fuera de SICHA (`teacher_availability` quedó sin uso). En el ciclo regular lo envía
+  como final con `enviar` y el admin puede `devolver`lo. En verano basta compartirlo: el admin puede devolverlo
+  hasta que cierra el sondeo 2 y `summer_finalize_schedules` lo toma como final al aplicar la decisión final.
+  Si a un docente con horario fijo se le abre otro curso, `complete_summer_schedule` agrega solo ese.
+  `publish_schedule` no deja publicar si a un curso abierto le falta su horario final.
 - **Sondeo de verano:** máximo 11 créditos en total por alumno (`max_credits_per_student`), el alumno puede cambiar su elección hasta
   `survey_closes_at`, y solo puede elegir cursos de su plan hasta su ciclo relativo.
   Los prerrequisitos se **declaran** (no hay lista oficial de cursos aprobados): si el
