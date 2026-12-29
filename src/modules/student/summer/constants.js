@@ -11,3 +11,6 @@ export const MAX_PERIOD_CREDITS = 28
 
 /** Verano: máximo de créditos por alumno, sumando sus cursos, si el periodo no trae el suyo. */
 export const DEFAULT_SUMMER_CREDITS = 11
+
+/** Verano: máximo de cursos por alumno. */
+export const MAX_SUMMER_COURSES = 2
