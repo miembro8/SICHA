@@ -217,13 +217,16 @@ export default function Survey({ period, profile }) {
   const letterStatus = (courseId) =>
     unsignedIds.includes(courseId) ? 'unsigned' : letters.has(courseId) && savedIds.includes(courseId) ? 'fixed' : 'new'
 
-  const isFull = selected.length >= MAX
-  // Curso del ciclo inmediato superior a su ciclo relativo: se puede llevar uno solo
+  // Curso del ciclo inmediato superior a su ciclo relativo: se lleva solo, sin ningún otro (art. 20, prioridad 7)
   const isAdvance = (course) => relativeCycle != null && course.cycle_in_plan === relativeCycle + 1
   const chosenAdvance = selected.find(s => isAdvance(s.course))
-  const advanceClash = (course) => isAdvance(course) && chosenAdvance
-    ? `Solo puedes adelantar un curso y ya elegiste ${prettyCourseName(chosenAdvance.course.course_name)}.`
-    : null
+  const limit = chosenAdvance ? 1 : MAX
+  const isFull = selected.length >= limit
+  const advanceClash = (course) => {
+    if (chosenAdvance) return `Elegiste adelantar ${prettyCourseName(chosenAdvance.course.course_name)}: ese curso se lleva solo.`
+    if (isAdvance(course) && selected.length > 0) return 'Para adelantar este curso no puedes llevar ningún otro.'
+    return null
+  }
 
   const selectedCodes = useMemo(
     () => selected.map(s => s.course.course_code),
@@ -250,14 +253,14 @@ export default function Survey({ period, profile }) {
       return
     }
 
-    if (isFull) {
-      setError(`En verano puedes llevar como máximo ${MAX} cursos.`)
-      return
-    }
-
     const clash = clashOf(course) ?? advanceClash(course)
     if (clash) {
       setError(`No puedes llevar ${prettyCourseName(course.course_name)}. ${clash}`)
+      return
+    }
+
+    if (isFull) {
+      setError(`En verano puedes llevar como máximo ${MAX} cursos.`)
       return
     }
 
@@ -555,7 +558,7 @@ export default function Survey({ period, profile }) {
 
           {/* Contador */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <span className={`counter ${isFull ? 'is-full' : ''}`}>{selected.length} de {MAX} cursos</span>
+            <span className={`counter ${isFull ? 'is-full' : ''}`}>{selected.length} de {limit} {limit === 1 ? 'curso' : 'cursos'}</span>
             {locked && (
               <span className="u-muted" style={{ fontSize: 12 }}>
                 {isFull
@@ -567,7 +570,7 @@ export default function Survey({ period, profile }) {
 
           {isOpen && (
             <p className="u-muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
-              Puedes llevar hasta {MAX} cursos. Solo uno puede ser del ciclo {relativeCycle + 1}, el siguiente a tu ciclo relativo ({relativeCycle}).
+              Puedes llevar hasta {MAX} cursos de tu ciclo relativo ({relativeCycle}) o anteriores, o adelantar un solo curso del ciclo {relativeCycle + 1}.
             </p>
           )}
 
