@@ -93,7 +93,7 @@ function AdvanceField({ p, busy, run }) {
       </div>
       <span className="admin__muted">
         {p.allow_advance
-          ? 'Cada alumno ve cursos hasta un ciclo más que su ciclo relativo actual. Si lo deshabilitas, los cursos ya elegidos se conservan.'
+          ? 'Cada alumno ve también los cursos del ciclo siguiente a su ciclo relativo y puede elegir solo uno de ellos. Si lo deshabilitas, los cursos ya elegidos se conservan.'
           : 'Cada alumno ve cursos solo hasta su ciclo relativo actual.'}
       </span>
     </div>

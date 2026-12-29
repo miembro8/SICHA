@@ -18,11 +18,13 @@ import SurveyCourseCard from './SurveyCourseCard'
 import CycleFilter, { matchesCycle } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import DemandPanel from '../shared/DemandPanel'
+import CourseCounter from '../shared/CourseCounter'
+import { advanceClash, isAdvance, limitText, tooManyText } from '../shared/courseLimits'
 import { prereqClash } from '../shared/prereqClash'
 import LetterTag from '../../../../components/LetterTag'
 import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
-import { MAX_SUMMER_COURSES, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
+import { DEFAULT_SUMMER_COURSES, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 export default function Survey({ period, profile }) {
   const [loading, setLoading] = useState(true)
@@ -41,11 +43,11 @@ export default function Survey({ period, profile }) {
 
   // Estado del formulario de cursos
   const [allCourses, setAllCourses]                 = useState([])
+  const [relativeCycle, setRelativeCycle]           = useState(null)
   const [discarded, setDiscarded]                   = useState([])   // elegidos que el admin descartó
   const [letters, setLetters]                       = useState(new Set())   // se abren con carta
   const [savedIds, setSavedIds]                     = useState([])   // cursos ya guardados en la base
   const [unsignedIds, setUnsignedIds]               = useState([])   // guardados, con carta y sin figurar en ella
-  const [relativeCycle, setRelativeCycle]           = useState(null)
   const [cycleFilter, setCycleFilter]               = useState('')
   const [selected, setSelected]                     = useState([])
   const [loadingPrereqs, setLoadingPrereqs]         = useState(new Set())
@@ -54,9 +56,12 @@ export default function Survey({ period, profile }) {
   const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
 
   const isOpen = period.current_state === 'sondeo_abierto'
-  const MAX = MAX_SUMMER_COURSES
+  const MAX = period.max_courses_per_student ?? DEFAULT_SUMMER_COURSES
   const historyIncludesCurrent = creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const canEditCredits = isOpen && !historyIncludesCurrent
+
+  // Los cursos y el ciclo relativo salen de los créditos ya guardados
+  const loadCourses = () => Promise.all([getCoursesForStudent({ periodId: period.id }), getMyAcademicContext(period.id)])
 
   /* -----------------------------------------------------------
    * Carga inicial
@@ -101,9 +106,9 @@ export default function Survey({ period, profile }) {
         }
 
         if (alreadyConfirmed) {
-          const [courses, ctx] = await Promise.all([getCoursesForStudent({ periodId: period.id }), getMyAcademicContext(period.id)])
+          const [courses, context] = await loadCourses()
           if (!mounted) return
-          setRelativeCycle(ctx?.relative_cycle ?? null)
+          setRelativeCycle(context?.relative_cycle ?? null)
           setAllCourses(courses)
 
           if (existing?.survey_courses?.length) {
@@ -164,7 +169,8 @@ export default function Survey({ period, profile }) {
       setSavedCredits(String(value))
       setCreditsConfirmed(true)
 
-      const courses = await getCoursesForStudent({ periodId: period.id })
+      const [courses, context] = await loadCourses()
+      setRelativeCycle(context?.relative_cycle ?? null)
       setAllCourses(courses)
     } catch (e) {
       setError(e.message)
@@ -184,7 +190,8 @@ export default function Survey({ period, profile }) {
       await saveSurveyCredits(period.id, value)
       setSavedCredits(String(value))
 
-      const courses = await getCoursesForStudent({ periodId: period.id })
+      const [courses, context] = await loadCourses()
+      setRelativeCycle(context?.relative_cycle ?? null)
       const available = new Set(courses.map(c => c.course_id))
       const dropped = selected.filter(s => !available.has(s.course.course_id))
       setAllCourses(courses)
@@ -217,26 +224,18 @@ export default function Survey({ period, profile }) {
   const letterStatus = (courseId) =>
     unsignedIds.includes(courseId) ? 'unsigned' : letters.has(courseId) && savedIds.includes(courseId) ? 'fixed' : 'new'
 
-  // Curso del ciclo inmediato superior a su ciclo relativo: se lleva solo, sin ningún otro (art. 20, prioridad 7)
-  const isAdvance = (course) => relativeCycle != null && course.cycle_in_plan === relativeCycle + 1
-  const chosenAdvance = selected.find(s => isAdvance(s.course))
-  const limit = chosenAdvance ? 1 : MAX
-  const isFull = selected.length >= limit
-  const advanceClash = (course) => {
-    if (chosenAdvance) return `Elegiste adelantar ${prettyCourseName(chosenAdvance.course.course_name)}: ese curso se lleva solo.`
-    if (isAdvance(course) && selected.length > 0) return 'Para adelantar este curso no puedes llevar ningún otro.'
-    return null
-  }
+  const isFull = selected.length >= MAX
+  const tooMany = selected.length > MAX   // guardó 3 cuando el límite era por créditos
 
   const selectedCodes = useMemo(
     () => selected.map(s => s.course.course_code),
     [selected]
   )
 
-  // Motivo por el que no se puede sumar a lo elegido: uno es prerrequisito del otro
+  // Motivo por el que no se puede sumar a lo elegido: uno es prerrequisito del otro, o ya adelanta un curso
   const clashOf = (course) => prereqClash(course, selected.map(s => ({
     course_code: s.course.course_code, course_name: s.course.course_name, prerequisites: s.prerequisites
-  })))
+  }))) ?? advanceClash(course, selected.map(s => s.course), relativeCycle)
 
   /* -----------------------------------------------------------
    * Selección de cursos
@@ -244,7 +243,7 @@ export default function Survey({ period, profile }) {
   async function toggleCourse(course) {
     if (!isOpen) return
     // Con el sondeo guardado no se desmarca aquí (se usa "Quitar"),
-    // pero sí se puede agregar otro curso si sus créditos aún entran.
+    // pero sí se puede agregar otro curso si no llegó al máximo.
     if (locked && (isSelected(course.course_id) || isFull)) return
 
     if (isSelected(course.course_id)) {
@@ -253,14 +252,14 @@ export default function Survey({ period, profile }) {
       return
     }
 
-    const clash = clashOf(course) ?? advanceClash(course)
-    if (clash) {
-      setError(`No puedes llevar ${prettyCourseName(course.course_name)}. ${clash}`)
+    if (isFull) {
+      setError(`En verano puedes llevar como máximo ${MAX} cursos.`)
       return
     }
 
-    if (isFull) {
-      setError(`En verano puedes llevar como máximo ${MAX} cursos.`)
+    const clash = clashOf(course)
+    if (clash) {
+      setError(`No puedes llevar ${prettyCourseName(course.course_name)}. ${clash}`)
       return
     }
 
@@ -360,6 +359,7 @@ export default function Survey({ period, profile }) {
       if (selected.length === 0) {
         throw new Error('Selecciona al menos un curso')
       }
+      if (tooMany) throw new Error(tooManyText(selected.length, MAX))
 
       for (const s of selected) {
         if (!s.commitment) {
@@ -558,8 +558,8 @@ export default function Survey({ period, profile }) {
 
           {/* Contador */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <span className={`counter ${isFull ? 'is-full' : ''}`}>{selected.length} de {limit} {limit === 1 ? 'curso' : 'cursos'}</span>
-            {locked && (
+            <CourseCounter count={selected.length} max={MAX} />
+            {locked && !tooMany && (
               <span className="u-muted" style={{ fontSize: 12 }}>
                 {isFull
                   ? 'Sondeo guardado. Quita un curso para elegir otro.'
@@ -570,9 +570,10 @@ export default function Survey({ period, profile }) {
 
           {isOpen && (
             <p className="u-muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
-              Puedes llevar hasta {MAX} cursos de tu ciclo relativo ({relativeCycle}) o anteriores, o adelantar un solo curso del ciclo {relativeCycle + 1}.
+              {limitText(MAX, allCourses, relativeCycle)}
             </p>
           )}
+          {isOpen && tooMany && <div className="alert alert--warning">{tooManyText(selected.length, MAX)}</div>}
 
           {error && <div className="alert alert--error">{error}</div>}
           {saved && <div className="alert alert--success">Sondeo guardado correctamente.</div>}
@@ -582,7 +583,7 @@ export default function Survey({ period, profile }) {
             {filteredCourses.map(course => {
               const picked      = isSelected(course.course_id)
               const loadingThis = loadingPrereqs.has(course.course_id)
-              const clash       = picked ? null : clashOf(course) ?? advanceClash(course)
+              const clash       = picked ? null : clashOf(course)
               const disabled    = !isOpen || (picked && (locked || letterStatus(course.course_id) === 'fixed')) || loadingThis || clash ||
                                   (isFull && !picked)
               return (
@@ -607,7 +608,9 @@ export default function Survey({ period, profile }) {
                     <div className="course-pick__title">
                       <CourseTitle inline name={course.course_name} code={course.course_code} />
                       {letters.has(course.course_id) && <> <LetterTag>Se abre con carta</LetterTag></>}
-                      {isAdvance(course) && <span className="course-tag is-elective" style={{ marginLeft: 8 }}>Adelanto</span>}
+                      {isAdvance(course, relativeCycle) && (
+                        <span className="course-tag is-elective" style={{ marginLeft: 8 }}>Adelanto</span>
+                      )}
                       {course.course_type === 'electivo' && (
                         <span className="course-tag is-elective" style={{ marginLeft: 8 }}>Electivo</span>
                       )}
