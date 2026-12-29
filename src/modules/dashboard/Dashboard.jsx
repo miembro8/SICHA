@@ -8,7 +8,7 @@ import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summ
 import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
 import { getRequestGroups, getSchedulePeriod, getScheduleBoard } from '../../services/secretary.service'
 import { listUsers } from '../../services/admin.service'
-import { DEFAULT_SUMMER_CREDITS } from '../student/summer/constants'
+import { DEFAULT_SUMMER_COURSES } from '../student/summer/constants'
 import MaintenanceCard from '../maintenance/MaintenanceCard'
 import './dashboard.css'
 import { prettyCourseName } from '../../shared/courseName'
@@ -25,9 +25,8 @@ async function loadStats(role, profile) {
       regular ? safe(getMyChangeRequests(regular.id)) : null
     ])
     const mine = (survey?.survey_courses ?? []).filter(c => !c.withdrawn)
-    const credits = mine.reduce((total, c) => total + (c.courses?.credits ?? 0), 0)
     return [
-      { label: 'Créditos en tu sondeo de verano', value: summer ? `${credits}/${summer.max_credits_per_student ?? DEFAULT_SUMMER_CREDITS}` : '—', hint: summer ? (mine.length ? `${mine.length} ${mine.length === 1 ? 'curso elegido' : 'cursos elegidos'}` : 'Aún no eliges') : 'No hay sondeo activo' },
+      { label: 'Cursos en tu sondeo de verano', value: summer ? `${mine.length}/${summer.max_courses_per_student ?? DEFAULT_SUMMER_COURSES}` : '—', hint: summer ? (mine.length ? 'Puedes revisarlos en Ciclo de verano' : 'Aún no eliges') : 'No hay sondeo activo' },
       { label: 'Solicitudes de cambio pendientes', value: requests ? requests.filter(r => r.status === 'pendiente' || r.status === 'en_revision').length : '—', hint: requests ? `${requests.length} en total` : '' }
     ]
   }
@@ -60,7 +59,7 @@ async function loadStats(role, profile) {
 
 const LINKS = {
   student: [
-    { to: '/verano', icon: 'summer', title: 'Ciclo de verano', desc: 'Elige hasta 11 créditos en cursos y mira la demanda.' },
+    { to: '/verano', icon: 'summer', title: 'Ciclo de verano', desc: 'Elige hasta 2 cursos y mira la demanda.' },
     { to: '/regular/horarios', icon: 'calendar', title: 'Arma tu horario', desc: 'Prueba combinaciones y detecta cruces.' },
     { to: '/regular/solicitudes', icon: 'swap', title: 'Pedir un cambio', desc: 'Propón otro día u hora para una sección.' }
   ],

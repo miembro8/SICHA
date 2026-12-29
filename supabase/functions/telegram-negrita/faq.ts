@@ -18,7 +18,7 @@ export const TOPICS: Topic[] = [
     faqs: [
       {
         q: '¿Qué es el sondeo de verano?',
-        a: 'Es la encuesta de SICHA para saber cuántos alumnos quieren llevar cada curso en verano. Eliges tus cursos, **hasta 11 créditos en total**, y marcas cada uno como **sí o sí** u **opcional**.\n\n' +
+        a: 'Es la encuesta de SICHA para saber cuántos alumnos quieren llevar cada curso en verano. Eliges tus cursos, **hasta 2**, y marcas cada uno como **sí o sí** u **opcional**.\n\n' +
           'Son dos sondeos:\n• **Sondeo 1:** muestra qué cursos tienen demanda.\n• **Sondeo 2:** decides de nuevo, ya con el docente, el horario y el precio que vayan saliendo.\n\n' +
           'Puedes cambiar tu elección hasta el cierre. Usa /verano para ver la demanda y /cierre para la fecha límite.',
       },
@@ -53,7 +53,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Por qué no me aparecen todos los cursos?',
-        a: 'En verano ves los cursos de tu escuela hasta tu ciclo relativo, que sale de tus créditos aprobados. Los electivos aparecen desde el 6.º ciclo relativo. A veces la facultad permite adelantar un ciclo.\n\nSi escribiste mal los créditos que esperas aprobar, puedes corregirlos hasta que cierre el sondeo.',
+        a: 'En verano ves los cursos de tu escuela hasta tu ciclo relativo, que sale de tus créditos aprobados. Los electivos aparecen desde el 6.º ciclo relativo. A veces se permite adelantar: ahí ves también los del ciclo siguiente y puedes elegir uno solo.\n\nSi escribiste mal los créditos que esperas aprobar, puedes corregirlos hasta que cierre el sondeo.',
       },
       {
         q: '¿Cómo entro a SICHA?',
@@ -82,7 +82,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Cuántos cursos puedo llevar en verano?',
-        a: 'En el sondeo de SICHA eliges **hasta 11 créditos en total**, sumando los de cada curso.\n\nSon los cursos de nivelación académica: sirven para completar los cursos que te faltan hasta tu ciclo relativo.',
+        a: 'En el sondeo de SICHA eliges **hasta 2 cursos**.\n\nSon los cursos de nivelación académica: sirven para completar los que te faltan hasta tu ciclo relativo. Si se permite adelantar, solo **uno** de los dos puede ser del ciclo siguiente.',
       },
       {
         q: '¿Qué necesito para matricularme en verano?',
