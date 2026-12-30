@@ -17,10 +17,10 @@ export const SUMMER_STAGES = [
     help: 'Los horarios compartidos ya quedaron fijos. Si todos los cursos elegidos se abren, pasas directo a la confirmación final. Si alguno no se abre, primero sus alumnos tienen un plazo para cambiar.',
     next: 'Abrir el plazo para cambiar', ask: 'Se avisará a los alumnos y a la secretaría qué cursos se abren. No se deshace.' },
   { state: 'cursos_confirmados', name: 'Plazo para cambiar de curso',
-    help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno firma su consentimiento de pago por WhatsApp y llena sus datos, o se retira.',
+    help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno envía un formulario de Google con sus datos y su consentimiento de pago firmado.',
     next: 'Abrir la confirmación final' },
   { state: 'confirmacion_pago', name: 'Confirmación final y orden de pago',
-    help: 'Los alumnos firman por WhatsApp su consentimiento de pago o se retiran. Marca a los confirmados en «Verano: demanda» con la lista de Secretaría: recién ahí llenan sus datos para la orden de pago. Al cerrar, quien no esté confirmado o no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Ahí mismo descargas el Excel.',
+    help: 'Los alumnos envían el formulario de Google con sus datos y su consentimiento firmado; en SICHA no se retiran ni cambian cursos. En «Verano: demanda» subes las respuestas, confirmas a los alumnos y cierras tú. Al cerrar, quien no esté confirmado sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Ahí mismo armas el Excel de la orden de pago.',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
     help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página. No queda ningún paso: el verano termina cuando actives otro periodo, y desde ahí los alumnos dejan de ver este horario.' }
@@ -30,7 +30,7 @@ export const SUMMER_STAGES = [
 export const canEditLetter = state => ['configuracion', 'sondeo_abierto', 'cursos_en_evaluacion', 'confirmacion_final'].includes(state)
 // Cerrado el sondeo 2, un curso abierto ya no cambia de docente ni de grupos
 export const areTeachersFixed = state => !canEditLetter(state)
-// Desde la confirmación final, los cursos, horarios y precios ya no cambian (el precio, solo por los retiros)
+// Desde la confirmación final, los cursos, horarios y precios ya no cambian (el precio, solo al cerrarla)
 export const isSummerFixed = state => ['confirmacion_pago', 'horario_publicado', 'cerrado'].includes(state)
 // Publicado el horario guía, el verano es definitivo: si algo cambia, se avisa por WhatsApp
 export const isSummerFinal = state => ['horario_publicado', 'cerrado'].includes(state)

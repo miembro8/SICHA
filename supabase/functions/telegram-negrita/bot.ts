@@ -257,7 +257,7 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
           ? `\n\nSi tu curso no se abre, puedes cambiarlo hasta el <b>${esc(fecha(p.change_closes_at))}</b> (hora de Lima), ${falta(p.change_closes_at, now)}.`
           : '')
     case 'confirmacion_pago':
-      return plazo(p.payment_closes_at, 'La confirmación final', `Hasta entonces firmas tu consentimiento de pago por WhatsApp y, ya confirmado, llenas tus datos, o te retiras, en ${WEB_URL}`)
+      return plazo(p.payment_closes_at, 'La confirmación final', `Hasta entonces envías el formulario con tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}`)
     default:
       return cabeza + 'Los sondeos ya cerraron. Mira los cursos que se abren en /verano.'
   }
@@ -276,7 +276,7 @@ const QUE_HACER: Record<string, string> = {
   confirmacion_final: `Decide de nuevo si llevas o no cada curso en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
   sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
   cursos_confirmados: 'Ya se sabe qué cursos se abren: míralos en /verano.',
-  confirmacion_pago: `Firma el consentimiento de pago que recibirás por WhatsApp y, cuando estés confirmado, llena tus datos para la orden de pago en ${WEB_URL}. Si falta algo al cierre, sales de la lista. También puedes retirarte ahí.`,
+  confirmacion_pago: `Envía el formulario con tus datos y tu consentimiento de pago firmado: el enlace está en ${WEB_URL}. Si no lo envías, sales de la lista.`,
   horarios_en_elaboracion: 'Se están terminando los horarios de los cursos que se abren.',
   horario_publicado: `El horario guía está en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.`,
   cerrado: 'El ciclo de verano ya cerró en SICHA.',

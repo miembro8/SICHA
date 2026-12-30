@@ -43,7 +43,7 @@ const FIELD_LABEL = {
   min_interested: 'mínimo de interesados', section_capacity: 'cupos por sección', sections_opened: 'grupos',
   letter_at: 'carta de los alumnos', signature_pending: 'falta en la carta', weekly_hours: 'horas por semana', dropped_at: 'descartado', payment_dropped_at: 'cerrado en la confirmación final', hour_cost: 'costo por hora',
   survey_closes_at: 'cierre del sondeo 1', confirmation_closes_at: 'cierre del sondeo 2',
-  schedule_warned_for: 'aviso de horarios que faltan', change_closes_at: 'fin del plazo de cambio', payment_closes_at: 'cierre de la confirmación final', payment_closed_at: 'confirmación final cerrada', suggestions_close_at: 'cierre de sugerencias',
+  schedule_warned_for: 'aviso de horarios que faltan', change_closes_at: 'fin del plazo de cambio', payment_closes_at: 'cierre de la confirmación final', payment_closed_at: 'confirmación final cerrada', payment_form_url: 'enlace del formulario de pago', suggestions_close_at: 'cierre de sugerencias',
   enrollment_opens_at: 'inicio de matrícula', enrollment_url: 'enlace de matrícula',
   allow_advance: 'permite adelantar cursos', max_courses_per_student: 'máximo de cursos por alumno', max_credits_per_student: 'máximo de créditos por alumno',
   default_min_interested: 'mínimo por defecto', default_section_capacity: 'cupos por defecto',

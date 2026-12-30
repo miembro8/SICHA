@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import {
-  setPeriodState, openPaymentDirect, publishSchedule, updatePeriod, getPublishReadiness, getScheduleGaps, getPeriodHistory, listScheduleVersions, closePayment
+  setPeriodState, openPaymentDirect, publishSchedule, updatePeriod, getPublishReadiness, getScheduleGaps, getPeriodHistory, listScheduleVersions
 } from '../../services/admin.service'
+import { Link } from 'react-router-dom'
 import Button from '../../components/Button'
+import ConfirmButton from './ConfirmButton'
+import PaymentFormLink from './PaymentFormLink'
 import { prettyCourseName } from '../../shared/courseName'
 import { prettyPersonName } from '../../shared/personName'
 import FinalDecision from './FinalDecision'
@@ -25,30 +28,13 @@ const DATES = {
   survey_closes_at:       { label: 'Cierre del sondeo 1', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
   confirmation_closes_at: { label: 'Cierre del sondeo 2', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
   change_closes_at:       { label: 'Plazo para cambiar de curso', help: 'Solo para los alumnos de un curso que no se abre. Empieza cuando abres el plazo, después de cerrar el sondeo 2: desde ahí y hasta esta fecha pueden pasar a otro o decidir no llevar ninguno. Los alumnos ven esta fecha desde el sondeo 2. Si todos los cursos se abren, no se usa.' },
-  payment_closes_at:      { label: 'Cierre de la confirmación final', help: 'Hasta esta fecha marcas a quienes firmaron su consentimiento y ellos llenan sus datos, o se retiran. Deja tiempo para las dos cosas. Al llegar se cierra sola (puede tardar un minuto).' }
+  payment_closes_at:      { label: 'Hasta cuándo se envía el formulario', help: 'Los alumnos ven esta fecha. Al llegar no se cierra sola: terminas de confirmar y la cierras tú en «Verano: demanda». Cierra también el formulario en Google.' }
 }
 // Qué fecha sirve en cada etapa
 const DATE_OF = {
   configuracion: 'survey_closes_at', sondeo_abierto: 'survey_closes_at',
   cursos_en_evaluacion: 'confirmation_closes_at', confirmacion_final: 'confirmation_closes_at',
   sondeo_2_cerrado: 'change_closes_at', cursos_confirmados: 'change_closes_at', confirmacion_pago: 'payment_closes_at'
-}
-
-/* Botón que pide confirmar antes de avanzar, porque avisa a otras personas */
-function ConfirmButton({ label, yes = 'Sí, continuar', ask, variant = 'primary', disabled, onConfirm, children }) {
-  const [asking, setAsking] = useState(false)
-  if (!asking) return <Button variant={variant} disabled={disabled} onClick={() => setAsking(true)}>{label}</Button>
-  return (
-    <div className="stage-confirm" role="group" aria-label={label}>
-      <strong>{label}</strong>
-      {ask && <p>{ask}</p>}
-      {children}
-      <div className="stage-confirm__actions">
-        <Button variant="primary" disabled={disabled} onClick={() => { setAsking(false); onConfirm() }}>{yes}</Button>
-        <Button variant="ghost" onClick={() => setAsking(false)}>Cancelar</Button>
-      </div>
-    </div>
-  )
 }
 
 function DateField({ p, field, busy, run }) {
@@ -73,7 +59,7 @@ function DateField({ p, field, busy, run }) {
       )}
       {field === 'payment_closes_at' && isShortNotice(fromLocal(value)) && (
         <div className="alert alert--error" role="alert">
-          <strong>Los alumnos tendrían solo {timeLeft(fromLocal(value))} para responder.</strong> Quien no esté confirmado o no llene sus datos sale de la lista, salvo en un curso con carta, y los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta. No se deshace.
+          <strong>Los alumnos tendrían solo {timeLeft(fromLocal(value))} para enviar el formulario.</strong>
         </div>
       )}
     </div>
@@ -182,10 +168,11 @@ function OpenPayment({ p, busy, run }) {
   const { pending, unpriced } = readiness
   const windowOpen = isFuture(p.change_closes_at)
   const hasDate = isFuture(p.payment_closes_at)
-  const ready = !windowOpen && pending.length === 0 && unpriced.length === 0 && hasDate
+  const ready = !windowOpen && pending.length === 0 && unpriced.length === 0 && hasDate && Boolean(p.payment_form_url)
   return (
     <>
       <DateField key={p.payment_closes_at} p={p} field="payment_closes_at" busy={busy} run={run} />
+      <PaymentFormLink period={p} busy={busy} onSave={url => run(() => updatePeriod(p.id, { payment_form_url: url }))} />
       <ul className="stage-checks">
         <li className={windowOpen ? 'is-pending' : 'is-ok'}>
           {windowOpen
@@ -204,7 +191,8 @@ function OpenPayment({ p, busy, run }) {
           : unpriced.map(name => (
             <li key={name} className="is-pending">Falta el precio de {prettyCourseName(name)}: complétalo en «Verano: demanda»</li>
           ))}
-        <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha de cierre está puesta' : 'Falta la fecha de cierre de la confirmación final'}</li>
+        <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha límite está puesta' : 'Falta hasta cuándo se envía el formulario'}</li>
+        <li className={p.payment_form_url ? 'is-ok' : 'is-pending'}>{p.payment_form_url ? 'El enlace del formulario está puesto' : 'Falta el enlace del formulario de Google'}</li>
       </ul>
       {windowOpen && (
         <ConfirmButton variant="ghost" label="Cerrar el plazo para cambiar ahora" yes="Sí, cerrar el plazo" disabled={busy}
@@ -213,7 +201,7 @@ function OpenPayment({ p, busy, run }) {
       )}
       <ConfirmButton label="Abrir la confirmación final" disabled={busy || !ready}
         yes={isShortNotice(p.payment_closes_at) ? `Abrir con solo ${timeLeft(p.payment_closes_at)}` : 'Sí, abrir'}
-        ask={`Los alumnos podrán responder hasta el ${shortDate(p.payment_closes_at)}. Se les avisará. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
+        ask={`Los alumnos podrán enviar el formulario hasta el ${shortDate(p.payment_closes_at)}. Se les avisará. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
         onConfirm={() => run(() => setPeriodState(p.id, 'confirmacion_pago'))} />
     </>
   )
@@ -240,15 +228,17 @@ function AfterRound2({ p, stage, busy, run }) {
       {result?.direct ? (
         <>
           <DateField key={p.payment_closes_at} p={p} field="payment_closes_at" busy={busy} run={run} />
+          <PaymentFormLink period={p} busy={busy} onSave={url => run(() => updatePeriod(p.id, { payment_form_url: url }))} />
           <ul className="stage-checks">
             {unpricedIds && (unpriced.length === 0
               ? <li className="is-ok">Todos los cursos tienen precio</li>
               : unpriced.map(c => <li key={c.course_id} className="is-pending">Falta el precio de {c.course_name}: complétalo en «Verano: demanda»</li>))}
-            <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha de cierre está puesta' : 'Falta la fecha de cierre de la confirmación final'}</li>
+            <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha límite está puesta' : 'Falta hasta cuándo se envía el formulario'}</li>
+            <li className={p.payment_form_url ? 'is-ok' : 'is-pending'}>{p.payment_form_url ? 'El enlace del formulario está puesto' : 'Falta el enlace del formulario de Google'}</li>
           </ul>
-          <ConfirmButton label="Abrir la confirmación final" disabled={busy || !unpricedIds || unpriced.length > 0 || !hasDate}
+          <ConfirmButton label="Abrir la confirmación final" disabled={busy || !unpricedIds || unpriced.length > 0 || !hasDate || !p.payment_form_url}
             yes={isShortNotice(p.payment_closes_at) ? `Abrir con solo ${timeLeft(p.payment_closes_at)}` : 'Sí, abrir'}
-            ask={`Se salta el plazo para cambiar de curso. Los alumnos podrán responder hasta el ${shortDate(p.payment_closes_at)} y recibirán un solo aviso. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
+            ask={`Se salta el plazo para cambiar de curso. Los alumnos podrán enviar el formulario hasta el ${shortDate(p.payment_closes_at)} y recibirán un solo aviso. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
             onConfirm={() => run(() => openPaymentDirect(p.id))} />
         </>
       ) : result && (
@@ -271,12 +261,7 @@ function Publish({ p, busy, run }) {
   }, [p.id, p.payment_closed_at])
   if (!p.payment_closed_at) {
     return (
-      <>
-        <p className="admin__muted">Podrás publicar el horario guía cuando cierre la confirmación final.</p>
-        <ConfirmButton variant="ghost" label="Cerrar la confirmación ahora" yes="Sí, cerrar" disabled={busy}
-          ask="Los alumnos que no están confirmados o no llenaron sus datos salen de la lista (los de un curso con carta se quedan), los cursos que queden bajo su mínimo se cierran (salvo los que tienen carta) y el precio queda fijo. Se avisará a los alumnos. No se deshace."
-          onConfirm={() => run(() => closePayment(p.id))} />
-      </>
+      <p className="admin__muted">Confirma a los alumnos y cierra la confirmación final en <Link to="/admin/verano">Verano: demanda</Link>. Después podrás publicar el horario guía aquí.</p>
     )
   }
   return (
