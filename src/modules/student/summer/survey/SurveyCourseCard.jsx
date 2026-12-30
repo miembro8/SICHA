@@ -6,7 +6,7 @@ import PrereqList from '../shared/PrereqList'
 
 export default function SurveyCourseCard({
   data,
-  isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
+  isOpen,              // ¿se pueden marcar los prerrequisitos? (mientras el sondeo esté abierto)
   hasLetter = false,   // se abre con carta
   letterStatus = 'new', // ver LetterNote; 'fixed': no se puede quitar
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)

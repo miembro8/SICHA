@@ -300,8 +300,8 @@ export default function Survey({ period, profile }) {
     setSelected(sel => sel.map(s => (s.course.course_id === courseId ? { ...s, commitment } : s)))
   }
 
+  // Igual que «sí o sí»: se puede marcar con el sondeo guardado y hay que volver a guardar
   function updatePrerequisite(courseId, prereqId, approved) {
-    if (locked) return
     setError(null)
 
     if (approved && isSelected(prereqId)) {
@@ -316,6 +316,8 @@ export default function Survey({ period, profile }) {
       return
     }
 
+    setLocked(false)
+    setSaved(false)
     setSelected(sel => sel.map(s => {
       if (s.course.course_id !== courseId) return s
       return {
@@ -655,7 +657,7 @@ export default function Survey({ period, profile }) {
             <SurveyCourseCard
               key={s.course.course_id}
               data={s}
-              isOpen={isOpen && !locked}   // campos editables
+              isOpen={isOpen}
               hasLetter={letters.has(s.course.course_id)}
               letterStatus={letterStatus(s.course.course_id)}
               canRemove={isOpen}            // ← botón "Quitar" siempre visible si el sondeo está abierto
