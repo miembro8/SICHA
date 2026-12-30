@@ -36,6 +36,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261228010000_saltar_plazo_de_cambio` | Verano: si todos los cursos elegidos se abren, `open_summer_payment_direct` pasa directo a la confirmación final, sin plazo para cambiar y con un solo aviso. |
 | `20261228000000_horarios_fijos_al_cerrar_sondeo_2` | Verano: lo compartido ya es el horario definitivo, sin «Enviar horario final». Cerrado el sondeo 2 ya no se devuelve; si falta un curso, se completa solo ese. Avisa qué cursos no tienen horario. |
 | `20261229000000_maximo_dos_cursos` | Verano: máximo 2 cursos por alumno y como mucho 1 del ciclo siguiente; reemplaza el límite de 11 créditos. |
+| `20261230000000_adelantar_electivos` | Verano: con «Adelantar cursos» habilitado, el alumno de 5.º ciclo relativo también ve los electivos, que cuentan como su único adelanto. |
 
 ## Reglas que hace cumplir la base
 

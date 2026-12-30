@@ -53,7 +53,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Por qué no me aparecen todos los cursos?',
-        a: 'En verano ves los cursos de tu escuela hasta tu ciclo relativo, que sale de tus créditos aprobados. Los electivos aparecen desde el 6.º ciclo relativo. A veces se permite adelantar: ahí ves también los del ciclo siguiente y puedes elegir uno solo.\n\nSi escribiste mal los créditos que esperas aprobar, puedes corregirlos hasta que cierre el sondeo.',
+        a: 'En verano ves los cursos de tu escuela hasta tu ciclo relativo, que sale de tus créditos aprobados. Los electivos aparecen desde el 6.º ciclo relativo. A veces se permite adelantar: ahí ves también los del ciclo siguiente (en 5.º, también los electivos) y puedes elegir uno solo.\n\nSi escribiste mal los créditos que esperas aprobar, puedes corregirlos hasta que cierre el sondeo.',
       },
       {
         q: '¿Cómo entro a SICHA?',

@@ -112,14 +112,15 @@ export default function Survey({ period, profile }) {
           setAllCourses(courses)
 
           if (existing?.survey_courses?.length) {
-            const cycleOf = new Map(courses.map(c => [c.course_id, c.cycle_in_plan]))
+            const inPlan = new Map(courses.map(c => [c.course_id, c]))
             const mapped = existing.survey_courses.filter(sc => !dropped.some(d => d.course_id === sc.course_id)).map(sc => ({
               course: {
                 course_id:     sc.courses.id,
                 course_code:   sc.courses.code,
                 course_name:   sc.courses.name,
                 credits:       sc.courses.credits,
-                cycle_in_plan: cycleOf.get(sc.courses.id) ?? null
+                cycle_in_plan: inPlan.get(sc.courses.id)?.cycle_in_plan ?? null,
+                course_type:   inPlan.get(sc.courses.id)?.course_type
               },
               commitment: sc.commitment,
               prerequisites: (sc.survey_course_prerequisites ?? []).map(p => ({
