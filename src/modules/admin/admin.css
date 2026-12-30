@@ -96,9 +96,19 @@
 @media (max-width: 640px) { .history__who time { margin-left: 0; flex-basis: 100%; } }
 
 /* ---------- Lista para la orden de pago ---------- */
-.pay-students { margin-top: 6px; font-size: var(--fs-sm); }
-.pay-students summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.pay-students ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 280px; overflow-y: auto; }
+.tbl tbody tr.pay-mark__row:hover { background: none; }
+.pay-mark { display: grid; gap: var(--sp-3); padding: 4px 0 8px; }
+.pay-mark__search { max-width: 340px; }
+.pay-mark ul { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.pay-mark li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding: 8px 4px; border-top: 1px solid var(--c-border-soft); }
+.pay-mark li label { display: flex; align-items: center; gap: 12px; }
+.pay-mark li input { width: 20px; height: 20px; margin: 0; flex: none; }
+.pay-mark__state { display: inline-block; padding: 4px 10px; border-radius: 12px; background: var(--c-muted-bg); font-size: 12.5px; font-weight: 600; }
+.pay-mark__state.is-ok { background: var(--c-success-soft); color: var(--c-success-text); }
+.pay-mark__state.is-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
+.pay-mark__save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pay-mark__actions { display: grid; gap: 4px; justify-items: start; }
+.pay-mark__actions .btn { white-space: nowrap; }
 
 /* ---------- Carta para abrir un curso bajo el mínimo ---------- */
 .letter-dialog { white-space: normal; }

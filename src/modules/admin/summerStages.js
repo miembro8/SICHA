@@ -17,10 +17,10 @@ export const SUMMER_STAGES = [
     help: 'Los horarios compartidos ya quedaron fijos. Si todos los cursos elegidos se abren, pasas directo a la confirmación final. Si alguno no se abre, primero sus alumnos tienen un plazo para cambiar.',
     next: 'Abrir el plazo para cambiar', ask: 'Se avisará a los alumnos y a la secretaría qué cursos se abren. No se deshace.' },
   { state: 'cursos_confirmados', name: 'Plazo para cambiar de curso',
-    help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno llena sus datos para la orden de pago o se retira.',
+    help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno firma su consentimiento de pago por WhatsApp y llena sus datos, o se retira.',
     next: 'Abrir la confirmación final' },
   { state: 'confirmacion_pago', name: 'Confirmación final y orden de pago',
-    help: 'Los alumnos siguen o se retiran, y llenan sus datos para la orden de pago. Al cerrar, quien no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Mira cómo va y descarga el Excel en «Verano: demanda».',
+    help: 'Los alumnos firman por WhatsApp su consentimiento de pago o se retiran. Marca a los confirmados en «Verano: demanda» con la lista de Secretaría: recién ahí llenan sus datos para la orden de pago. Al cerrar, quien no esté confirmado o no los llenó sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Ahí mismo descargas el Excel.',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
     help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página. No queda ningún paso: el verano termina cuando actives otro periodo, y desde ahí los alumnos dejan de ver este horario.' }

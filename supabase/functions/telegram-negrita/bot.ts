@@ -111,11 +111,12 @@ export function nombreCurso(name: unknown): string {
 
 export const soles = (n: unknown) => `S/ ${Number(n).toFixed(2)}`
 
-function lineaDemanda(r: Fila): string {
+function lineaDemanda(r: Fila, sondeo1: boolean): string {
   const total = Number(r.interested), min = Number(r.min_interested)
   let t = `${total >= min ? '🟢' : '⚪'} <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` +
-    `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}\n` +
-    `${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
+    `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}`
+  // Solo se marca en el sondeo 1
+  if (sondeo1) t += `\n${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
   if (r.has_letter) t += '\nSe abre con carta'
   if (r.course_status === 'confirmado' && r.price_per_student != null) {
     t += `\nPrecio estimado: ${soles(r.price_per_student)}`
@@ -177,14 +178,15 @@ export async function textoVerano(db: Deps['db'], escuela = '', now = new Date()
   if (!visibles.length) return cabeza + 'Aún nadie ha elegido cursos en el sondeo.' + pie
   const llegan = visibles.filter((r) => Number(r.interested) >= Number(r.min_interested)).length
   let t = cabeza + `${llegan} de ${visibles.length} cursos elegidos ${llegan === 1 ? 'alcanza' : 'alcanzan'} el mínimo.\n\n`
-  const conDecision = ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state) && abiertos.length > 0
+  const sondeo2 = ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state)
+  const conDecision = sondeo2 && abiertos.length > 0
   const pendientes = visibles.filter((r) => r.course_status !== 'confirmado')
   const bloques = conDecision
     ? [
-      ...abiertos.map((r, i) => (i ? '' : '<b>Cursos abiertos</b>\n\n') + lineaDemanda(r)),
-      ...pendientes.map((r, i) => (i ? '' : '<b>Todavía no se abren</b>\n\n') + lineaDemanda(r)),
+      ...abiertos.map((r, i) => (i ? '' : '<b>Cursos abiertos</b>\n\n') + lineaDemanda(r, false)),
+      ...pendientes.map((r, i) => (i ? '' : '<b>Todavía no se abren</b>\n\n') + lineaDemanda(r, false)),
     ]
-    : visibles.map(lineaDemanda)
+    : visibles.map((r) => lineaDemanda(r, !sondeo2))
   const { texto, fuera } = unir(bloques, '\n\n', MAX_LISTA)
   t += texto
   if (fuera) t += `\n\n… y ${fuera} más en la web.`
@@ -255,7 +257,7 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
           ? `\n\nSi tu curso no se abre, puedes cambiarlo hasta el <b>${esc(fecha(p.change_closes_at))}</b> (hora de Lima), ${falta(p.change_closes_at, now)}.`
           : '')
     case 'confirmacion_pago':
-      return plazo(p.payment_closes_at, 'La confirmación final', `Hasta entonces sigues o te retiras, y llenas tus datos para la orden de pago en ${WEB_URL}`)
+      return plazo(p.payment_closes_at, 'La confirmación final', `Hasta entonces firmas tu consentimiento de pago por WhatsApp y, ya confirmado, llenas tus datos, o te retiras, en ${WEB_URL}`)
     default:
       return cabeza + 'Los sondeos ya cerraron. Mira los cursos que se abren en /verano.'
   }
@@ -271,10 +273,10 @@ const QUE_HACER: Record<string, string> = {
   configuracion: 'El sondeo todavía no se abre.',
   sondeo_abierto: `Elige tus cursos, hasta 2, y marca cada uno como «sí o sí» u «opcional» en ${WEB_URL}`,
   cursos_en_evaluacion: 'Se están buscando docentes. En el sondeo 2 podrás decidir de nuevo, con el docente, el horario y el precio que vayan saliendo.',
-  confirmacion_final: `Decide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
+  confirmacion_final: `Decide de nuevo si llevas o no cada curso en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
   sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
   cursos_confirmados: 'Ya se sabe qué cursos se abren: míralos en /verano.',
-  confirmacion_pago: `Decide si sigues o te retiras y llena tus datos para la orden de pago en ${WEB_URL}. Si no los llenas, sales de la lista.`,
+  confirmacion_pago: `Firma el consentimiento de pago que recibirás por WhatsApp y, cuando estés confirmado, llena tus datos para la orden de pago en ${WEB_URL}. Si falta algo al cierre, sales de la lista. También puedes retirarte ahí.`,
   horarios_en_elaboracion: 'Se están terminando los horarios de los cursos que se abren.',
   horario_publicado: `El horario guía está en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.`,
   cerrado: 'El ciclo de verano ya cerró en SICHA.',

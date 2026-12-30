@@ -14,7 +14,7 @@ import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import './admin.css'
 import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
-import { chartsCourse } from '../../shared/summerGroups'
+import { chartsCourse, inSurvey1 } from '../../shared/summerGroups'
 import LetterTag from '../../components/LetterTag'
 import LetterDialog from './LetterDialog'
 import UnsignedStudents from './UnsignedStudents'
@@ -272,7 +272,7 @@ export default function AdminSummer() {
 
       {!beforeFinal && <ChangeAnswers period={period} refreshKey={rows} />}
 
-      <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
+      <CommitmentCharts single={!inSurvey1(period.current_state)} rows={rows.filter(r => chartsCourse(r, period.current_state))} />
 
       <Card title={`Demanda del sondeo · ${period.name}`}
         actions={rows.length > 0 && (
@@ -322,6 +322,7 @@ export default function AdminSummer() {
       </Card>
 
       <SummerPrices
+        showCommitment={inSurvey1(period.current_state)}
         rows={rows.filter(r => r.course_status === 'confirmado')}
         hourCost={period.hour_cost}
         locked={locked}

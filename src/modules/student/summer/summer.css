@@ -345,8 +345,6 @@
 .chosen .card__body > p { margin: 0 0 12px; }
 .chosen-row { border-left: 4px solid; padding: 2px 0 2px 12px; margin-bottom: 16px; }
 .chosen-row__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.chosen-row__remove { border: 0; background: none; padding: 4px 0 4px 12px; margin: -4px 0; font: inherit; font-size: 14px; color: var(--c-danger); cursor: pointer; }
-.chosen-row__remove:hover { text-decoration: underline; }
 .chosen-row__meta { margin-top: 2px; font-size: 13px; color: var(--c-text-muted); }
 .chosen-row__meta strong { color: var(--c-text); }
 .chosen-row__warn { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--c-warning); }
@@ -408,6 +406,13 @@
 .pay__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .pay__course { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-4); margin-bottom: var(--sp-3); }
 .pay__letter { margin: 10px 0 0; font-size: var(--fs-sm); }
+/* Estado de cada curso: falta el consentimiento, confirmado o retirado */
+.pay__max { margin: 8px 0 0; font-size: var(--fs-sm); }
+.pay__status, .pay__leave { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--fs-sm); }
+.pay__status { justify-content: space-between; }
+.pay__pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--c-muted-bg); font-size: 13px; font-weight: 600; }
+.pay__pill.is-ok { background: var(--c-success-soft); color: var(--c-success-text); }
+.pay__pill.is-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
 .pay__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .pay__price { font-size: 18px; white-space: nowrap; }
 .pay__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }

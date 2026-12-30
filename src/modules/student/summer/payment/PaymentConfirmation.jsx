@@ -42,55 +42,70 @@ function problem(form) {
   return null
 }
 
-/* Última decisión del verano: seguir (y llenar los datos de la orden de pago) o retirarse. No se agregan cursos. */
+/* Última etapa del verano. El alumno firma por WhatsApp, fuera de SICHA, que pagará el curso; el admin lo marca
+   como confirmado y recién ahí llena los datos de su orden de pago. Antes de eso puede retirarse; no se agregan cursos. */
 export default function PaymentConfirmation({ period, profile }) {
   const [courses, setCourses] = useState(null)
-  const [keeps, setKeeps] = useState({})
   const [form, setForm] = useState({})
-  const [confirmedAt, setConfirmedAt] = useState(null)
+  const [hasData, setHasData] = useState(false)
+  const [leaving, setLeaving] = useState(null)   // course_id por el que se pregunta si se retira
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [msg, setMsg] = useState(null)
   const { rows: demand, reload: reloadDemand } = useSummerDemand(period.id)
 
+  const loadCourses = () => getMyPaymentCourses(period.id).then(setCourses)
   async function load() {
-    const [mine, rec] = await Promise.all([getMyPaymentCourses(period.id), getMyPaymentRecord(period.id, profile.id)])
-    setCourses(mine)
-    // Sin respuesta todavía, no se da nada por decidido
-    setKeeps(rec?.confirmed_at ? Object.fromEntries(mine.map(c => [c.course_id, c.keeps])) : {})
+    const [, rec] = await Promise.all([loadCourses(), getMyPaymentRecord(period.id, profile.id)])
     setForm(rec?.data ?? guessNames(profile.full_name))
-    setConfirmedAt(rec?.confirmed_at ?? null)
+    setHasData(Boolean(rec?.data))
   }
-  useEffect(() => { load().catch(e => { setError(e.message); setCourses([]) }) }, [period.id, profile.id])
+  useEffect(() => { load().catch(e => { setError(e.message); setCourses(c => c ?? []) }) }, [period.id, profile.id])
 
   if (!courses) return <Spinner label="Cargando tus cursos…" />
   if (courses.length === 0) return error ? <div className="alert alert--error">{error}</div> : <SummerPlan period={period} mode="result" />
 
   const isOpen = !period.payment_closed_at && period.payment_closes_at && new Date(period.payment_closes_at) > new Date()
-  const priceOf = id => demand.find(d => d.course_id === id)?.price_per_student
+  const demandOf = id => demand.find(d => d.course_id === id)
+  const priceOf = id => demandOf(id)?.price_per_student
   const countOf = id => {
-    const d = demand.find(x => x.course_id === id)
+    const d = demandOf(id)
     return d && `${d.interested} alumnos, mínimo ${d.min_interested}`
   }
-  // Con carta el alumno es fijo: no elige, solo llena sus datos
-  const isFixed = c => Boolean(demand.find(d => d.course_id === c.course_id)?.has_letter)
-  const allFixed = courses.every(isFixed)
-  const staying = courses.filter(c => (isOpen ? isFixed(c) || keeps[c.course_id] : c.keeps))
-  const decided = courses.every(c => isFixed(c) || c.course_id in keeps)
+  // Lo más que podría costar: con menos alumnos que el mínimo el curso se cierra. Con carta no hay ese tope
+  const maxPriceOf = c => {
+    const d = demandOf(c.course_id)
+    if (!d || c.has_letter || d.price_total == null || d.interested <= d.min_interested) return null
+    return Number(d.price_total) / d.min_interested
+  }
+  const staying = courses.filter(c => c.keeps)
+  const isReady = c => c.keeps && (c.confirmed || c.has_letter)   // ya puede llenar sus datos
+  const canFill = staying.some(isReady)
+  const waiting = staying.filter(c => !isReady(c))
   const total = staying.reduce((sum, c) => sum + Number(priceOf(c.course_id) ?? 0), 0)
   const nameOf = c => prettyCourseName(c.course_name) || c.course_code
 
-  async function save() {
-    setError(null); setMsg(null)
-    const bad = staying.length > 0 && problem(form)
-    if (bad) { setError(bad); return }
-    setSaving(true)
+  async function run(action, done) {
+    setError(null); setMsg(null); setSaving(true)
     try {
-      await submitPayment(period.id, staying.map(c => c.course_id), form)
+      await action()
       reloadDemand()
-      await load()
-      setMsg(staying.length ? 'Listo: tus datos ya están en la lista para la orden de pago.' : 'Te retiraste. Este verano no llevarás cursos.')
+      await loadCourses()
+      setLeaving(null)
+      setMsg(done)
     } catch (e) { setError(e.message) } finally { setSaving(false) }
+  }
+
+  // Solo cambia ese curso; lo escrito en el formulario se conserva
+  const setKeeps = (c, keeps) => run(
+    () => submitPayment(period.id, courses.filter(x => (x === c ? keeps : x.keeps)).map(x => x.course_id)),
+    keeps ? `Volviste a ${nameOf(c)}.` : `Te retiraste de ${nameOf(c)}.`)
+
+  function saveData() {
+    const bad = problem(form)
+    if (bad) { setMsg(null); setError(bad); return }
+    run(async () => { await submitPayment(period.id, staying.map(c => c.course_id), form); setHasData(true) },
+      'Listo: tus datos ya están en la lista para la orden de pago.')
   }
 
   if (!isOpen) {
@@ -105,74 +120,93 @@ export default function PaymentConfirmation({ period, profile }) {
   return (
     <div className="plan">
       <div className="alert alert--info">
-        <strong>Confirmación final.</strong> {allFixed
-          ? <>Tu lugar ya es fijo por la carta. Llena tus datos para la orden de pago hasta el <strong>{fmt(period.payment_closes_at)}</strong>.</>
-          : <>Decide si sigues en cada curso o te retiras; ya no se puede cambiar por otro. Tienes hasta el <strong>{fmt(period.payment_closes_at)}</strong>.
-            {' '}Si no respondes, sales de la lista{courses.some(isFixed) ? ' de los cursos sin carta' : ''}. Al cerrar, un curso que quede bajo su mínimo de alumnos se cierra, salvo que tenga carta.</>}
+        <strong>Confirmación final.</strong>{' '}
+        {staying.length === 0 ? <>Te retiraste de tus cursos. Si cambias de idea, puedes volver</>
+          : waiting.length > 0 ? <>Firma el consentimiento de pago que recibirás por WhatsApp y envíalo. Cuando estés confirmado, llena aquí tus datos. Tienes</>
+          : hasData ? <>Ya terminaste. Puedes corregir tus datos</>
+          : <>Ya puedes llenar tus datos para la orden de pago. Tienes</>} hasta el <strong>{fmt(period.payment_closes_at)}</strong>.
+        {(waiting.length > 0 || (staying.length > 0 && !hasData)) && ' Si falta algo, sales de la lista del curso, salvo que tenga carta.'}
+        {staying.length > 0 && ' Un curso que quede bajo su mínimo se cierra, salvo que tenga carta.'}
       </div>
       {error && <div className="alert alert--error" role="alert">{error}</div>}
       {msg && <div className="alert alert--success" role="status">{msg}</div>}
 
       <div className="pay__grid">
-        <Card title="1. Tus cursos">
+        <Card title="1. Tu consentimiento de pago">
           {courses.map(c => (
             <div key={c.course_id} className="pay__course">
               <div className="pay__head">
                 <CourseTitle name={c.course_name} code={c.course_code} extra={countOf(c.course_id)} />
-                {priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
+                {c.keeps && priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
               </div>
-              {isFixed(c) ? (
+              {c.keeps && maxPriceOf(c) != null && <p className="u-muted pay__max">Precio de hoy. Lo máximo sería {soles(maxPriceOf(c))}.</p>}
+              {!c.keeps ? (
+                <div className="pay__status">
+                  <span className="pay__pill">Te retiraste</span>
+                  <Button variant="ghost" size="sm" disabled={saving} onClick={() => setKeeps(c, true)}>Volver al curso</Button>
+                </div>
+              ) : c.has_letter ? (
                 <p className="pay__letter"><LetterTag>Se abre con carta</LetterTag> Tu lugar ya es fijo y no puedes retirarte. Solo llena tus datos.</p>
-              ) : <div className="commit-picker" role="radiogroup" aria-label={`¿Sigues en ${nameOf(c)}?`}>
-                {[[true, 'Sigo en el curso'], [false, 'Me retiro']].map(([value, label]) => (
-                  <label key={label} className={keeps[c.course_id] === value ? 'is-on' : ''}>
-                    <input type="radio" name={`keep-${c.course_id}`} checked={keeps[c.course_id] === value} disabled={saving}
-                      onChange={() => { setMsg(null); setKeeps(k => ({ ...k, [c.course_id]: value })) }} />
-                    {label}
-                  </label>
-                ))}
-              </div>}
+              ) : c.confirmed ? (
+                <div className="pay__status"><span className="pay__pill is-ok">✓ Confirmado</span></div>
+              ) : leaving === c.course_id ? (
+                <div className="pay__leave" role="group" aria-label={`Retirarme de ${nameOf(c)}`}>
+                  <span>¿Te retiras de este curso?</span>
+                  <Button size="sm" disabled={saving} onClick={() => setKeeps(c, false)}>Sí, me retiro</Button>
+                  <Button size="sm" variant="ghost" disabled={saving} onClick={() => setLeaving(null)}>Cancelar</Button>
+                </div>
+              ) : (
+                <div className="pay__status">
+                  <span className="pay__pill is-pending">Falta tu consentimiento firmado</span>
+                  <Button variant="ghost" size="sm" disabled={saving} onClick={() => setLeaving(c.course_id)}>Me retiro</Button>
+                </div>
+              )}
             </div>
           ))}
-          {staying.length > 0 && <div className="pay__final pay__total"><span>Total por ahora</span><strong>{soles(total)}</strong></div>}
-          <p className="u-muted pay__note">{!allFixed && 'El precio sube si otros alumnos se retiran. '}El precio queda fijo cuando cierre este plazo.</p>
+          {staying.length > 1 && <div className="pay__final pay__total"><span>Total por ahora</span><strong>{soles(total)}</strong></div>}
+          {staying.length > 0 && <p className="u-muted pay__note">
+            {waiting.length > 0 && 'El tercio estudiantil te marca como confirmado cuando recibe la lista de Secretaría; desde ahí ya no puedes retirarte. '}
+            El precio sube si otros alumnos salen y queda fijo cuando cierre este plazo.
+          </p>}
         </Card>
 
-        <Card title={staying.length || !decided ? '2. Tus datos para la orden de pago' : '2. Guarda tu decisión'}>
-          {(staying.length > 0 || !decided) && (
-            <>
-              <div className="pay__fields">
-                {FIELDS.map(({ name, label, hint, optional, wide, ...input }) => (
-                  <div key={name} className={`form-row ${wide ? 'is-wide' : ''}`}>
-                    <label className="form-label" htmlFor={`pay-${name}`}>{label}{optional && <span className="u-muted"> (si tienes)</span>}</label>
-                    <input id={`pay-${name}`} className="form-input" {...input} value={form[name] ?? ''} disabled={saving}
-                      onChange={e => { setMsg(null); setForm(f => ({ ...f, [name]: e.target.value })) }} />
-                    {hint && <span className="u-muted pay__hint">{hint}</span>}
-                  </div>
-                ))}
-              </div>
-              <fieldset className="pay__bank" disabled={saving}>
-                <legend className="form-label">¿En qué banco pagarás?</legend>
-                <div className="commit-picker">
-                  {BANKS.map(bank => (
-                    <label key={bank} className={form.bank === bank ? 'is-on' : ''}>
-                      <input type="radio" name="pay-bank" checked={form.bank === bank}
-                        onChange={() => { setMsg(null); setForm(f => ({ ...f, bank })) }} />
-                      {bank}
-                    </label>
+        {staying.length > 0 && (
+          <Card title="2. Tus datos para la orden de pago">
+            {!canFill ? <p className="u-muted" style={{ margin: 0 }}>Se habilita cuando estés confirmado.</p> : (
+              <>
+                <div className="pay__fields">
+                  {FIELDS.map(({ name, label, hint, optional, wide, ...input }) => (
+                    <div key={name} className={`form-row ${wide ? 'is-wide' : ''}`}>
+                      <label className="form-label" htmlFor={`pay-${name}`}>{label}{optional && <span className="u-muted"> (si tienes)</span>}</label>
+                      <input id={`pay-${name}`} className="form-input" {...input} value={form[name] ?? ''} disabled={saving}
+                        onChange={e => { setMsg(null); setForm(f => ({ ...f, [name]: e.target.value })) }} />
+                      {hint && <span className="u-muted pay__hint">{hint}</span>}
+                    </div>
                   ))}
                 </div>
-              </fieldset>
-              <p className="pay__fixed"><span className="u-muted">Correo</span> {profile.email}<br />
-                <span className="u-muted">Escuela</span> {profile.schools?.name?.replace('Escuela Profesional de ', '')}</p>
-              <p className="u-muted pay__note">Solo se usan para tu orden de pago. Los ven el tercio estudiantil y el área de la facultad que la genera.</p>
-            </>
-          )}
-          <Button disabled={saving || !decided} onClick={save} style={{ width: '100%' }}>
-            {saving ? 'Guardando…' : !decided ? 'Primero decide en cada curso' : staying.length ? 'Confirmar y guardar mis datos' : 'Retirarme de mis cursos'}
-          </Button>
-          {confirmedAt && <p className="u-muted pay__note">Respondiste el {fmt(confirmedAt)}. Puedes cambiarlo hasta el cierre.</p>}
-        </Card>
+                <fieldset className="pay__bank" disabled={saving}>
+                  <legend className="form-label">¿En qué banco pagarás?</legend>
+                  <div className="commit-picker">
+                    {BANKS.map(bank => (
+                      <label key={bank} className={form.bank === bank ? 'is-on' : ''}>
+                        <input type="radio" name="pay-bank" checked={form.bank === bank}
+                          onChange={() => { setMsg(null); setForm(f => ({ ...f, bank })) }} />
+                        {bank}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <p className="pay__fixed"><span className="u-muted">Correo</span> {profile.email}<br />
+                  <span className="u-muted">Escuela</span> {profile.schools?.name?.replace('Escuela Profesional de ', '')}</p>
+                <p className="u-muted pay__note">Solo se usan para tu orden de pago. Los ven el tercio estudiantil y el área de la facultad que la genera.</p>
+                <Button disabled={saving} onClick={saveData} style={{ width: '100%' }}>
+                  {saving ? 'Guardando…' : hasData ? 'Guardar cambios' : 'Guardar mis datos'}
+                </Button>
+                {hasData && <p className="u-muted pay__note">Tus datos ya están guardados. Puedes corregirlos hasta el cierre.</p>}
+              </>
+            )}
+          </Card>
+        )}
       </div>
     </div>
   )

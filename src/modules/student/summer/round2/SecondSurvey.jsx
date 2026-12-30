@@ -16,7 +16,6 @@ import { prettyCourseName } from '../../../../shared/courseName'
 import CycleFilter, { matchesCycle, electiveLabel } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import PrereqList from '../shared/PrereqList'
-import CommitmentPicker from '../shared/CommitmentPicker'
 import { prereqClash } from '../shared/prereqClash'
 import { advanceClash, isAdvance, limitText, tooManyText } from '../shared/courseLimits'
 import ChosenCourses, { ChosenBar } from './ChosenCourses'
@@ -82,14 +81,14 @@ function PickInfo({ option: o, live, expanded, unsigned, canChange }) {
   )
 }
 
-/* Sondeo 2: el alumno decide de nuevo y marca cada curso como «sí o sí» u
-   «opcional». Docente, horario y precio aparecen a medida que salen (mode = 'round2').
+/* Sondeo 2: el alumno decide de nuevo si lleva o no cada curso. Docente, horario y precio aparecen a medida que salen (mode = 'round2').
    Con mode = 'change' es el plazo para reemplazar un curso que no llegó al mínimo. */
 export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const isChange = mode === 'change'
   const [options, setOptions]   = useState([])
   const [picked, setPicked]     = useState([])        // course_id elegidos, en orden
-  const [answers, setAnswers]   = useState({})        // compromiso y prerrequisitos por curso
+  const [shown, setShown]       = useState([])        // los del bloque de arriba: elegidos y los que marcó «No lo llevo»
+  const [answers, setAnswers]   = useState({})        // prerrequisitos por curso
   const [relativeCycle, setRelativeCycle] = useState(null)
   const [notOpen, setNotOpen]   = useState([])        // elegidos antes que no se abren
   const [slots, setSlots]       = useState(0)
@@ -125,11 +124,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     ])
     setOptions(opts)
     setRelativeCycle(context?.relative_cycle ?? null)
-    setPicked(opts.filter(o => o.selected).map(o => o.course_id))
-    setAnswers(Object.fromEntries(opts.map(o => [o.course_id, {
-      prerequisites: o.prerequisites,
-      commitment: sv?.summer_selections?.find(s => s.course_id === o.course_id)?.commitment ?? null
-    }])))
+    const mine = opts.filter(o => o.selected).map(o => o.course_id)
+    setPicked(mine); setShown(mine)
+    setAnswers(Object.fromEntries(opts.map(o => [o.course_id, { prerequisites: o.prerequisites }])))
     setNotOpen(plan.filter(c => !c.withdrawn && c.course_status === 'descartado'))
     setNoOther(Boolean(sv?.change_confirmed_at) && !opts.some(o => o.selected && !o.locked))
     setRecord(rec); setSurvey(sv); setSlots(n)
@@ -171,15 +168,17 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   function toggle(o) {
     setError(null); setMsg(null)
     if (picked.includes(o.course_id)) { setPicked(p => p.filter(id => id !== o.course_id)); return }
+    if (!canAdd) { setError(`No puedes sumar ${nameOf(o)}: marca antes «No lo llevo» en otro curso.`); return }
     const clash = clashOf(o)
     if (clash) { setError(`No puedes llevar ${nameOf(o)}. ${clash}`); return }
     setNoOther(false)
     setPicked(p => [...p, o.course_id])
+    setShown(s => (s.includes(o.course_id) ? s : [...s, o.course_id]))
   }
 
   function toggleNoOther() {
     setError(null); setMsg(null)
-    if (!noOther) setPicked(locked.map(o => o.course_id))
+    if (!noOther) { setPicked(locked.map(o => o.course_id)); setShown(locked.map(o => o.course_id)) }
     setNoOther(!noOther)
   }
 
@@ -211,10 +210,6 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       const missing = answers[c.course_id].prerequisites.filter(p => p.declared_approved !== true)
       if (missing.length > 0) {
         setError(`Para llevar ${nameOf(c)} marca que ya aprobaste: ${missing.map(p => prettyCourseName(p.prerequisite_name) || p.prerequisite_code).join(', ')}.`)
-        return
-      }
-      if (!answers[c.course_id].commitment) {
-        setError(`Marca si llevarás ${nameOf(c)} sí o sí o si es opcional.`)
         return
       }
     }
@@ -308,10 +303,6 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             {isShown ? 'Ocultar días y horas' : 'Ver días y horas'}
           </button>
         )}
-        {on && (
-          <CommitmentPicker id={o.course_id} courseName={nameOf(o)} value={answers[o.course_id].commitment}
-            disabled={!isOpen || saving} onChange={v => setAnswer(o.course_id, () => ({ commitment: v }))} />
-        )}
         {on && !o.selected && answers[o.course_id].prerequisites.length > 0 && (
           <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCodes={chosen.map(c => c.course_code)}
             onChange={(pid, ok) => setAnswer(o.course_id, a => ({
@@ -332,8 +323,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         </div>
       ) : isOpen ? (
         <div className="alert alert--info">
-          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás: también puedes elegir uno que no marcaste antes. {limitText(MAX, options, relativeCycle)} Marca si cada uno lo llevas sí o sí o si es opcional.
-          El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
+          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás: también puedes elegir uno que no marcaste antes. {limitText(MAX, options, relativeCycle)} Marca si llevas o no cada uno.
+          El docente, el horario y el precio aparecen a medida que estén disponibles. Después firmarás por WhatsApp tu consentimiento de pago. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
           {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
         </div>
@@ -356,13 +347,13 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             {(isChange || options.length > 0) && (
               <div ref={setChosenEl} className="chosen">
               <ChosenCourses max={MAX} disabled={!isOpen || saving}
-                items={chosen.map(c => ({
-                  course: c, live: liveOf(c), commitment: answers[c.course_id].commitment,
+                count={chosen.length} items={shown.map(id => options.find(o => o.course_id === id)).filter(Boolean).map(c => ({
+                  course: c, live: liveOf(c), takes: picked.includes(c.course_id),
                   isFixed: isFixed(c), isUnsigned: isUnsigned(c),
-                  canRemove: isOpen && !c.locked && !isFixed(c),
-                  needsPrereqs: isOpen && answers[c.course_id].prerequisites.some(p => p.declared_approved !== true)
+                  canChange: !c.locked && !isFixed(c),
+                  needsPrereqs: isOpen && picked.includes(c.course_id) && answers[c.course_id].prerequisites.some(p => p.declared_approved !== true)
                 }))}
-                onCommit={(c, v) => setAnswer(c.course_id, () => ({ commitment: v }))} onRemove={toggle}>
+                onToggle={toggle}>
                 {isOpen && tooMany && <div className="alert alert--warning">{tooManyText(chosen.length, MAX)}</div>}
                 {chosen.length === 0 && <p>{undecided ? 'Elige otro curso o marca que no llevarás ninguno.' : 'No llevarás ningún curso.'}</p>}
                 {isChange && chosen.length > 0 && noOther && <p>No llevarás otro curso.</p>}
@@ -396,7 +387,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
               {!isChange && isOpen && survey && !survey.final_confirmed_at && options.length > 0 && (
                 <p className="u-muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
                   {picked.length > 0
-                    ? 'Ya está marcado lo que elegiste en el sondeo 1. Si quitas un curso y guardas, dejas de contar en ese curso.'
+                    ? 'Ya está marcado lo que elegiste en el sondeo 1. Si marcas «No lo llevo» y guardas, dejas de contar en ese curso.'
                     : notOpen.length > 0 && 'No tienes ninguno marcado porque lo que elegiste en el sondeo 1 no se abre.'}
                 </p>
               )}
@@ -455,7 +446,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         </div>
       )}
       {!needsCredits && options.length > 0 && (
-        <CommitmentCharts rows={demand.filter(d => options.some(o => o.course_id === d.course_id
+        <CommitmentCharts single rows={demand.filter(d => options.some(o => o.course_id === d.course_id
           && (o.course_status === 'confirmado' || (o.course_status === 'en_sondeo' && d.interested > 0))))} />
       )}
     </div>

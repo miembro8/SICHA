@@ -18,8 +18,8 @@ export const TOPICS: Topic[] = [
     faqs: [
       {
         q: '¿Qué es el sondeo de verano?',
-        a: 'Es la encuesta de SICHA para saber cuántos alumnos quieren llevar cada curso en verano. Eliges tus cursos, **hasta 2**, y marcas cada uno como **sí o sí** u **opcional**.\n\n' +
-          'Son dos sondeos:\n• **Sondeo 1:** muestra qué cursos tienen demanda.\n• **Sondeo 2:** decides de nuevo, ya con el docente, el horario y el precio que vayan saliendo.\n\n' +
+        a: 'Es la encuesta de SICHA para saber cuántos alumnos quieren llevar cada curso en verano. Eliges tus cursos, **hasta 2**.\n\n' +
+          'Son dos sondeos:\n• **Sondeo 1:** muestra qué cursos tienen demanda. Marcas cada uno como **sí o sí** u **opcional**.\n• **Sondeo 2:** decides si llevas o no cada curso, ya con el docente, el horario y el precio que vayan saliendo.\n\n' +
           'Puedes cambiar tu elección hasta el cierre. Usa /verano para ver la demanda y /cierre para la fecha límite.',
       },
       {
@@ -36,15 +36,19 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Qué significa «sí o sí» y «opcional»?',
-        a: '**Sí o sí:** llevarás el curso con seguridad.\n**Opcional:** lo llevarías, pero todavía no es seguro.\n\nLos dos cuentan para llegar al mínimo.',
+        a: '**Sí o sí:** llevarás el curso con seguridad.\n**Opcional:** lo llevarías, pero todavía no es seguro.\n\nLos dos cuentan para llegar al mínimo. Solo se marca en el sondeo 1; en el sondeo 2 decides si lo llevas o no.',
       },
       {
         q: '¿Qué pasa si no respondo el sondeo 2?',
-        a: 'Si votaste en el sondeo 1, sigues contando en los cursos que elegiste. Si ya no quieres uno, entra al sondeo 2, quítalo y guarda.\n\nTambién puedes participar en el sondeo 2 aunque no hayas votado en el primero.',
+        a: 'Si votaste en el sondeo 1, sigues contando en los cursos que elegiste. Si ya no quieres uno, entra al sondeo 2, marca «No lo llevo» y guarda.\n\nTambién puedes participar en el sondeo 2 aunque no hayas votado en el primero.',
       },
       {
         q: '¿Qué pasa si mi curso no se abre?',
         a: 'Te llega un aviso en SICHA. Después de la decisión final puede haber un plazo corto para pasarte a otro curso que sí se abre o decidir que no llevarás ninguno. Mira la fecha en /cierre.\n\nSi no respondes, te quedas solo con tus otros cursos que sí se abren.',
+      },
+      {
+        q: '¿Cómo confirmo que llevaré el curso?',
+        a: 'Cuando se sabe qué cursos se abren, firmas un **consentimiento de pago** que recibes por WhatsApp. El tercio estudiantil te marca como confirmado en SICHA y recién ahí llenas tus datos para la orden de pago.\n\nSi no quieres seguir, puedes retirarte antes de estar confirmado. En esa etapa ya no se agregan ni se cambian cursos. Si al cierre te falta el consentimiento o tus datos, sales de la lista. En un curso con carta tu lugar ya es fijo: solo llenas tus datos.',
       },
       {
         q: '¿Cómo se calcula el precio que veo?',
@@ -53,7 +57,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Por qué no me aparecen todos los cursos?',
-        a: 'En verano ves los cursos de tu escuela hasta tu ciclo relativo, que sale de tus créditos aprobados. Los electivos aparecen desde el 6.º ciclo relativo. A veces se permite adelantar: ahí ves también los del ciclo siguiente y puedes elegir uno solo.\n\nSi escribiste mal los créditos que esperas aprobar, puedes corregirlos hasta que cierre el sondeo.',
+        a: 'En verano ves los cursos de tu escuela hasta tu ciclo relativo, que sale de tus créditos aprobados. Los electivos aparecen desde el 6.º ciclo relativo. A veces se permite adelantar: ahí ves también los del ciclo siguiente (en 5.º, también los electivos) y puedes elegir uno solo.\n\nSi escribiste mal los créditos que esperas aprobar, puedes corregirlos hasta que cierre el sondeo.',
       },
       {
         q: '¿Cómo entro a SICHA?',

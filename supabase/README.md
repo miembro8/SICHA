@@ -36,6 +36,8 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261228010000_saltar_plazo_de_cambio` | Verano: si todos los cursos elegidos se abren, `open_summer_payment_direct` pasa directo a la confirmación final, sin plazo para cambiar y con un solo aviso. |
 | `20261228000000_horarios_fijos_al_cerrar_sondeo_2` | Verano: lo compartido ya es el horario definitivo, sin «Enviar horario final». Cerrado el sondeo 2 ya no se devuelve; si falta un curso, se completa solo ese. Avisa qué cursos no tienen horario. |
 | `20261229000000_maximo_dos_cursos` | Verano: máximo 2 cursos por alumno y como mucho 1 del ciclo siguiente; reemplaza el límite de 11 créditos. |
+| `20261230000000_adelantar_electivos` | Verano: con «Adelantar cursos» habilitado, el alumno de 5.º ciclo relativo también ve los electivos, que cuentan como su único adelanto. |
+| `20261230020000_consentimiento_de_pago` | Verano: el sondeo 2 ya no pide «sí o sí» u «opcional». En la confirmación final el admin marca a quienes firmaron su consentimiento de pago (`set_summer_consents`) y solo ellos, o quien está en una carta, llenan sus datos. |
 
 ## Reglas que hace cumplir la base
 
@@ -78,6 +80,9 @@ Después de las migraciones se ejecutan, en orden:
 
 El 16 de diciembre se añadió FEP91 al plan de Economía (9.º ciclo, prerrequisito FEP81): el
 catálogo tiene ahora 168 filas de plan y 137 prerrequisitos.
+
+El 29 de diciembre se corrigieron tres cursos de Económica con el avance curricular oficial (plan
+2018-II): FEE61 pide FCB53 y FEE42, BRN01 no pide nada y FEF31 pide FSE22. Quedan 136 prerrequisitos.
 
 Todo se copió de la base anterior y se verificó con una suma de control (md5) contra el
 original. Por el camino se limpiaron los datos: se quitaron los cursos de prueba

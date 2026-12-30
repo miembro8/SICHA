@@ -37,7 +37,7 @@ const FIELD_LABEL = {
   shared_at: 'compartido con los alumnos', returned_at: 'devuelto para corregir', version: 'versión',
   withdrawn_at: 'retirado', readded_at: 'vuelto a elegir', round: 'sondeo',
   final_confirmed_at: 'respondió el sondeo 2', change_confirmed_at: 'respondió en el plazo de cambio',
-  payment_confirmed_at: 'respondió la confirmación final', payment_withdrawn_at: 'retirado en la confirmación final',
+  payment_confirmed_at: 'respondió la confirmación final', consent_at: 'consentimiento de pago', payment_withdrawn_at: 'retirado en la confirmación final',
   is_open: 'abierta', is_default: 'predeterminado', capacity: 'cupos', reviewer_comment: 'comentario',
   details: 'detalle', note: 'nota', reason: 'motivo', docente: 'docente', es_prueba: 'cuenta de prueba',
   min_interested: 'mínimo de interesados', section_capacity: 'cupos por sección', sections_opened: 'grupos',
