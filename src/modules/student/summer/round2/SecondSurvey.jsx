@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   getRound2Options, getChangeSlots, getMySummerPlan, getMySurveyRecord,
-  getStudentCreditsRecord, saveRound2Credits, submitRound2
+  getMyAcademicContext, getStudentCreditsRecord, saveRound2Credits, submitRound2
 } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
@@ -17,13 +17,14 @@ import CycleFilter, { matchesCycle, electiveLabel } from '../shared/CycleFilter'
 import DiscardedNotice from '../shared/DiscardedNotice'
 import PrereqList from '../shared/PrereqList'
 import CommitmentPicker from '../shared/CommitmentPicker'
-import { sumCredits } from '../shared/CreditCounter'
+import { prereqClash } from '../shared/prereqClash'
+import { advanceClash, isAdvance, limitText, tooManyText } from '../shared/courseLimits'
 import ChosenCourses, { ChosenBar } from './ChosenCourses'
 import CommitmentCharts from '../shared/CommitmentCharts'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
 import { groupLabels } from '../../../../shared/summerGroups'
-import { DEFAULT_SUMMER_CREDITS, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
+import { DEFAULT_SUMMER_COURSES, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
 const fmt = iso => (iso ? new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }).replace(/\.$/, '') : null)   // sin el punto de «p. m.»: lo pone la frase
 const nameOf = c => prettyCourseName(c.course_name) || c.course_code
@@ -89,6 +90,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const [options, setOptions]   = useState([])
   const [picked, setPicked]     = useState([])        // course_id elegidos, en orden
   const [answers, setAnswers]   = useState({})        // compromiso y prerrequisitos por curso
+  const [relativeCycle, setRelativeCycle] = useState(null)
   const [notOpen, setNotOpen]   = useState([])        // elegidos antes que no se abren
   const [slots, setSlots]       = useState(0)
   const [noOther, setNoOther]   = useState(false)     // plazo de cambio: decidió no llevar otro curso
@@ -105,7 +107,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const { rows: demand, reload: reloadDemand } = useSummerDemand(period.id)          // alumnos y precio
   const liveOf = o => demand.find(d => d.course_id === o.course_id) ?? o
 
-  const MAX = period.max_credits_per_student ?? DEFAULT_SUMMER_CREDITS   // créditos en total
+  const MAX = period.max_courses_per_student ?? DEFAULT_SUMMER_COURSES
   const closesAt = isChange ? period.change_closes_at : period.confirmation_closes_at
   const isOpen = period.current_state !== 'sondeo_2_cerrado' && (!closesAt || new Date() < new Date(closesAt))
   // Plazo para reemplazar un curso que no se abra: el alumno lo conoce desde el sondeo 2
@@ -115,12 +117,14 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const needsCredits = !isChange && !survey && !historyIncludesCurrent
 
   async function load() {
-    const [opts, plan, rec, sv, n] = await Promise.all([
+    const [opts, plan, rec, sv, n, context] = await Promise.all([
       getRound2Options(period.id), getMySummerPlan(period.id),
       getStudentCreditsRecord(profile.code), getMySurveyRecord(period.id, profile.id),
-      isChange ? getChangeSlots(period.id) : Promise.resolve(0)
+      isChange ? getChangeSlots(period.id) : Promise.resolve(0),
+      getMyAcademicContext(period.id)
     ])
     setOptions(opts)
+    setRelativeCycle(context?.relative_cycle ?? null)
     setPicked(opts.filter(o => o.selected).map(o => o.course_id))
     setAnswers(Object.fromEntries(opts.map(o => [o.course_id, {
       prerequisites: o.prerequisites,
@@ -146,10 +150,10 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   // Está en la carta: no puede quitarlo
   const isFixed = o => Boolean(o.selected && liveOf(o).has_letter && !isUnsigned(o))
   const locked = options.filter(o => o.locked)
-  const usedCredits = sumCredits(chosen)
+  const tooMany = chosen.length > MAX   // guardó 3 cuando el límite era por créditos
+  const clashOf = o => prereqClash(o, chosen) ?? advanceClash(o, chosen, relativeCycle)
   // En el plazo de cambio, además, solo se reemplazan los cursos que no se abrieron
-  const canAdd = o => usedCredits + o.credits <= MAX && (!isChange || picked.length < locked.length + slots)
-  const isFull = chosen.length > 0 && !options.some(o => !picked.includes(o.course_id) && canAdd(o))
+  const canAdd = chosen.length < MAX && (!isChange || picked.length < locked.length + slots)
   // Plazo de cambio: «no llevar» es una decisión que se marca; sin marcar nada, todavía no decide
   const noOtherLabel = locked.length > 0 ? 'No llevar otro curso' : 'No llevar ningún curso'
   const undecided = isChange && !noOther && chosen.length === locked.length
@@ -167,12 +171,8 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   function toggle(o) {
     setError(null); setMsg(null)
     if (picked.includes(o.course_id)) { setPicked(p => p.filter(id => id !== o.course_id)); return }
-    const prereqOf = chosen.find(c => c.prerequisites.some(p => p.prerequisite_id === o.course_id))
-    const own = o.prerequisites.find(p => picked.includes(p.prerequisite_id))
-    if (prereqOf || own) {
-      setError(`No puedes llevar ${nameOf(o)} junto con ${prereqOf ? nameOf(prereqOf) : prettyCourseName(own.prerequisite_name)}: uno es prerrequisito del otro.`)
-      return
-    }
+    const clash = clashOf(o)
+    if (clash) { setError(`No puedes llevar ${nameOf(o)}. ${clash}`); return }
     setNoOther(false)
     setPicked(p => [...p, o.course_id])
   }
@@ -206,6 +206,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
   async function save() {
     setError(null); setMsg(null)
+    if (tooMany) { setError(tooManyText(chosen.length, MAX)); return }
     for (const c of chosen) {
       const missing = answers[c.course_id].prerequisites.filter(p => p.declared_approved !== true)
       if (missing.length > 0) {
@@ -289,14 +290,16 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     const on = picked.includes(o.course_id)
     const isShown = expanded.includes(o.course_id)
     const hasSlots = o.sections.some(s => s.slots.length > 0)
-    const disabled = !isOpen || saving || o.locked || isFixed(o) || (!on && !canAdd(o))
+    const clash = on ? null : clashOf(o)
+    const disabled = !isOpen || saving || o.locked || isFixed(o) || clash || (!on && !canAdd)
     return (
       <div key={o.course_id} className={`round2-pick ${on ? 'is-on' : ''} ${disabled && !on ? 'is-off' : ''}`}>
         <label className="round2-pick__main">
           <input type="checkbox" checked={on} disabled={disabled} onChange={e => toggleFromList(o, e.currentTarget)} />
           <div className="round2-pick__body">
-            <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, `${o.credits} créditos`, electiveLabel(o)].filter(Boolean).join(' · ')} />
+            <CourseTitle name={o.course_name} code={o.course_code} extra={[o.cycle != null && `Ciclo ${o.cycle}`, `${o.credits} créditos`, electiveLabel(o), isAdvance(o, relativeCycle) && 'Adelanto'].filter(Boolean).join(' · ')} />
             <PickInfo option={o} live={liveOf(o)} expanded={isShown} unsigned={isUnsigned(o)} canChange={isOpen} />
+            {clash && <div className="course-pick__blocked">{clash}</div>}
           </div>
         </label>
         {hasSlots && (
@@ -310,7 +313,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
             disabled={!isOpen || saving} onChange={v => setAnswer(o.course_id, () => ({ commitment: v }))} />
         )}
         {on && !o.selected && answers[o.course_id].prerequisites.length > 0 && (
-          <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCourseIds={picked}
+          <PrereqList prerequisites={answers[o.course_id].prerequisites} disabled={!isOpen || saving} selectedCodes={chosen.map(c => c.course_code)}
             onChange={(pid, ok) => setAnswer(o.course_id, a => ({
               prerequisites: a.prerequisites.map(p => (p.prerequisite_id === pid ? { ...p, declared_approved: ok } : p))
             }))} />
@@ -329,7 +332,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         </div>
       ) : isOpen ? (
         <div className="alert alert--info">
-          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás, hasta {MAX} créditos en total sumando los de cada curso: también puedes elegir uno que no marcaste antes. Marca si cada uno lo llevas sí o sí o si es opcional.
+          <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás: también puedes elegir uno que no marcaste antes. {limitText(MAX, options, relativeCycle)} Marca si cada uno lo llevas sí o sí o si es opcional.
           El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
           {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
@@ -352,7 +355,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
           <div className="plan__side">
             {(isChange || options.length > 0) && (
               <div ref={setChosenEl} className="chosen">
-              <ChosenCourses max={MAX} full={isFull} disabled={!isOpen || saving}
+              <ChosenCourses max={MAX} disabled={!isOpen || saving}
                 items={chosen.map(c => ({
                   course: c, live: liveOf(c), commitment: answers[c.course_id].commitment,
                   isFixed: isFixed(c), isUnsigned: isUnsigned(c),
@@ -360,6 +363,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                   needsPrereqs: isOpen && answers[c.course_id].prerequisites.some(p => p.declared_approved !== true)
                 }))}
                 onCommit={(c, v) => setAnswer(c.course_id, () => ({ commitment: v }))} onRemove={toggle}>
+                {isOpen && tooMany && <div className="alert alert--warning">{tooManyText(chosen.length, MAX)}</div>}
                 {chosen.length === 0 && <p>{undecided ? 'Elige otro curso o marca que no llevarás ninguno.' : 'No llevarás ningún curso.'}</p>}
                 {isChange && chosen.length > 0 && noOther && <p>No llevarás otro curso.</p>}
                 {chosen.length > 0 && undecided && <p>Elige otro curso o marca que no llevarás otro.</p>}

@@ -35,7 +35,12 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261228020000_docente_fijo_al_cerrar_sondeo_2` | Verano: cerrado el sondeo 2, un curso abierto ya no cambia de docente ni de número de grupos; solo se puede descartar. |
 | `20261228010000_saltar_plazo_de_cambio` | Verano: si todos los cursos elegidos se abren, `open_summer_payment_direct` pasa directo a la confirmación final, sin plazo para cambiar y con un solo aviso. |
 | `20261228000000_horarios_fijos_al_cerrar_sondeo_2` | Verano: lo compartido ya es el horario definitivo, sin «Enviar horario final». Cerrado el sondeo 2 ya no se devuelve; si falta un curso, se completa solo ese. Avisa qué cursos no tienen horario. |
-| `20261228040000_reanudar_con_where` | Corrige «Reanudar»: la API de Supabase carga safeupdate y rechaza todo `UPDATE` o `DELETE` sin `WHERE`, también dentro de funciones. |
+<<<<<<< HEAD
+| `20261228030500_reanudar_con_where` | Corrige «Reanudar»: la API de Supabase carga safeupdate y rechaza todo `UPDATE` o `DELETE` sin `WHERE`, también dentro de funciones. |
+=======
+| `20261229000000_maximo_dos_cursos` | Verano: máximo 2 cursos por alumno y como mucho 1 del ciclo siguiente; reemplaza el límite de 11 créditos. |
+| `20261230000000_adelantar_electivos` | Verano: con «Adelantar cursos» habilitado, el alumno de 5.º ciclo relativo también ve los electivos, que cuentan como su único adelanto. |
+>>>>>>> origin/main
 
 ## Reglas que hace cumplir la base
 
@@ -52,7 +57,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
   hasta que cierra el sondeo 2 y `summer_finalize_schedules` lo toma como final al aplicar la decisión final.
   Si a un docente con horario fijo se le abre otro curso, `complete_summer_schedule` agrega solo ese.
   `publish_schedule` no deja publicar si a un curso abierto le falta su horario final.
-- **Sondeo de verano:** máximo 11 créditos en total por alumno (`max_credits_per_student`), el alumno puede cambiar su elección hasta
+- **Sondeo de verano:** máximo 2 cursos por alumno (`max_courses_per_student`) y solo uno del ciclo siguiente a su ciclo relativo, el alumno puede cambiar su elección hasta
   `survey_closes_at`, y solo puede elegir cursos de su plan hasta su ciclo relativo.
   Los prerrequisitos se **declaran** (no hay lista oficial de cursos aprobados): si el
   alumno declara que no aprobó uno, no puede elegir el curso.
@@ -78,6 +83,9 @@ Después de las migraciones se ejecutan, en orden:
 
 El 16 de diciembre se añadió FEP91 al plan de Economía (9.º ciclo, prerrequisito FEP81): el
 catálogo tiene ahora 168 filas de plan y 137 prerrequisitos.
+
+El 29 de diciembre se corrigieron tres cursos de Económica con el avance curricular oficial (plan
+2018-II): FEE61 pide FCB53 y FEE42, BRN01 no pide nada y FEF31 pide FSE22. Quedan 136 prerrequisitos.
 
 Todo se copió de la base anterior y se verificó con una suma de control (md5) contra el
 original. Por el camino se limpiaron los datos: se quitaron los cursos de prueba

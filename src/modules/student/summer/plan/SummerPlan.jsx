@@ -1,3 +1,4 @@
+import CourseName from '../../../../components/CourseName'
 import { useEffect, useMemo, useState } from 'react'
 import { getLetterCourseIds, getMySummerPlan } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
@@ -94,7 +95,7 @@ export default function SummerPlan({ period, mode }) {
           <strong>{notOpen.length === 1 ? 'Este curso que elegiste no se abre este verano:' : 'Estos cursos que elegiste no se abren este verano:'}</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
             {notOpen.map(c => (
-              <li key={c.course_id}>{prettyCourseName(c.course_name) || c.course_code} <span className="u-muted">({c.course_code})</span>{c.interested < c.min_interested && `: ${c.interested} de ${c.min_interested} alumnos necesarios`}</li>
+              <li key={c.course_id}><CourseName name={c.course_name} code={c.course_code} /> <span className="u-muted">({c.course_code})</span>{c.interested < c.min_interested && `: ${c.interested} de ${c.min_interested} alumnos necesarios`}</li>
             ))}
           </ul>
         </div>
@@ -124,7 +125,7 @@ export default function SummerPlan({ period, mode }) {
         <div className="plan__side">
           {visible.map(c => {
             return (
-              <Card key={c.course_id} title={`${prettyCourseName(c.course_name) || c.course_code} · ${c.course_code}`}>
+              <Card key={c.course_id} title={<><CourseName name={c.course_name} code={c.course_code} /> · {c.course_code}</>}>
                 <div className="plan-course__meta">
                   {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested}){letters.has(c.course_id) && <> <LetterTag>Se abre con carta</LetterTag></>}
                 </div>

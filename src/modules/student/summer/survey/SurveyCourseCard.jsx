@@ -1,3 +1,4 @@
+import CourseName from '../../../../components/CourseName'
 import { prettyCourseName } from '../../../../shared/courseName'
 import { LetterNote } from '../../../../components/LetterTag'
 import CommitmentPicker from '../shared/CommitmentPicker'
@@ -5,11 +6,11 @@ import PrereqList from '../shared/PrereqList'
 
 export default function SurveyCourseCard({
   data,
-  isOpen,              // ¿los campos son editables? (false cuando el sondeo está guardado)
+  isOpen,              // ¿se pueden marcar los prerrequisitos? (mientras el sondeo esté abierto)
   hasLetter = false,   // se abre con carta
   letterStatus = 'new', // ver LetterNote; 'fixed': no se puede quitar
   canRemove,           // ¿se puede quitar el curso? (true mientras el sondeo esté abierto)
-  selectedCourseIds = [],
+  selectedCodes = [],
   onChangePrereq,
   onCommit,            // sondeo 1: marca «sí o sí» u «opcional»
   onRemove
@@ -22,7 +23,7 @@ export default function SurveyCourseCard({
       {/* Encabezado */}
       <div className="course-pick__head">
         <div>
-          <div className="course-pick__title">{prettyCourseName(course.course_name) || course.course_code}</div>
+          <div className="course-pick__title"><CourseName name={course.course_name} code={course.course_code} /></div>
           <div className="course-pick__code">
             {course.course_code}{course.cycle_in_plan != null && ` · Ciclo ${course.cycle_in_plan}`}
           </div>
@@ -46,7 +47,7 @@ export default function SurveyCourseCard({
       )}
 
       {prerequisites.length > 0 && (
-        <PrereqList prerequisites={prerequisites} disabled={disabled} selectedCourseIds={selectedCourseIds} onChange={onChangePrereq} />
+        <PrereqList prerequisites={prerequisites} disabled={disabled} selectedCodes={selectedCodes} onChange={onChangePrereq} />
       )}
 
       {prerequisites.length === 0 && (
