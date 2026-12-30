@@ -107,6 +107,11 @@
 .pay-mark__state.is-ok { background: var(--c-success-soft); color: var(--c-success-text); }
 .pay-mark__state.is-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
 .pay-mark__save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pay-match { list-style: none; margin: 0 0 var(--sp-3); padding: 0; font-size: var(--fs-sm); }
+.pay-match > li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--c-border-soft); }
+.pay-match .pay-mark__state { min-width: 22px; text-align: center; }
+.pay-match summary { cursor: pointer; padding: 3px 0; }
+.pay-match details ul { margin: 6px 0 0; padding-left: 18px; max-height: 260px; overflow-y: auto; }
 .pay-mark__actions { display: grid; gap: 4px; justify-items: start; }
 .pay-mark__actions .btn { white-space: nowrap; }
 

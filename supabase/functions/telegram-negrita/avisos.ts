@@ -111,7 +111,7 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
       case 'confirmacion_pago': {
         // Si todos los cursos se abren, este es el primer aviso que los nombra
         const cursos = await listaCursos(db, p.id)
-        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\n${cursos.length ? `Se abren:\n${cursos.join('\n')}\n\n` : ''}Si llevas uno de ellos en ${WEB_URL}, firma el consentimiento de pago que recibirás por WhatsApp o retírate en la web. Cuando estés confirmado, llena ahí tus datos para la orden de pago. Si falta algo al cierre, sales de la lista. En un curso con carta tu lugar ya es fijo: solo llena tus datos.${cierra(p.payment_closes_at)}${PIE}`
+        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\n${cursos.length ? `Se abren:\n${cursos.join('\n')}\n\n` : ''}Si llevas uno de ellos en ${WEB_URL}, envía el formulario con tus datos y tu consentimiento de pago firmado: el enlace está ahí. Si no lo envías, sales de la lista. En un curso con carta tu lugar ya es fijo, pero igual envíalo.${cierra(p.payment_closes_at)}${PIE}`
       }
       case 'horario_publicado':
         return `<b>🗓 ${nombre}: ya está el horario guía</b>\n\nMíralo en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.${PIE}`
@@ -132,12 +132,12 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
       if (!['sondeo_abierto', 'confirmacion_final', 'confirmacion_pago'].includes(p.state)) return null
       if (new Date(iso).getTime() !== new Date(a.limite).getTime()) return null // cambiaron la fecha
       if (pago) {
-        return `<b>⏰ ${nombre}: último día para confirmar tus cursos</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Si te falta firmar el consentimiento de pago o llenar tus datos en ${WEB_URL}, hazlo antes o sales de la lista.${PIE}`
+        return `<b>⏰ ${nombre}: último día para confirmar tus cursos</b>\n\nVence el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Si te falta enviar el formulario con tu consentimiento de pago, hazlo antes o sales de la lista. El enlace está en ${WEB_URL}${PIE}`
       }
       return `<b>⏰ ${nombre}: el ${cual} está por cerrar</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Hasta entonces puedes elegir o cambiar tus cursos en ${WEB_URL}${PIE}`
     }
     if (pago) {
-      return `<b>📅 ${nombre}: fecha de la confirmación final</b>\n\nTienes hasta el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}, para firmar tu consentimiento de pago por WhatsApp y llenar tus datos, o retirarte, en ${WEB_URL}${PIE}`
+      return `<b>📅 ${nombre}: fecha de la confirmación final</b>\n\nTienes hasta el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}, para enviar el formulario con tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}${PIE}`
     }
     if (!sondeo1 && !sondeo2) {
       return `<b>📅 ${nombre}: plazo para cambiar de curso</b>\n\nSi tu curso no se abre, puedes pasar a otro hasta el <b>${esc(fecha(iso))}</b> en ${WEB_URL}${PIE}`

@@ -86,7 +86,7 @@ export default function SummerPlan({ period, mode }) {
       ) : visible.length > 0 && (
         <div className="alert alert--info">
           <strong>{visible.length === 1 ? 'Tu curso se abre este verano.' : 'Tus cursos se abren este verano.'}</strong> El
-          horario es el mismo que viste en el sondeo 2. SICHA te avisará cuando se abra la confirmación final.
+          horario es el mismo que viste en el sondeo 2. SICHA te avisará cuando {period.payment_closed_at ? 'se publique el horario guía' : 'se abra la confirmación final'}.
         </div>
       )}
 

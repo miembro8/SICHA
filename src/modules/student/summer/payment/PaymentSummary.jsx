@@ -23,8 +23,8 @@ export default function PaymentSummary({ courses, priceOf, isFinal }) {
           </ul>
           <p className="u-muted" style={{ margin: '12px 0 0' }}>
             {isFinal
-              ? 'El precio ya es definitivo. La facultad generará tu orden de pago con los datos que llenaste.'
-              : 'El plazo venció. En un momento verás tu precio definitivo.'}
+              ? 'El precio ya es definitivo. La facultad generará tu orden de pago con los datos que enviaste en el formulario.'
+              : 'El plazo venció. El tercio estudiantil está revisando los formularios; después verás tu precio definitivo.'}
           </p>
         </>
       )}

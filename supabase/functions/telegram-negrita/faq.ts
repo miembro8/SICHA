@@ -48,7 +48,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Cómo confirmo que llevaré el curso?',
-        a: 'Cuando se sabe qué cursos se abren, firmas un **consentimiento de pago** que recibes por WhatsApp. El tercio estudiantil te marca como confirmado en SICHA y recién ahí llenas tus datos para la orden de pago.\n\nSi no quieres seguir, puedes retirarte antes de estar confirmado. En esa etapa ya no se agregan ni se cambian cursos. Si al cierre te falta el consentimiento o tus datos, sales de la lista. En un curso con carta tu lugar ya es fijo: solo llenas tus datos.',
+        a: 'Cuando se sabe qué cursos se abren, aparece en SICHA el enlace a un **formulario de Google**. Ahí envías, en un solo paso, tus datos para la orden de pago y tu **consentimiento de pago firmado**. El tercio estudiantil lo revisa y te marca como confirmado.\n\nEn esa etapa ya no se agregan, cambian ni quitan cursos en SICHA. Si no quieres llevar uno, no lo marques en el formulario: si al cierre no estás confirmado, sales de la lista. En un curso con carta tu lugar ya es fijo, pero igual envía el formulario.',
       },
       {
         q: '¿Cómo se calcula el precio que veo?',

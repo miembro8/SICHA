@@ -324,7 +324,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
       ) : isOpen ? (
         <div className="alert alert--info">
           <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás: también puedes elegir uno que no marcaste antes. {limitText(MAX, options, relativeCycle)} Marca si llevas o no cada uno.
-          El docente, el horario y el precio aparecen a medida que estén disponibles. Después firmarás por WhatsApp tu consentimiento de pago. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
+          El docente, el horario y el precio aparecen a medida que estén disponibles. Después enviarás un formulario con tus datos y tu consentimiento de pago firmado. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta.
           {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
           {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
         </div>
