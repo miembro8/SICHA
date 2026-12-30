@@ -31,7 +31,7 @@ export default function StaffSummerDemand() {
         {period.name}. Mínimo por defecto: {period.default_min_interested} alumnos · tope por grupo: {period.default_section_capacity}.
       </p>
       {['confirmacion_final', 'sondeo_2_cerrado', 'cursos_confirmados', 'confirmacion_pago'].includes(period.current_state)
-        ? <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
+        ? <CommitmentCharts single rows={rows.filter(r => chartsCourse(r, period.current_state))} />
         : <DemandPanel periodId={period.id} />}
     </Card>
   )

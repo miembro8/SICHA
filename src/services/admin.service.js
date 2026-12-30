@@ -228,14 +228,22 @@ export async function getPublishReadiness(periodId) {
 }
 
 /* ---------- Confirmación final y orden de pago ---------- */
-/* Una fila por alumno y curso. answer: sigue | falta | se_retiro | no_respondio */
+/* Una fila por alumno y curso. answer: sin_confirmar | falta (sus datos) | sigue | se_retiro | sin_datos | no_respondio | curso_cerrado */
 export async function getPaymentList(periodId) {
   const { data, error } = await supabase.rpc('summer_payment_list', { p_period_id: periodId })
   if (error) throw error
   return data ?? []
 }
 
-/* Cierra antes de la fecha: quien no llenó sus datos sale y el precio queda fijo */
+/* Marca o desmarca a quienes firmaron el consentimiento de pago de un curso */
+export async function setConsents(periodId, courseId, confirmIds, removeIds) {
+  const { error } = await supabase.rpc('set_summer_consents', {
+    p_period_id: periodId, p_course_id: courseId, p_confirm: confirmIds, p_remove: removeIds
+  })
+  if (error) throw error
+}
+
+/* Cierra antes de la fecha: quien no está confirmado o no llenó sus datos sale y el precio queda fijo */
 export async function closePayment(periodId) {
   const { error } = await supabase.rpc('close_summer_payment', { p_period_id: periodId })
   if (error) throw error

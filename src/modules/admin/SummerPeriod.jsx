@@ -25,7 +25,7 @@ const DATES = {
   survey_closes_at:       { label: 'Cierre del sondeo 1', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
   confirmation_closes_at: { label: 'Cierre del sondeo 2', help: 'Al llegar la fecha se cierra solo (puede tardar un minuto). Sin fecha, lo cierras tú.' },
   change_closes_at:       { label: 'Plazo para cambiar de curso', help: 'Solo para los alumnos de un curso que no se abre. Empieza cuando abres el plazo, después de cerrar el sondeo 2: desde ahí y hasta esta fecha pueden pasar a otro o decidir no llevar ninguno. Los alumnos ven esta fecha desde el sondeo 2. Si todos los cursos se abren, no se usa.' },
-  payment_closes_at:      { label: 'Cierre de la confirmación final', help: 'Hasta esta fecha los alumnos siguen o se retiran, y llenan sus datos. Al llegar se cierra sola (puede tardar un minuto).' }
+  payment_closes_at:      { label: 'Cierre de la confirmación final', help: 'Hasta esta fecha marcas a quienes firmaron su consentimiento y ellos llenan sus datos, o se retiran. Deja tiempo para las dos cosas. Al llegar se cierra sola (puede tardar un minuto).' }
 }
 // Qué fecha sirve en cada etapa
 const DATE_OF = {
@@ -73,7 +73,7 @@ function DateField({ p, field, busy, run }) {
       )}
       {field === 'payment_closes_at' && isShortNotice(fromLocal(value)) && (
         <div className="alert alert--error" role="alert">
-          <strong>Los alumnos tendrían solo {timeLeft(fromLocal(value))} para responder.</strong> Quien no responda sale de la lista, salvo en un curso con carta, y los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta. No se deshace.
+          <strong>Los alumnos tendrían solo {timeLeft(fromLocal(value))} para responder.</strong> Quien no esté confirmado o no llene sus datos sale de la lista, salvo en un curso con carta, y los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta. No se deshace.
         </div>
       )}
     </div>
@@ -274,7 +274,7 @@ function Publish({ p, busy, run }) {
       <>
         <p className="admin__muted">Podrás publicar el horario guía cuando cierre la confirmación final.</p>
         <ConfirmButton variant="ghost" label="Cerrar la confirmación ahora" yes="Sí, cerrar" disabled={busy}
-          ask="Los alumnos que no llenaron sus datos salen de la lista (los de un curso con carta se quedan), los cursos que queden bajo su mínimo se cierran (salvo los que tienen carta) y el precio queda fijo. Se avisará a los alumnos. No se deshace."
+          ask="Los alumnos que no están confirmados o no llenaron sus datos salen de la lista (los de un curso con carta se quedan), los cursos que queden bajo su mínimo se cierran (salvo los que tienen carta) y el precio queda fijo. Se avisará a los alumnos. No se deshace."
           onConfirm={() => run(() => closePayment(p.id))} />
       </>
     )
