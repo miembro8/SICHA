@@ -80,6 +80,9 @@ Después de las migraciones se ejecutan, en orden:
 El 16 de diciembre se añadió FEP91 al plan de Economía (9.º ciclo, prerrequisito FEP81): el
 catálogo tiene ahora 168 filas de plan y 137 prerrequisitos.
 
+El 29 de diciembre se corrigieron tres cursos de Económica con el avance curricular oficial (plan
+2018-II): FEE61 pide FCB53 y FEE42, BRN01 no pide nada y FEF31 pide FSE22. Quedan 136 prerrequisitos.
+
 Todo se copió de la base anterior y se verificó con una suma de control (md5) contra el
 original. Por el camino se limpiaron los datos: se quitaron los cursos de prueba
 (MAT101, FIS101…), el ciclo se toma del plan (no de `courses.cycle`) y "Sin Aula" queda
