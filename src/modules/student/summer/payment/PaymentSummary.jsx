@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { getMyPaymentCourses } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import { useSummerDemand } from '../shared/useSummerDemand'
+import OrderData from './OrderData'
 import { soles } from '../shared/price'
 
 /* Cursos con los que el alumno se quedó y cuánto pagará por cada uno */
@@ -38,5 +39,10 @@ export function PublishedPayment({ period }) {
     if (period.payment_closed_at) getMyPaymentCourses(period.id).then(c => setCourses(c.filter(x => x.keeps)), () => {})
   }, [period.id, period.payment_closed_at])
   if (courses.length === 0 || rows.length === 0) return null
-  return <PaymentSummary courses={courses} priceOf={id => rows.find(r => r.course_id === id)?.price_per_student} />
+  return (
+    <>
+      <PaymentSummary courses={courses} priceOf={id => rows.find(r => r.course_id === id)?.price_per_student} />
+      <OrderData periodId={period.id} />
+    </>
+  )
 }

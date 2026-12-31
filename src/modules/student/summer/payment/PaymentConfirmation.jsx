@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { decidePayment, getMyPaymentCourses } from '../../../../services/summer.service'
+import { decidePayment, getMyCourseGroups, getMyPaymentCourses } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import LetterTag from '../../../../components/LetterTag'
 import CourseTitle from '../../../../components/CourseTitle'
+import { dayName } from '../../../../shared/schedule/days'
 import { prettyCourseName } from '../../../../shared/courseName'
 import { isPast, paymentPhase } from '../../../../shared/paymentPhase'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
 import SummerPlan from '../plan/SummerPlan'
+import OrderData from './OrderData'
 import PaymentSummary from './PaymentSummary'
 
 const fmt = iso => new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
@@ -78,13 +80,16 @@ function Decision({ courses, renderCourse, onSend }) {
 
 /* Última etapa del verano. Primero el alumno confirma o descarta cada curso, una sola vez. Cuando el admin ve qué cursos
    llegan al mínimo, quienes siguen envían un formulario de Google con sus datos y su consentimiento de pago firmado. */
-export default function PaymentConfirmation({ period }) {
+export default function PaymentConfirmation({ period, checkStage }) {
   const [courses, setCourses] = useState(null)
+  const [groups, setGroups] = useState(new Map())  // docente y horario por curso: ya son definitivos
   const [error, setError] = useState(null)
   const { rows: demand } = useSummerDemand(period.id)
 
   const load = useCallback(() => getMyPaymentCourses(period.id).then(setCourses), [period.id])
   useEffect(() => { load().catch(e => { setError(e.message); setCourses([]) }) }, [load, period.payment_decisions_closed_at, period.payment_form_opened_at])
+
+  useEffect(() => { getMyCourseGroups(period.id).then(setGroups, () => {}) }, [period.id])
 
   if (!courses) return <Spinner label="Cargando tus cursos…" />
   if (courses.length === 0) return error ? <div className="alert alert--error">{error}</div> : <SummerPlan period={period} mode="result" />
@@ -97,6 +102,7 @@ export default function PaymentConfirmation({ period }) {
     return (
       <div className="plan">
         <PaymentSummary courses={staying} priceOf={priceOf} />
+        {staying.length > 0 && <OrderData periodId={period.id} />}
         {staying.length > 0 && <SummerPlan period={period} mode="result" />}
       </div>
     )
@@ -118,6 +124,12 @@ export default function PaymentConfirmation({ period }) {
         <CourseTitle name={c.course_name} code={c.course_code} extra={c.keeps ? countOf(c.course_id) : undefined} />
         {c.keeps && priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
       </div>
+      {c.keeps && (groups.get(c.course_id) ?? []).map(g => (
+        <div key={g.key} className="pay__group">
+          <strong>{g.label || g.teacher_name}</strong>
+          {g.slots.map((s, i) => <div key={i}>{dayName(s.day_of_week)} {s.start_time}–{s.end_time}{s.classroom_name ? ` · ${s.classroom_name}` : ''}</div>)}
+        </div>
+      ))}
       {c.keeps && maxPriceOf(c) != null && <p className="u-muted pay__max">Precio de hoy. Lo máximo sería {soles(maxPriceOf(c))}.</p>}
       {control ?? (
         <div className="pay__status">
@@ -138,7 +150,7 @@ export default function PaymentConfirmation({ period }) {
 
   const message = staying.length === 0 ? <><strong>No llevas cursos este verano.</strong> No tienes que llenar ningún formulario.</>
     : canDecide ? <><strong>Decide tus cursos</strong> hasta el {until}. Si no respondes, sales de la lista.</>
-    : isPending ? <><strong>El plazo para decidir venció.</strong> El tercio estudiantil está cerrando la lista.</>
+    : isPending ? <><strong>El plazo para decidir venció.</strong> SICHA está cerrando la lista: en un momento verás el resultado.</>
     : phase !== 'formulario' ? <><strong>{staying.every(c => c.has_letter) ? 'Tu lugar es fijo.' : 'Tu decisión ya está enviada.'}</strong> SICHA te avisará cuando puedas llenar tu formulario.</>
     : isApproved ? <><strong>Ya estás confirmado.</strong> No tienes que hacer nada más.</>
     : isOpen ? <><strong>Ya puedes llenar tu formulario</strong> hasta el {until}.{staying.some(c => !c.has_letter) && ' Si no lo envías, sales de la lista.'}</>
@@ -151,7 +163,7 @@ export default function PaymentConfirmation({ period }) {
       <div className="pay__grid">
         {canDecide ? (
           <Decision courses={staying} renderCourse={renderCourse}
-            onSend={async keep => { await decidePayment(period.id, keep); await load() }} />
+            onSend={async keep => { if (!await checkStage()) return; await decidePayment(period.id, keep); await load() }} />
         ) : (
           <Card title={phase === 'formulario' && staying.length > 0 ? (staying.length > 1 ? 'Los cursos que pagarás' : 'El curso que pagarás') : 'Tus cursos'}>
             {courses.map(c => renderCourse(c))}
@@ -169,7 +181,7 @@ export default function PaymentConfirmation({ period }) {
             {period.payment_form_url
               ? <a className="btn btn--primary btn--md pay__open" href={period.payment_form_url} target="_blank" rel="noopener noreferrer">Abrir el formulario ↗</a>
               : <p className="u-muted">El enlace todavía no está disponible. Vuelve en un momento.</p>}
-            <p className="u-muted pay__note">¿Ya lo enviaste? Cuando el tercio estudiantil revise tu firma, aquí dirá «Confirmado».</p>
+            <p className="u-muted pay__note">Si te equivocaste, puedes editar tu respuesta hasta que cierre. ¿Ya lo enviaste? Cuando el tercio estudiantil revise tu firma, aquí dirá «Confirmado».</p>
           </Card>
         ) : staying.length > 0 && phase !== 'formulario' && !isPending && (
           <Card title="Tu formulario">
@@ -181,6 +193,7 @@ export default function PaymentConfirmation({ period }) {
             </p>
           </Card>
         )}
+        {phase === 'formulario' && staying.length > 0 && <OrderData periodId={period.id} />}
       </div>
     </div>
   )

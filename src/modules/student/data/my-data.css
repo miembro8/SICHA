@@ -1,0 +1,8 @@
+.my-data { max-width: 620px; }
+.my-data__list { margin: 0 0 var(--sp-4); }
+.my-data__list > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--c-border-soft); align-items: baseline; }
+.my-data__list dt { color: var(--c-text-muted); font-size: 13px; text-transform: uppercase; letter-spacing: .02em; }
+.my-data__list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.my-data__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.my-data .alert { margin: var(--sp-3) 0; }
+@media (max-width: 480px) { .my-data__list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

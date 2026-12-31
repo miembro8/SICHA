@@ -83,7 +83,7 @@ function PickInfo({ option: o, live, expanded, unsigned, canChange }) {
 
 /* Sondeo 2: el alumno decide de nuevo si lleva o no cada curso. Docente, horario y precio aparecen a medida que salen (mode = 'round2').
    Con mode = 'change' es el plazo para reemplazar un curso que no llegó al mínimo. */
-export default function SecondSurvey({ period, profile, mode = 'round2' }) {
+export default function SecondSurvey({ period, profile, checkStage, mode = 'round2' }) {
   const isChange = mode === 'change'
   const [options, setOptions]   = useState([])
   const [picked, setPicked]     = useState([])        // course_id elegidos, en orden
@@ -154,6 +154,12 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
   const noOtherLabel = locked.length > 0 ? 'No llevar otro curso' : 'No llevar ningún curso'
   const undecided = isChange && !noOther && chosen.length === locked.length
 
+  // Solo se guarda si algo es distinto de lo ya guardado
+  const savedIds = options.filter(o => o.selected).map(o => o.course_id)
+  const answeredChange = isChange && Boolean(survey?.change_confirmed_at)
+  const savedNoOther = answeredChange && savedIds.length === locked.length
+  const hasChanges = picked.length !== savedIds.length || picked.some(id => !savedIds.includes(id)) || (isChange && noOther !== savedNoOther)
+
   const clashIds = useMemo(() => new Set(chosen.flatMap((a, i) => chosen.slice(i + 1)
     .filter(b => coursesClash(a, b)).flatMap(b => [a.course_id, b.course_id]))), [chosen])
   const gridSections = useMemo(() => chosen.flatMap(c => c.sections.map((sec, g) => ({
@@ -214,6 +220,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     }
     setSaving(true)
     try {
+      if (!await checkStage()) return
       await submitRound2(period.id, chosen.map(c => ({ course_id: c.course_id, ...answers[c.course_id] })))
       reloadDemand()
       await load()
@@ -316,9 +323,11 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
     <div className="plan">
       {isChange ? (
         <div className="alert alert--info">
-          <strong>Plazo para cambiar de curso.</strong> Un curso que elegiste no se abre este verano.
-          Puedes pasar a otro que sí se abre o decidir que no llevas {locked.length > 0 ? 'otro' : 'ninguno'}{closesAt && <>, hasta el <strong>{fmt(closesAt)}</strong></>}.
-          {locked.length > 0 && ' Lo demás que elegiste se mantiene.'}
+          {answeredChange ? <><strong>Tu decisión ya está guardada.</strong> Puedes cambiarla{closesAt && <> hasta el <strong>{fmt(closesAt)}</strong></>}.</> : <>
+            <strong>Plazo para cambiar de curso.</strong> Un curso que elegiste no se abre este verano.
+            Puedes pasar a otro que sí se abre o decidir que no llevas {locked.length > 0 ? 'otro' : 'ninguno'}{closesAt && <>, hasta el <strong>{fmt(closesAt)}</strong></>}.
+            {locked.length > 0 && ' Lo demás que elegiste se mantiene.'}
+          </>}
         </div>
       ) : isOpen ? (
         <div className="alert alert--info">
@@ -335,7 +344,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         </div>
       )}
       {isChange && !isOpen && <div className="alert alert--warning">El plazo ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}
-      <DiscardedNotice courses={notOpen} hint={!isChange && isOpen ? 'Puedes elegir otro de la lista.' : undefined} />
+      {!answeredChange && <DiscardedNotice courses={notOpen} hint={!isChange && isOpen ? 'Puedes elegir otro de la lista.' : undefined} />}
       {error && <div className="alert alert--error" role="alert">{error}</div>}
       {msg && <div className="alert alert--success" role="status">{msg}</div>}
 
@@ -358,7 +367,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                 {chosen.length === 0 && <p>{undecided ? 'Elige otro curso o marca que no llevarás ninguno.' : 'No llevarás ningún curso.'}</p>}
                 {isChange && chosen.length > 0 && noOther && <p>No llevarás otro curso.</p>}
                 {chosen.length > 0 && undecided && <p>Elige otro curso o marca que no llevarás otro.</p>}
-                <Button variant="primary" disabled={!isOpen || saving || undecided} onClick={save} style={{ width: '100%' }}>
+                <Button variant="primary" disabled={!isOpen || saving || undecided || !hasChanges} onClick={save} style={{ width: '100%' }}>
                   {saving ? 'Guardando…' : 'Guardar mi decisión'}
                 </Button>
                 {isChange && (
@@ -372,7 +381,7 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
                   <p className="u-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
                     {survey?.final_confirmed_at
                       ? `Respondiste el ${fmt(survey.final_confirmed_at)}. ${isOpen ? 'Puedes cambiarla hasta el cierre.' : ''}`
-                      : picked.length > 0 && (isOpen ? 'Si no respondes, seguirás contando en los cursos que elegiste en el sondeo 1.' : 'No respondiste: sigues contando en los cursos que elegiste en el sondeo 1.')}
+                      : picked.length > 0 && (isOpen ? 'Si no cambias nada, sigues contando en estos cursos: no tienes que guardar.' : 'No respondiste: sigues contando en los cursos que elegiste en el sondeo 1.')}
                   </p>
                 )}
               </ChosenCourses>

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { updatePeriod } from '../../services/admin.service'
 import Button from '../../components/Button'
-import { isFuture } from './PeriodDateField'
 import { shortDate } from './localDate'
 
 const HOUR = 60
@@ -54,23 +53,21 @@ export function DurationPicker({ minutes, onChange, from, disabled }) {
   )
 }
 
-/* Plazo ya empezado: darle más tiempo. Si venció, se cuenta desde ahora */
+/* Plazo en curso: darle más tiempo. Una vez cerrado no se abre otra vez */
 export function ExtendWindow({ p, busy, run }) {
   const [open, setOpen] = useState(false)
   const [minutes, setMinutes] = useState(HOUR)
-  const running = isFuture(p.change_closes_at)
-  const from = running ? p.change_closes_at : null
+  const from = p.change_closes_at
 
-  if (!open) return <Button variant="ghost" disabled={busy} onClick={() => setOpen(true)}>{running ? 'Dar más tiempo' : 'Abrir el plazo otra vez'}</Button>
+  if (!open) return <Button variant="ghost" disabled={busy} onClick={() => setOpen(true)}>Dar más tiempo</Button>
   return (
     <div className="stage-confirm" role="group" aria-label="Dar más tiempo">
-      <strong>{running ? '¿Cuánto tiempo más?' : '¿Cuánto tiempo, desde este momento?'}</strong>
+      <strong>¿Cuánto tiempo más?</strong>
       <DurationPicker minutes={minutes} onChange={setMinutes} from={from} disabled={busy} />
       <div className="stage-confirm__actions">
         <Button variant="primary" disabled={busy || !minutes} onClick={() => {
-          const start = from ? new Date(from).getTime() : Date.now()
           setOpen(false)
-          run(() => updatePeriod(p.id, { change_closes_at: new Date(start + minutes * 60_000).toISOString() }))
+          run(() => updatePeriod(p.id, { change_closes_at: new Date(new Date(from).getTime() + minutes * 60_000).toISOString() }))
         }}>Guardar</Button>
         <Button variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
       </div>

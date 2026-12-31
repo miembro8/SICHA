@@ -16,6 +16,7 @@ import ProposalReview from './modules/approvals/ProposalReview'
 import RegularLayout from './modules/student/regular/RegularLayout'
 import ChangeRequestsPage from './modules/student/regular/requests/ChangeRequestsPage'
 import NegritaPage from './modules/student/negrita/NegritaPage'
+import MyDataPage from './modules/student/data/MyDataPage'
 import AdminUsers from './modules/admin/AdminUsers'
 import AdminPeriods from './modules/admin/AdminPeriods'
 import AdminSummer from './modules/admin/AdminSummer'
@@ -69,6 +70,7 @@ export default function Router() {
         <Route path="solicitudes" element={<ChangeRequestsPage />} />
       </Route>
 
+      <Route path="/mis-datos" element={<Page allow={['student']}><MyDataPage /></Page>} />
       <Route path="/negrita" element={<Page allow={['student']}><NegritaPage /></Page>} />
 
       {/* ---------- Secretaría (el administrador solo entra a los pedidos) ---------- */}

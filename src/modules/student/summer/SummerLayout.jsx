@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
 import { getActiveSummerPeriod } from '../../../services/summer.service'
 import Spinner from '../../../components/Spinner'
@@ -43,11 +43,19 @@ const STATE_LABEL = {
   cerrado:                 'horario guía publicado, falta tu matrícula en la página de la UNI'
 }
 
+// Lo que cambia la pantalla: si nada de esto cambió, no hace falta volver a dibujarla
+const STAGE_KEYS = ['id', 'current_state', 'survey_closes_at', 'confirmation_closes_at', 'change_closes_at', 'payment_closes_at',
+  'payment_decisions_closed_at', 'payment_form_opened_at', 'payment_form_url', 'payment_closed_at']
+const isSameStage = (a, b) => STAGE_KEYS.every(k => a?.[k] === b?.[k])
+const STEP_KEYS = ['id', 'current_state', 'payment_decisions_closed_at', 'payment_form_opened_at', 'payment_closed_at']
+const RECHECK_MS = 30_000
+
 export default function SummerLayout() {
   const { profile } = useAuth()
   const [period, setPeriod] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
+  const [moved, setMoved] = useState(false)         // quiso guardar algo de una etapa que ya pasó
 
   async function load() {
     setBusy(true); setError(null)
@@ -57,6 +65,33 @@ export default function SummerLayout() {
   }
   useEffect(() => { load() }, [])
 
+  // La página puede quedarse abierta mientras el administrador cambia de etapa: se revisa al volver a ella
+  const latest = useRef(null)
+  latest.current = period
+  const refresh = useCallback(async () => {
+    const now = await getActiveSummerPeriod()
+    if (!isSameStage(now, latest.current)) setPeriod(now)
+    return now
+  }, [])
+  useEffect(() => {
+    let last = Date.now()
+    const onShow = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < RECHECK_MS) return
+      last = Date.now()
+      refresh().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
+  }, [refresh])
+  /* Antes de guardar: false si la etapa ya es otra; entonces la página se actualiza y no se guarda nada */
+  const checkStage = useCallback(async () => {
+    const before = latest.current
+    const now = await refresh()
+    const isCurrent = STEP_KEYS.every(k => now?.[k] === before?.[k])
+    setMoved(!isCurrent)
+    return isCurrent
+  }, [refresh])
+
   // Al vencer el plazo se vuelve a leer la etapa. Los sondeos no vencen: los cierra el administrador
   const closesAt = { cursos_confirmados: period?.change_closes_at,
     confirmacion_pago: period?.payment_closed_at ? null : period?.payment_closes_at }[period?.current_state]
@@ -64,9 +99,9 @@ export default function SummerLayout() {
     if (!closesAt) return
     const wait = new Date(closesAt) - Date.now() + 65_000
     if (wait > 86_400_000) return
-    const id = setTimeout(() => { getActiveSummerPeriod().then(setPeriod, () => {}) }, Math.max(wait, 5_000))
+    const id = setTimeout(() => { refresh().catch(() => {}) }, Math.max(wait, 5_000))
     return () => clearTimeout(id)
-  }, [closesAt, period?.current_state])
+  }, [closesAt, period?.current_state, refresh])
 
   if (busy) return <Spinner label="Cargando ciclo verano…" />
   if (error) return <LoadError message={error} onRetry={load} />
@@ -92,8 +127,14 @@ export default function SummerLayout() {
         </div>
       )}
 
+      {moved && (
+        <div className="alert alert--warning" role="alert">
+          <span><strong>La etapa cambió mientras tenías la página abierta.</strong> Lo último que marcaste no se guardó. Esto es lo que toca ahora.</span>
+        </div>
+      )}
+
       {Current ? (
-        <Current period={period} profile={profile} />
+        <Current period={period} profile={profile} checkStage={checkStage} />
       ) : (
         <div className="alert alert--info">
           El ciclo verano está en preparación. Vuelve más tarde.
