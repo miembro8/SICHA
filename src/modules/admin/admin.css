@@ -137,3 +137,4 @@
 .duration__option:disabled { opacity: .5; cursor: default; }
 .duration__amount { width: 96px; }
 .duration__unit { width: auto; }
+.stage-gaps { margin: 6px 0 6px 18px; }

@@ -84,7 +84,7 @@ function ScheduleGaps({ gaps }) {
         ))}
         {readyCount > 0 && <li className="is-ok">{readyCount === 1 ? '1 curso ya tiene horario' : `${readyCount} cursos ya tienen horario`}</li>}
       </ul>
-      {missingCount > 0 && <span className="admin__muted">Si pones una fecha anunciada, SICHA les avisa a ti y a la secretaría 1 día antes y 30 minutos antes si aún falta alguno.</span>}
+      {missingCount > 0 && <span className="admin__muted">Si pones una fecha anunciada, SICHA les avisa a ti y a la secretaría 1 día antes y 30 minutos antes si a un curso que se abre le falta docente, horario o precio.</span>}
     </>
   )
 }
@@ -102,7 +102,7 @@ function ChangeDuration({ affected, minutes, setMinutes, disabled }) {
   )
 }
 
-/* Cerrar el sondeo 2: solo con este botón, y solo si los cursos que se abren ya tienen horario */
+/* Cerrar el sondeo 2: solo con este botón, y solo si los cursos que se abren ya tienen docente, horario y precio */
 function CloseRound2({ p, stage, early, busy, run, check, onCheck }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
@@ -119,13 +119,16 @@ function CloseRound2({ p, stage, early, busy, run, check, onCheck }) {
   if (error) return <><div className="alert alert--error">{error}</div>{again}</>
   if (!rows) return <span className="admin__muted">Revisando qué cursos se abren…</span>
 
-  const blocking = rows.filter(r => r.outcome === 'falta_horario')
+  const blocking = rows.filter(r => r.outcome === 'falta_resolver')
   if (blocking.length > 0) {
     return (
       <>
         <div className="alert alert--warning" style={{ display: 'block' }}>
-          <strong>{blocking.length === 1 ? 'Falta 1 horario' : `Faltan horarios de ${blocking.length} cursos`}: {blocking.map(r => `${r.course_name}${r.teachers ? ` (${prettyPersonName(r.teachers)})` : ''}`).join(', ')}.</strong>
-          {' '}No puedes cerrar hasta que la secretaría lo comparta o descartes el curso en «Verano: demanda». Un curso que no llega a su mínimo no bloquea, porque no se abrirá.
+          <strong>Todavía no puedes cerrar: {blocking.length === 1 ? 'a 1 curso' : `a ${blocking.length} cursos`} le{blocking.length === 1 ? '' : 's'} falta algo.</strong>
+          <ul className="stage-gaps">
+            {blocking.map(r => <li key={r.course_id}><strong>{r.course_name}</strong> ({r.interested} alumnos): falta {r.needs}</li>)}
+          </ul>
+          El docente y el precio los pones tú en «Verano: demanda»; el horario lo comparte la secretaría. Si no lo vas a abrir, descártalo ahí mismo. Un curso que no llega a su mínimo no bloquea.
         </div>
         <div className="admin__row"><Button variant="primary" disabled>{stage.next}</Button>{again}</div>
       </>

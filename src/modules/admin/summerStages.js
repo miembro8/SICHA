@@ -11,7 +11,7 @@ export const SUMMER_STAGES = [
     help: 'El sondeo 1 ya cerró. Mira qué pidieron, abre los cursos y propón docentes en «Verano: demanda». Si un docente todavía no te confirma, puedes hacerlo durante el sondeo 2.',
     next: 'Abrir el sondeo 2', ask: 'Se avisará a todos los alumnos que ya pueden decidir de nuevo.' },
   { state: 'confirmacion_final', name: 'Sondeo 2 abierto',
-    help: 'Los alumnos deciden de nuevo. Mientras tanto puedes abrir o descartar cursos, proponer docentes y poner el precio en «Verano: demanda». Las cartas y los alumnos que falten en ellas se registran ahí antes del cierre. Lo cierras tú, con el botón, cuando los cursos que se abren ya tengan horario. Al cerrar, los horarios y docentes quedan fijos.',
+    help: 'Los alumnos deciden de nuevo. Mientras tanto puedes abrir o descartar cursos, proponer docentes y poner el precio en «Verano: demanda». Las cartas y los alumnos que falten en ellas se registran ahí antes del cierre. Lo cierras tú, con el botón, cuando los cursos que se abren ya tengan docente, horario y precio. Al cerrar, los horarios y docentes quedan fijos.',
     next: 'Cerrar el sondeo 2', ask: 'Los alumnos ya no podrán cambiar su decisión y los horarios y docentes quedan fijos: ya no podrás devolver un horario ni cambiar de docente. Se les avisará. Ya no se registran cartas: quien eligió un curso con carta y no figura en ella sale de ese curso.' },
   { state: 'sondeo_2_cerrado', name: 'Sondeo 2 cerrado',
     help: 'Los horarios compartidos ya quedaron fijos. Si todos los cursos elegidos se abren, pasas directo a la confirmación final. Si alguno no se abre, primero sus alumnos tienen un plazo para cambiar: eliges cuánto dura.',

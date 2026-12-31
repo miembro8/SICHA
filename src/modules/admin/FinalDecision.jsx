@@ -3,7 +3,7 @@ import LetterTag from '../../components/LetterTag'
 import { getFinalPreview } from '../../services/admin.service'
 
 const GROUPS = [
-  { outcome: 'falta_horario', title: 'Falta resolver' },
+  { outcome: 'falta_resolver', title: 'Falta resolver' },
   { outcome: 'se_abre',       title: 'Se abren' },
   { outcome: 'no_se_abre',    title: 'No se abren' }
 ]
@@ -22,7 +22,7 @@ export default function FinalDecision({ period, onResult }) {
   }, [period])
 
   const of = outcome => (rows ?? []).filter(r => r.outcome === outcome)
-  const blocked = of('falta_horario').length > 0
+  const blocked = of('falta_resolver').length > 0
   const affected = of('no_se_abre').filter(r => r.interested > 0)
   const direct = !blocked && affected.length === 0 && of('se_abre').length > 0
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function FinalDecision({ period, onResult }) {
           </ul>
         </section>
       ))}
-      {blocked && <div className="alert alert--warning">Espera a que la secretaría complete el horario que falta, o descarta el curso en «Verano: demanda».</div>}
+      {blocked && <div className="alert alert--warning">Completa lo que falta o descarta el curso en «Verano: demanda». Los horarios los comparte la secretaría.</div>}
     </div>
   )
 }
