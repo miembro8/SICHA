@@ -262,6 +262,14 @@ export async function approveSignature(periodId, studentId, approved) {
   if (error) throw error
 }
 
+/* Varias a la vez, según el Excel revisado: o se aplican todas o ninguna */
+export async function approveSignatures(periodId, approved, removed) {
+  const { error } = await supabase.rpc('apply_summer_signatures', {
+    p_period_id: periodId, p_approved: approved, p_removed: removed
+  })
+  if (error) throw error
+}
+
 /* Quien no tiene su firma aprobada sale, los cursos bajo su mínimo se cierran y el precio queda fijo */
 export async function closePayment(periodId) {
   const { error } = await supabase.rpc('close_summer_payment', { p_period_id: periodId })
