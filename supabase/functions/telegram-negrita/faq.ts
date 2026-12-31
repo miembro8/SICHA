@@ -48,7 +48,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Cómo confirmo que llevaré el curso?',
-        a: 'Cuando se sabe qué cursos se abren, aparece en SICHA el enlace a un **formulario de Google**. Ahí envías, en un solo paso, tus datos para la orden de pago y tu **consentimiento de pago firmado**. El tercio estudiantil lo revisa y te marca como confirmado.\n\nEn esa etapa ya no se agregan, cambian ni quitan cursos en SICHA. Si no quieres llevar uno, no lo marques en el formulario: si al cierre no estás confirmado, sales de la lista. En un curso con carta tu lugar ya es fijo, pero igual envía el formulario.',
+        a: 'Cuando se sabe qué cursos se abren, entras a SICHA y pulsas **Confirmar** o **Descartar** en cada uno. Lo envías una sola vez y ya no se cambia. Si no respondes a tiempo, sales de la lista.\n\nDespués se revisa qué cursos llegan al mínimo. Si sigues en alguno, en SICHA aparece el enlace a un **formulario de Google** donde envías tus datos para la orden de pago y tu **consentimiento de pago firmado**. El tercio estudiantil revisa tu firma y quedas confirmado. Si no lo envías, sales de la lista.\n\nEn un curso con carta tu lugar ya es fijo, pero igual envía el formulario.',
       },
       {
         q: '¿Cómo se calcula el precio que veo?',

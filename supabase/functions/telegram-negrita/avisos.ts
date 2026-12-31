@@ -82,7 +82,7 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
   }
 
   const { data: p, error } = await db.from('academic_periods')
-    .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_closed_at')
+    .select('id, name, type, state, is_active, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_decisions_closed_at, payment_form_opened_at, payment_closed_at')
     .eq('id', a.period_id).maybeSingle()
   if (error) throw error
   if (!p?.is_active || p.type !== 'verano') return null
@@ -109,9 +109,13 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
           (plazo && cursos.length ? `\n\nSi tu curso no está en la lista, puedes pasar a otro hasta el <b>${esc(fecha(plazo))}</b> en ${WEB_URL}` : '') + PIE
       }
       case 'confirmacion_pago': {
+        if (p.payment_form_opened_at) {
+          return `<b>📝 ${nombre}: ya puedes enviar tu formulario</b>\n\nSi confirmaste un curso y sigue abierto, envía tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}. Si no lo envías, sales de la lista. En un curso con carta tu lugar ya es fijo, pero igual envíalo.${cierra(p.payment_closes_at)}${PIE}`
+        }
+        if (p.payment_decisions_closed_at) return null
         // Si todos los cursos se abren, este es el primer aviso que los nombra
         const cursos = await listaCursos(db, p.id)
-        return `<b>📝 ${nombre}: confirma tus cursos</b>\n\n${cursos.length ? `Se abren:\n${cursos.join('\n')}\n\n` : ''}Si llevas uno de ellos en ${WEB_URL}, envía el formulario con tus datos y tu consentimiento de pago firmado: el enlace está ahí. Si no lo envías, sales de la lista. En un curso con carta tu lugar ya es fijo, pero igual envíalo.${cierra(p.payment_closes_at)}${PIE}`
+        return `<b>📝 ${nombre}: confirma o descarta tus cursos</b>\n\n${cursos.length ? `Se abren:\n${cursos.join('\n')}\n\n` : ''}Si elegiste uno de ellos, confírmalo o descártalo en ${WEB_URL}. Lo decides una sola vez y, si no respondes, sales de la lista. En un curso con carta tu lugar ya es fijo.${cierra(p.payment_closes_at)}${PIE}`
       }
       case 'horario_publicado':
         return `<b>🗓 ${nombre}: ya está el horario guía</b>\n\nMíralo en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.${PIE}`
@@ -124,6 +128,8 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
     const sondeo1 = ['configuracion', 'sondeo_abierto'].includes(p.state)
     const sondeo2 = ['cursos_en_evaluacion', 'confirmacion_final'].includes(p.state)
     const pago = p.state === 'confirmacion_pago'
+    const formulario = Boolean(p.payment_form_opened_at)
+    if (pago && p.payment_decisions_closed_at && !formulario) return null   // se prepara el acceso
     const iso = vigente(sondeo1 ? p.survey_closes_at : sondeo2 ? p.confirmation_closes_at : pago ? p.payment_closes_at
       : p.state === 'cursos_confirmados' ? p.change_closes_at : null)
     if (!iso) return null
@@ -131,13 +137,16 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
     if (a.tipo === 'recordatorio') {
       if (!['sondeo_abierto', 'confirmacion_final', 'confirmacion_pago'].includes(p.state)) return null
       if (new Date(iso).getTime() !== new Date(a.limite).getTime()) return null // cambiaron la fecha
+      if (pago && !formulario) {
+        return `<b>⏰ ${nombre}: último día para confirmar o descartar</b>\n\nVence el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Si no respondes en ${WEB_URL}, sales de la lista.${PIE}`
+      }
       if (pago) {
-        return `<b>⏰ ${nombre}: último día para confirmar tus cursos</b>\n\nVence el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Si te falta enviar el formulario con tu consentimiento de pago, hazlo antes o sales de la lista. El enlace está en ${WEB_URL}${PIE}`
+        return `<b>⏰ ${nombre}: último día para enviar tu formulario</b>\n\nVence el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Si te falta enviar el formulario con tu consentimiento de pago, hazlo antes o sales de la lista. El enlace está en ${WEB_URL}${PIE}`
       }
       return `<b>⏰ ${nombre}: el ${cual} está por cerrar</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Hasta entonces puedes elegir o cambiar tus cursos en ${WEB_URL}${PIE}`
     }
     if (pago) {
-      return `<b>📅 ${nombre}: fecha de la confirmación final</b>\n\nTienes hasta el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}, para enviar el formulario con tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}${PIE}`
+      return `<b>📅 ${nombre}: fecha de la confirmación final</b>\n\nTienes hasta el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}, ${formulario ? 'para enviar el formulario con tus datos y tu consentimiento de pago firmado. El enlace está en' : 'para confirmar o descartar tus cursos en'} ${WEB_URL}${PIE}`
     }
     if (!sondeo1 && !sondeo2) {
       return `<b>📅 ${nombre}: plazo para cambiar de curso</b>\n\nSi tu curso no se abre, puedes pasar a otro hasta el <b>${esc(fecha(iso))}</b> en ${WEB_URL}${PIE}`

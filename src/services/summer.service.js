@@ -385,9 +385,16 @@ export async function getMySurveyRecord(periodId, studentId) {
 
 /* ---------- Confirmación final ---------- */
 
-/* Mis cursos que se abren. keeps: sigo en él (false si salí al cerrar); confirmed: ya me confirmaron; has_letter */
+/* Mis cursos de la confirmación final. keeps: sigo en él; has_letter; answer: sin_decidir | confirmo | sin_confirmar (falta
+   aprobar mi firma) | sigue (aprobada) | descarto | no_decidio | no_respondio | curso_cerrado */
 export async function getMyPaymentCourses(periodId) {
   const { data, error } = await supabase.rpc('my_payment_courses', { p_period_id: periodId })
   if (error) throw error
   return data ?? []
+}
+
+/* Confirma los cursos de `keepIds` y descarta los demás. Una sola vez */
+export async function decidePayment(periodId, keepIds) {
+  const { error } = await supabase.rpc('decide_summer_payment', { p_period_id: periodId, p_keep: keepIds })
+  if (error) throw error
 }

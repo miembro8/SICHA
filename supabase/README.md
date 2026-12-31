@@ -39,6 +39,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261229000000_maximo_dos_cursos` | Verano: máximo 2 cursos por alumno y como mucho 1 del ciclo siguiente; reemplaza el límite de 11 créditos. |
 | `20261230000000_adelantar_electivos` | Verano: con «Adelantar cursos» habilitado, el alumno de 5.º ciclo relativo también ve los electivos, que cuentan como su único adelanto. |
 | `20261230020000_consentimiento_de_pago` | Verano: el sondeo 2 ya no pide «sí o sí» u «opcional». En la confirmación final el alumno solo envía un formulario de Google (`payment_form_url`) con sus datos y su consentimiento; el admin marca a los confirmados (`set_summer_consents`) y cierra a mano. Se quita `summer_payment_data`: esos datos ya no se guardan en SICHA. |
+| `20261231000000_confirmar_o_descartar` | Verano: la confirmación final pasa a dos pasos. El alumno confirma o descarta cada curso una sola vez (`decide_summer_payment`); el admin cierra las decisiones (`close_summer_decisions`), abre el formulario (`open_summer_form`), aprueba cada firma (`approve_summer_signature`, reemplaza a `set_summer_consents`) y cierra. `payment_closes_at` es la fecha límite del paso en curso. |
 
 ## Reglas que hace cumplir la base
 

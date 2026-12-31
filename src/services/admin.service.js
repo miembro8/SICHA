@@ -228,22 +228,35 @@ export async function getPublishReadiness(periodId) {
 }
 
 /* ---------- Confirmación final y orden de pago ---------- */
-/* Una fila por alumno y curso. answer: sin_confirmar | sigue (confirmado) | no_respondio (salió al cerrar) | curso_cerrado */
+/* Una fila por alumno y curso. is_dropped: el curso se cerró. answer: sin_decidir | confirmo | descarto | no_decidio |
+   sin_confirmar (falta aprobar su firma) | sigue (aprobada) | no_respondio (salió al cerrar) | curso_cerrado */
 export async function getPaymentList(periodId) {
   const { data, error } = await supabase.rpc('summer_payment_list', { p_period_id: periodId })
   if (error) throw error
   return data ?? []
 }
 
-/* Marca o desmarca a quienes enviaron el formulario con el consentimiento de pago de un curso */
-export async function setConsents(periodId, courseId, confirmIds, removeIds) {
-  const { error } = await supabase.rpc('set_summer_consents', {
-    p_period_id: periodId, p_course_id: courseId, p_confirm: confirmIds, p_remove: removeIds
+/* Sale quien no decidió y se cierran los cursos bajo su mínimo */
+export async function closeDecisions(periodId) {
+  const { error } = await supabase.rpc('close_summer_decisions', { p_period_id: periodId })
+  if (error) throw error
+}
+
+/* A los alumnos que siguen les aparece el enlace del formulario */
+export async function openPaymentForm(periodId) {
+  const { error } = await supabase.rpc('open_summer_form', { p_period_id: periodId })
+  if (error) throw error
+}
+
+/* La firma vale para todos los cursos que confirmó el alumno */
+export async function approveSignature(periodId, studentId, approved) {
+  const { error } = await supabase.rpc('approve_summer_signature', {
+    p_period_id: periodId, p_student_id: studentId, p_approved: approved
   })
   if (error) throw error
 }
 
-/* Quien no está confirmado sale, los cursos bajo su mínimo se cierran y el precio queda fijo */
+/* Quien no tiene su firma aprobada sale, los cursos bajo su mínimo se cierran y el precio queda fijo */
 export async function closePayment(periodId) {
   const { error } = await supabase.rpc('close_summer_payment', { p_period_id: periodId })
   if (error) throw error

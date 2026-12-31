@@ -1,0 +1,7 @@
+/* Pasos de la confirmación final del verano:
+   decidir (el alumno confirma o descarta) → preparar (el admin da acceso al formulario) → formulario → cerrada.
+   `payment_closes_at` es la fecha límite del paso en curso; no cierra sola. */
+export const paymentPhase = p =>
+  p.payment_closed_at ? 'cerrada' : p.payment_form_opened_at ? 'formulario' : p.payment_decisions_closed_at ? 'preparar' : 'decidir'
+
+export const isPast = iso => Boolean(iso) && new Date(iso) <= new Date()

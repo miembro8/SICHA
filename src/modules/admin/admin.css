@@ -101,19 +101,21 @@
 .pay-mark__search { max-width: 340px; }
 .pay-mark ul { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
 .pay-mark li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding: 8px 4px; border-top: 1px solid var(--c-border-soft); }
-.pay-mark li label { display: flex; align-items: center; gap: 12px; }
-.pay-mark li input { width: 20px; height: 20px; margin: 0; flex: none; }
 .pay-mark__state { display: inline-block; padding: 4px 10px; border-radius: 12px; background: var(--c-muted-bg); font-size: 12.5px; font-weight: 600; }
 .pay-mark__state.is-ok { background: var(--c-success-soft); color: var(--c-success-text); }
 .pay-mark__state.is-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
-.pay-mark__save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.pay-match { list-style: none; margin: 0 0 var(--sp-3); padding: 0; font-size: var(--fs-sm); }
-.pay-match > li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--c-border-soft); }
-.pay-match .pay-mark__state { min-width: 22px; text-align: center; }
-.pay-match summary { cursor: pointer; padding: 3px 0; }
-.pay-match details ul { margin: 6px 0 0; padding-left: 18px; max-height: 260px; overflow-y: auto; }
 .pay-mark__actions { display: grid; gap: 4px; justify-items: start; }
-.pay-mark__actions .btn { white-space: nowrap; }
+.pay-mark__actions .btn, .pay-sign .btn, .pay-sign a, .tbl .pay-mark__state { white-space: nowrap; }
+.pay-step { display: grid; gap: var(--sp-4); justify-items: start; margin-top: var(--sp-4); }
+.pay-step > p { margin: 0; }
+.pay-step > .form-row { width: min(100%, 560px); margin: 0; }
+.pay-emails { display: grid; gap: var(--sp-2); width: 100%; }
+.pay-emails textarea { width: 100%; box-sizing: border-box; height: auto; font-size: 13px; line-height: 1.5; resize: vertical; }
+.pay-emails__copy { display: flex; align-items: center; gap: 12px; }
+.pay-sign__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: var(--sp-3); font-size: var(--fs-sm); }
+.pay-sign__tools label { display: flex; align-items: center; gap: 8px; }
+.pay-access { margin-top: var(--sp-4); font-size: var(--fs-sm); }
+.pay-access summary { cursor: pointer; font-weight: 600; }
 
 /* ---------- Carta para abrir un curso bajo el mínimo ---------- */
 .letter-dialog { white-space: normal; }

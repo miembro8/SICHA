@@ -1,6 +1,5 @@
 /* Respuestas del formulario de Google (Excel de la hoja de cálculo) cruzadas con la lista de SICHA.
    Todo pasa en el navegador del administrador: estos datos personales no se envían ni se guardan en SICHA. */
-import { prettyCourseName } from '../../shared/courseName'
 
 const plain = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 const clean = t => String(t ?? '').replace(/\s+/g, ' ').trim()
@@ -16,7 +15,6 @@ const COLUMNS = [
   ['first_names', 'Nombres', h => h.startsWith('nombre')],
   ['phone', 'Celular', h => /celular|telefono/.test(h)],
   ['address', 'Dirección', h => h.includes('direccion')],
-  ['courses', '¿Qué cursos pagarás?', h => h.includes('curso')],
   ['bank', '¿En qué banco pagarás?', h => h.includes('banco')]
 ]
 
@@ -42,7 +40,7 @@ export function parseResponses(rows) {
     paternal_surname: optional(r[at.paternal_surname]), maternal_surname: optional(r[at.maternal_surname]),
     phone: phoneOf(r[at.phone]), address: optional(r[at.address]),
     bank: ['BCP', 'Scotiabank'].find(b => plain(b) === plain(r[at.bank])) ?? null,
-    courses: plain(r[at.courses]), hasFile: Boolean(clean(r[at.file]))
+    fileUrl: clean(r[at.file]).match(/https:\/\/[^\s,]+/)?.[0] ?? null
   }))
 }
 
@@ -56,39 +54,23 @@ function dataProblems(r) {
   ].filter(Boolean)
 }
 
-/* Qué hacer con cada respuesta. `list`: una fila por alumno y curso (getPaymentList).
-   ready: filas por confirmar, con el correo del alumno. review: lo que decide el administrador, con el motivo.
-   dataOf: student_id → sus datos; si envió dos veces, valen los últimos. */
+/* Cada respuesta con su alumno. `list`: una fila por alumno y curso (getPaymentList); los cursos los pone SICHA.
+   dataOf: student_id → su respuesta; si envió dos veces, vale la última. unknown: las que no son de nadie que siga. */
 export function matchResponses(responses, list) {
-  const byEmail = new Map(list.map(r => [plain(r.email), r.student_id]))
-  const byCode = new Map(list.map(r => [String(r.student_code ?? '').toUpperCase(), r.student_id]))
-  const courses = [...new Map(list.map(r => [r.course_code, r])).values()]
-  const marks = (text, r) => text.includes(r.course_code.toLowerCase())
-  const ready = new Map()
-  const review = []
+  const active = list.filter(r => ['sin_confirmar', 'sigue'].includes(r.answer))
+  const byEmail = new Map(active.map(r => [plain(r.email), r.student_id]))
+  const byCode = new Map(active.map(r => [String(r.student_code ?? '').toUpperCase(), r.student_id]))
+  const unknown = []
   const dataOf = new Map()
-
   for (const res of responses) {
     const own = byEmail.get(res.email)
     const id = own ?? byCode.get(res.code)
-    if (!id) { review.push({ who: nameOf(res), why: `no está en ninguna lista (${res.code || 'sin código'}, ${res.email || 'sin correo'})` }); continue }
-    const mine = list.filter(r => r.student_id === id)
+    if (!id) unknown.push({ who: nameOf(res), detail: `${res.code || 'sin código'}, ${res.email || 'sin correo'}` })
     // Con otro correo no es seguro que sea el alumno: no reemplaza lo que envió con el suyo
-    if (own || !dataOf.get(id)?.isOwn) dataOf.set(id, { ...res, isOwn: Boolean(own) })
-    const chosen = mine.filter(r => marks(res.courses, r))
-    const others = courses.filter(c => marks(res.courses, c) && !mine.some(r => r.course_code === c.course_code))
-    const who = mine[0].student_name
-    for (const c of others) review.push({ who, student: true, why: `marcó ${prettyCourseName(c.course_name)}, pero no está en ese curso` })
-    if (!chosen.length && !others.length) review.push({ who, student: true, why: 'no marcó ninguno de sus cursos' })
-    for (const r of chosen.filter(x => x.answer === 'sin_confirmar')) {
-      const course = prettyCourseName(r.course_name)
-      if (!res.hasFile) review.push({ who, student: true, why: `${course}: no adjuntó su consentimiento` })
-      else if (!own) review.push({ who, student: true, key: `${id}|${r.course_id}`, why: `${course}: usó otro correo (${res.email || 'sin correo'}). Si es quien dice, márcalo abajo` })
-      else ready.set(`${id}|${r.course_id}`, r)
-    }
+    else if (own || !dataOf.get(id)?.isOwn) dataOf.set(id, { ...res, isOwn: Boolean(own) })
   }
-  const badData = [...dataOf].map(([id, d]) => ({ who: list.find(r => r.student_id === id).student_name, fields: dataProblems(d) })).filter(x => x.fields.length)
-  return { ready: [...ready.values()], review: review.filter(x => !x.key || !ready.has(x.key)), badData, dataOf }
+  const badData = [...dataOf].map(([id, d]) => ({ who: active.find(r => r.student_id === id).student_name, fields: dataProblems(d) })).filter(x => x.fields.length)
+  return { dataOf, unknown, badData }
 }
 
 /* Filas para el Excel de la orden de pago: curso y monto de SICHA, y los datos del formulario */
