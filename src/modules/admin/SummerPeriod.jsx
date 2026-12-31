@@ -279,7 +279,7 @@ function Publish({ p, busy, run }) {
         {openCount === 0 && <li className="is-pending">Ningún curso llegó a su mínimo: no hay horario guía que publicar</li>}
       </ul>
       <ConfirmButton label="Publicar el horario guía" disabled={busy || !openCount} yes="Sí, publicar"
-        ask="Es definitivo: después ya no habrá cambios ni podrás volver a una etapa anterior. Se avisará a los alumnos."
+        ask="Es definitivo: después ya no habrá cambios. Se avisará a los alumnos."
         onConfirm={() => run(() => publishSchedule(p.id, note.trim() || null))}>
         <input className="form-input" aria-label="Nota para ti" placeholder="Nota para ti (opcional)" value={note} onChange={e => setNote(e.target.value)} />
       </ConfirmButton>
@@ -291,7 +291,6 @@ function Publish({ p, busy, run }) {
 export default function SummerPeriod({ p, busy, run }) {
   const [history, setHistory] = useState([])
   const [versions, setVersions] = useState([])
-  const [backTo, setBackTo] = useState('')
   const [gaps, setGaps] = useState(null)
   const [check, setCheck] = useState(0)      // «Volver a revisar»
   const [gapsError, setGapsError] = useState(null)
@@ -326,9 +325,6 @@ export default function SummerPeriod({ p, busy, run }) {
   const early = ['sondeo_abierto', 'confirmacion_final'].includes(p.state) && isFuture(p[field])
     ? `Anunciaste que cierra el ${shortDate(p[field])}. Si sigues, termina antes. ` : ''
   const isDecision = p.state === 'sondeo_2_cerrado'
-  const back = SUMMER_STAGES.slice(0, index).reverse()
-  const goingBack = back.find(s => s.state === backTo)
-  const reopens = ['sondeo_abierto', 'confirmacion_final'].includes(backTo)
   const go = state => run(() => setPeriodState(p.id, state))
 
   return (
@@ -358,7 +354,7 @@ export default function SummerPeriod({ p, busy, run }) {
             : inRound2 ? <CloseRound2 p={p} stage={stage} early={early} busy={busy} run={run} check={check} onCheck={() => setCheck(c => c + 1)} />
             : (
               <>
-                <ConfirmButton label={stage.next} disabled={busy} onConfirm={() => go(next.state)} ask={`${early}${stage.ask}`} />
+                <ConfirmButton label={stage.next} disabled={busy} onConfirm={() => go(next.state)} ask={`${early}${stage.ask} No podrás volver a esta etapa.`} />
                 {p.state === 'sondeo_abierto' && <span className="admin__muted">Es la única forma de cerrarlo.</span>}
               </>
             )}
@@ -397,27 +393,6 @@ export default function SummerPeriod({ p, busy, run }) {
               <li><strong>Adelantar cursos</strong><span className="admin__muted">{p.allow_advance ? 'Habilitado' : 'Deshabilitado'}</span></li>
             )}
           </ul>
-        </details>
-      )}
-
-      {index > 0 && !published && !p.payment_closed_at && (
-        <details>
-          <summary>Más opciones</summary>
-          <div className="stage__more">
-            <div className="form-row">
-              <label className="form-label" htmlFor="stage-back">Volver a una etapa anterior</label>
-              <select id="stage-back" className="form-select" value={backTo} disabled={busy} onChange={e => setBackTo(e.target.value)}>
-                <option value="">Elige la etapa…</option>
-                {back.map(s => <option key={s.state} value={s.state}>{s.name}</option>)}
-              </select>
-              {goingBack && reopens && <DateField key={backTo} p={p} field={DATE_OF[backTo]} busy={busy} run={run} />}
-              {goingBack && (
-                <ConfirmButton key={`ask-${backTo}`} variant="ghost" label={`Volver a «${goingBack.name}»`} yes="Sí, volver" disabled={busy}
-                  ask={`Los avisos ya enviados no se retiran y los cursos que no se abrieron siguen sin abrirse.${p.state === 'confirmacion_pago' ? ' Los que ya descartaron un curso siguen fuera, y al volver a abrir la confirmación final los demás tendrán que decidir otra vez.' : ''}${reopens ? ' Se avisará a los alumnos que el sondeo está abierto otra vez.' : ''}`}
-                  onConfirm={() => go(backTo)} />
-              )}
-            </div>
-          </div>
         </details>
       )}
     </div>
