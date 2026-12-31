@@ -8,6 +8,7 @@ import Button from '../../../../components/Button'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
 import CourseTitle from '../../../../components/CourseTitle'
+import GroupsNote from '../shared/GroupsNote'
 import { LetterNote } from '../../../../components/LetterTag'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
@@ -63,6 +64,7 @@ function PickInfo({ option: o, live, expanded, unsigned, canChange }) {
         </span>
       </div>
       {o.course_status === 'en_sondeo' && <div className="round2-pick__section u-muted">Docente, horario y precio: {NOT_YET}</div>}
+      <GroupsNote teachers={o.sections.map(sec => sec.teacher_name)} />
       {o.sections.map((sec, g) => (
         <div key={sec.section_code} className="round2-pick__section">
           <div>{sec.teacher_name ? <strong>{sec.teacher_name}</strong> : <span className="u-muted">Docente: {NOT_YET}</span>}{labels[g] && labels[g] !== sec.teacher_name && ` · ${labels[g]}`}</div>
