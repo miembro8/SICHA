@@ -1,6 +1,6 @@
 import CourseName from '../../components/CourseName'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { approveSignature, closeDecisions, closePayment, getPaymentList, openPaymentForm, updatePeriod } from '../../services/admin.service'
+import { approveSignature, approveSignatures, closeDecisions, closePayment, getPaymentList, openPaymentForm, updatePeriod } from '../../services/admin.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import LetterTag from '../../components/LetterTag'
@@ -9,6 +9,7 @@ import { isPast, paymentPhase } from '../../shared/paymentPhase'
 import { soles } from '../student/summer/shared/price'
 import ConfirmButton from './ConfirmButton'
 import DateField, { isFuture, isShortNotice, timeLeft } from './PeriodDateField'
+import FormReview from './FormReview'
 import PaymentFormLink from './PaymentFormLink'
 import { matchResponses, readResponses, withFormData } from './formResponses'
 import { paymentSheets } from './paymentExcel'
@@ -146,7 +147,7 @@ function Emails({ students }) {
 }
 
 /* Un alumno por fila: si envió el formulario, su consentimiento y la aprobación de su firma */
-function Signatures({ students, match, saving, onApprove }) {
+function Signatures({ students, match, verdicts, saving, onApprove }) {
   const [search, setSearch] = useState('')
   const [onlyPending, setOnlyPending] = useState(false)
   const pending = students.filter(s => !s.approved)
@@ -181,7 +182,7 @@ function Signatures({ students, match, saving, onApprove }) {
                         <span className="pay-mark__state is-ok">✓ Firma aprobada</span>
                         <button type="button" className="admin__discard" disabled={saving} onClick={() => onApprove(s, false)}>Quitar aprobación</button>
                       </div>
-                    ) : sent?.fileUrl ? <Button size="sm" disabled={saving} onClick={() => onApprove(s, true)}>Aprobar firma</Button>
+                    ) : verdicts[s.student_id] === 'out' ? 'Lo dejaste fuera' : sent?.fileUrl ? <Button size="sm" disabled={saving} onClick={() => onApprove(s, true)}>Aprobar firma</Button>
                       : match ? (s.isFixed ? 'Sigue por carta' : 'Sale al cerrar') : 'Sube las respuestas'}
                   </td>
                 </tr>
@@ -201,6 +202,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)          // { name, responses }: solo en memoria, se pierde al salir
+  const [verdicts, setVerdicts] = useState({})    // qué decidió el admin con cada respuesta que no coincide
   const [saving, setSaving] = useState(false)
   const fileRef = useRef(null)
 
@@ -241,7 +243,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   function pickFile(e) {
     const file = e.target.files[0]
     e.target.value = ''                           // para poder subir otra vez el mismo archivo
-    if (file) run(async () => { const responses = await readResponses(file); setForm({ name: file.name, responses }) })
+    if (file) run(async () => { const responses = await readResponses(file); setForm({ name: file.name, responses }); setVerdicts({}) })
   }
   const download = (list, suffix = '') => run(async () => {
     const { default: writeExcelFile } = await import('write-excel-file/browser')
@@ -250,7 +252,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const upload = (
     <>
       <input ref={fileRef} type="file" accept=".xlsx" hidden aria-label="Excel de respuestas" onChange={pickFile} />
-      <Button size="sm" variant={form ? 'ghost' : 'primary'} disabled={saving} onClick={() => fileRef.current.click()}>{form ? 'Subir otro Excel' : 'Subir respuestas'}</Button>
+      <Button size="sm" variant={form ? 'ghost' : 'primary'} disabled={saving} onClick={() => fileRef.current.click()}>{form ? 'Subir otro Excel' : 'Subir respuestas de Google'}</Button>
     </>
   )
   const howTo = 'En Google: Respuestas → Ver en Hojas de cálculo → Archivo → Descargar → Excel (.xlsx). Los datos personales no se guardan en SICHA.'
@@ -324,13 +326,19 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
     return (
       <>
         {errorBox}
-        <Card title="Paso 3 · Revisar las firmas" actions={upload}>
-          <p className="admin__muted" style={{ marginTop: 0 }}>
-            Sube el Excel de respuestas. SICHA pone los cursos que confirmó cada uno; tú abres su consentimiento y, si la firma está bien, pulsas «Aprobar firma». {howTo}
-          </p>
-          {fileNote}
-          <Signatures students={students} match={match} saving={saving}
-            onApprove={(s, approved) => run(async () => { await approveSignature(period.id, s.student_id, approved); await load() })} />
+        <Card title="Paso 3 · Revisar el formulario">
+          <FormReview period={period} students={students} match={match} verdicts={verdicts} setVerdicts={setVerdicts} saving={saving} run={run}
+            upload={upload} howTo={howTo} fileNote={fileNote}
+            onApprove={(yes, no) => run(async () => {
+              try { await approveSignatures(period.id, yes, no) } finally { await load() }
+            })} />
+          <details className="pay-access">
+            <summary>Alumnos y firmas, uno por uno ({students.length - unsigned} de {students.length} aprobadas)</summary>
+            <div className="pay-access__body">
+              <Signatures students={students} match={match} verdicts={verdicts} saving={saving}
+                onApprove={(s, approved) => run(async () => { await approveSignature(period.id, s.student_id, approved); await load() })} />
+            </div>
+          </details>
           <details className="pay-access">
             <summary>Correos con acceso y enlace del formulario</summary>
             <div className="pay-step">

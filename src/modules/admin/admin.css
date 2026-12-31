@@ -138,3 +138,16 @@
 .duration__amount { width: 96px; }
 .duration__unit { width: auto; }
 .stage-gaps { margin: 6px 0 6px 18px; }
+
+/* Del Excel de Google a los confirmados */
+.pay-review { margin: var(--sp-2) 0 0; padding: 0; list-style: none; counter-reset: paso; display: grid; gap: var(--sp-5); }
+.pay-review > li { counter-increment: paso; display: grid; gap: var(--sp-2); justify-items: start; padding-left: 40px; position: relative; min-width: 0; }
+.pay-review > li::before { content: counter(paso); position: absolute; left: 0; top: -2px; width: 26px; height: 26px; border-radius: 50%; background: var(--c-primary); color: var(--c-on-primary); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.pay-review h4, .pay-review p { margin: 0; }
+.pay-review__groups { list-style: none; margin: 0; padding: 0; width: 100%; }
+.pay-review__groups > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--c-border-soft); overflow-wrap: anywhere; }
+.pay-review__count { font-size: 19px; text-align: right; }
+.pay-review__groups .is-ok .pay-review__count { color: var(--c-success); }
+.pay-review__groups .is-pending .pay-review__count { color: var(--c-warning); }
+.pay-review__verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.pay-access__body { margin-top: var(--sp-3); }

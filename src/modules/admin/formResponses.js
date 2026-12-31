@@ -1,8 +1,8 @@
 /* Respuestas del formulario de Google (Excel de la hoja de cálculo) cruzadas con la lista de SICHA.
    Todo pasa en el navegador del administrador: estos datos personales no se envían ni se guardan en SICHA. */
 
-const plain = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
-const clean = t => String(t ?? '').replace(/\s+/g, ' ').trim()
+export const plain = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+export const clean = t => String(t ?? '').replace(/\s+/g, ' ').trim()
 
 // Columnas por su título, con o sin número delante. El orden importa: «Dirección de correo electrónico» es el correo
 const COLUMNS = [
@@ -44,6 +44,14 @@ export function parseResponses(rows) {
   }))
 }
 
+const words = t => plain(t).split(/[^a-z0-9]+/).filter(w => w.length > 1)
+/* El nombre escrito es el de la cuenta si coinciden el apellido paterno y al menos un nombre */
+function isSameName(r, studentName) {
+  const known = new Set(words(studentName))
+  const paternal = words(r.paternal_surname), first = words(r.first_names)
+  return paternal.every(w => known.has(w)) && (first.length === 0 || first.some(w => known.has(w)))
+}
+
 const nameOf = r => clean(`${r.first_names ?? ''} ${r.paternal_surname ?? ''}`) || r.email || r.code
 
 function dataProblems(r) {
@@ -55,7 +63,9 @@ function dataProblems(r) {
 }
 
 /* Cada respuesta con su alumno. `list`: una fila por alumno y curso (getPaymentList); los cursos los pone SICHA.
-   dataOf: student_id → su respuesta; si envió dos veces, vale la última. unknown: las que no son de nadie que siga. */
+   dataOf: student_id → su respuesta; si envió dos veces, vale la última. unknown: las que no son de nadie que siga.
+   odd: student_id → por qué hay que mirarla. El correo lo verifica Google: lo que se compara es lo escrito con esa cuenta.
+   El DNI solo se puede comparar entre respuestas, porque SICHA no lo tiene. */
 export function matchResponses(responses, list) {
   const active = list.filter(r => ['sin_confirmar', 'sigue'].includes(r.answer))
   const byEmail = new Map(active.map(r => [plain(r.email), r.student_id]))
@@ -70,7 +80,22 @@ export function matchResponses(responses, list) {
     else if (own || !dataOf.get(id)?.isOwn) dataOf.set(id, { ...res, isOwn: Boolean(own) })
   }
   const badData = [...dataOf].map(([id, d]) => ({ who: active.find(r => r.student_id === id).student_name, fields: dataProblems(d) })).filter(x => x.fields.length)
-  return { dataOf, unknown, badData }
+  const byId = new Map(active.map(r => [r.student_id, r]))
+  const sameDocument = new Map()
+  for (const [id, d] of dataOf) if (d.document_number) sameDocument.set(d.document_number, [...(sameDocument.get(d.document_number) ?? []), id])
+  const odd = new Map()
+  for (const [id, d] of dataOf) {
+    const s = byId.get(id)
+    const twins = (sameDocument.get(d.document_number) ?? []).filter(x => x !== id).map(x => byId.get(x).student_name)
+    const reasons = [
+      !d.isOwn && { title: 'Respondió con otro correo', detail: `Escribió el código ${d.code}, que en SICHA es de ${s.email}, pero respondió desde ${d.email || 'un correo que no se ve'}.` },
+      d.isOwn && d.code !== String(s.student_code ?? '').toUpperCase() && { title: 'El código no es de esa cuenta', detail: `${s.email} es ${s.student_code} en SICHA, pero escribió ${d.code || 'nada'}.` },
+      !isSameName(d, s.student_name) && { title: 'El nombre no coincide', detail: `Escribió «${nameOf(d)}».` },
+      twins.length > 0 && { title: 'El DNI se repite', detail: `${d.document_number} también está en la respuesta de ${twins.join(' y ')}.` }
+    ].filter(Boolean)
+    if (reasons.length) odd.set(id, reasons)
+  }
+  return { dataOf, unknown, badData, odd }
 }
 
 /* Filas para el Excel de la orden de pago: curso y monto de SICHA, y los datos del formulario */
@@ -84,9 +109,8 @@ export function withFormData(rows, dataOf) {
 }
 
 // Sin Web Worker: la política de seguridad de la página no los permite
-export async function readResponses(file) {
+export async function readRows(file, from) {
   const { readSheet } = await import('read-excel-file/universal-single-thread')
-  let rows
-  try { rows = await readSheet(file) } catch { throw new Error('No se pudo leer el archivo. Tiene que ser un Excel (.xlsx) descargado de la hoja de respuestas.') }
-  return parseResponses(rows)
+  try { return await readSheet(file) } catch { throw new Error(`No se pudo leer el archivo. Tiene que ser un Excel (.xlsx)${from}.`) }
 }
+export const readResponses = async file => parseResponses(await readRows(file, ' descargado de la hoja de respuestas'))
