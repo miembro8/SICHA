@@ -19,7 +19,7 @@ const DATES = {
   survey_closes_at:       { label: 'Fecha de cierre del sondeo 1 (opcional)', help: 'Los alumnos la ven y reciben un recordatorio. A esa hora se cierra solo. Sin fecha, lo cierras tú con el botón.' },
   confirmation_closes_at: { label: 'Fecha de cierre del sondeo 2 (opcional)', help: 'Los alumnos la ven y reciben un recordatorio. A esa hora se cierra solo, si a los cursos que se abren no les falta docente, horario ni precio. Si falta algo, sigue abierto y te avisamos.' },
   // Un paso a la vez: primero para decidir y después para el formulario
-  payment_closes_at:      { label: 'Hasta cuándo deciden los alumnos', help: 'Los alumnos ven esta fecha. Al llegar se cierra sola: sale quien no respondió y se cierran los cursos bajo su mínimo que no tienen carta.' }
+  payment_closes_at:      { label: 'Hasta cuándo confirman o descartan sus cursos', help: 'Es para todos los alumnos con un curso que se abre. Al llegar se cierra sola: sale quien no respondió y se cierran los cursos bajo su mínimo que no tienen carta.' }
 }
 const FORM_DATE = { label: 'Hasta cuándo se envía el formulario', help: 'Los alumnos ven esta fecha. Al llegar no se cierra sola: terminas de revisar las firmas y cierras tú. Cierra también el formulario en Google.' }
 

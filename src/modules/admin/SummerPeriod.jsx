@@ -181,13 +181,23 @@ function OpenPayment({ p, busy, run }) {
   const ready = !windowOpen && pending.length === 0 && unpriced.length === 0 && hasDate
   return (
     <>
-      <DateField key={p.payment_closes_at} p={p} field="payment_closes_at" busy={busy} run={run} />
+      <h5 className="stage__sub">1. Ahora: plazo para cambiar de curso</h5>
       <ul className="stage-checks">
         <li className={windowOpen ? 'is-pending' : 'is-ok'}>
-          {windowOpen
-            ? `El plazo para cambiar de curso sigue abierto hasta el ${shortDate(p.change_closes_at)}`
-            : 'El plazo para cambiar de curso ya cerró'}
+          {windowOpen ? `Termina el ${shortDate(p.change_closes_at)}. Es solo para los alumnos de un curso que no se abre` : 'Ya terminó'}
         </li>
+      </ul>
+      {windowOpen && (
+        <>
+          <ExtendWindow p={p} busy={busy} run={run} />
+          <ConfirmButton variant="ghost" label="Terminar el plazo ahora" yes="Sí, terminar el plazo" disabled={busy}
+            ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió. El plazo no se abre otra vez."
+            onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
+        </>
+      )}
+      <h5 className="stage__sub">2. Después: confirmación final</h5>
+      <DateField key={p.payment_closes_at} p={p} field="payment_closes_at" busy={busy} run={run} />
+      <ul className="stage-checks">
         {pending.length === 0
           ? <li className="is-ok">Todos los cursos tienen su horario definitivo</li>
           : pending.map(t => (
@@ -200,14 +210,9 @@ function OpenPayment({ p, busy, run }) {
           : unpriced.map(name => (
             <li key={name} className="is-pending">Falta el precio de {prettyCourseName(name)}: complétalo en «Verano: demanda»</li>
           ))}
-        <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha límite está puesta' : 'Falta hasta cuándo deciden los alumnos'}</li>
+        <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha para confirmar o descartar está puesta' : 'Falta la fecha para confirmar o descartar'}</li>
+        {windowOpen && <li className="is-pending">Se puede abrir cuando termine el plazo para cambiar de curso</li>}
       </ul>
-      {windowOpen && <ExtendWindow p={p} busy={busy} run={run} />}
-      {windowOpen && (
-        <ConfirmButton variant="ghost" label="Cerrar el plazo para cambiar ahora" yes="Sí, cerrar el plazo" disabled={busy}
-          ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió. El plazo no se abre otra vez."
-          onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
-      )}
       <ConfirmButton label="Abrir la confirmación final" disabled={busy || !ready}
         yes={isShortNotice(p.payment_closes_at) ? `Abrir con solo ${timeLeft(p.payment_closes_at)}` : 'Sí, abrir'}
         ask={`Los alumnos podrán confirmar o descartar hasta el ${shortDate(p.payment_closes_at)}. Se les avisará. A esa hora se cierra sola: sale quien no respondió y se cierran los cursos bajo su mínimo sin carta. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
@@ -242,7 +247,7 @@ function AfterRound2({ p, stage, busy, run }) {
             {unpricedIds && (unpriced.length === 0
               ? <li className="is-ok">Todos los cursos tienen precio</li>
               : unpriced.map(c => <li key={c.course_id} className="is-pending">Falta el precio de {c.course_name}: complétalo en «Verano: demanda»</li>))}
-            <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha límite está puesta' : 'Falta hasta cuándo deciden los alumnos'}</li>
+            <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha para confirmar o descartar está puesta' : 'Falta la fecha para confirmar o descartar'}</li>
           </ul>
           <ConfirmButton label="Abrir la confirmación final" disabled={busy || !unpricedIds || unpriced.length > 0 || !hasDate}
             yes={isShortNotice(p.payment_closes_at) ? `Abrir con solo ${timeLeft(p.payment_closes_at)}` : 'Sí, abrir'}
