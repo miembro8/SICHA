@@ -413,6 +413,7 @@
 .pay__pill.is-ok { background: var(--c-success-soft); color: var(--c-success-text); }
 .pay__pill.is-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
 .pay__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pay__closing { margin: 10px 0 0; }
 .pay__price { font-size: 18px; white-space: nowrap; }
 .pay__form { margin: 0 0 12px; font-size: var(--fs-sm); }
 .pay__open { display: block; text-align: center; text-decoration: none; }

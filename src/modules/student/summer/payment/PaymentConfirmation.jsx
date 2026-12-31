@@ -109,11 +109,17 @@ export default function PaymentConfirmation({ period, checkStage }) {
     )
   }
 
+  const isOpen = Boolean(period.payment_closes_at) && !isPast(period.payment_closes_at)
   // Lo más que podría costar: con menos alumnos que el mínimo el curso se cierra. Con carta no hay ese tope
   const maxPriceOf = c => {
     const d = demandOf(c.course_id)
     if (!d || c.has_letter || d.price_total == null || d.interested <= d.min_interested) return null
     return Number(d.price_total) / d.min_interested
+  }
+  // En esta etapa nadie se suma: si ya bajó del mínimo y no tiene carta, se cierra seguro
+  const isClosing = c => {
+    const d = demandOf(c.course_id)
+    return phase === 'decidir' && c.keeps && !c.has_letter && Boolean(d) && d.interested < d.min_interested
   }
   const countOf = id => {
     const d = demandOf(id)
@@ -123,7 +129,7 @@ export default function PaymentConfirmation({ period, checkStage }) {
     <div key={c.course_id} className="pay__course">
       <div className="pay__head">
         <CourseTitle name={c.course_name} code={c.course_code} extra={c.keeps ? countOf(c.course_id) : undefined} />
-        {c.keeps && priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
+        {c.keeps && !isClosing(c) && priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
       </div>
       {c.keeps && <GroupsNote teachers={(groups.get(c.course_id) ?? []).map(g => g.teacher_name)} />}
       {c.keeps && (groups.get(c.course_id) ?? []).map(g => (
@@ -133,6 +139,11 @@ export default function PaymentConfirmation({ period, checkStage }) {
         </div>
       ))}
       {c.keeps && maxPriceOf(c) != null && <p className="u-muted pay__max">Precio de hoy. Lo máximo sería {soles(maxPriceOf(c))}.</p>}
+      {isClosing(c) && (
+        <div className="alert alert--warning pay__closing"><span>
+          <strong>Quedó bajo el mínimo.</strong> Se cerrará {isOpen ? `el ${fmt(period.payment_closes_at)}` : 'en un momento'} y no se te cobrará.
+        </span></div>
+      )}
       {control ?? (
         <div className="pay__status">
           <Status course={c} phase={phase} />
@@ -142,17 +153,18 @@ export default function PaymentConfirmation({ period, checkStage }) {
     </div>
   )
 
-  const isOpen = Boolean(period.payment_closes_at) && !isPast(period.payment_closes_at)
   const isPending = phase === 'decidir' && staying.some(c => c.answer === 'sin_decidir' && !c.has_letter)
   const isApproved = staying.length > 0 && staying.every(c => c.answer === 'sigue')
   const canDecide = isPending && isOpen
   const needsForm = phase === 'formulario' && staying.length > 0 && !isApproved
   const until = isOpen && <strong>{fmt(period.payment_closes_at)}</strong>
-  const total = staying.reduce((sum, c) => sum + Number(priceOf(c.course_id) ?? 0), 0)
+  const going = staying.filter(c => !isClosing(c))
+  const total = going.reduce((sum, c) => sum + Number(priceOf(c.course_id) ?? 0), 0)
 
   const message = staying.length === 0 ? <><strong>No llevas cursos este verano.</strong> No tienes que llenar ningún formulario.</>
     : canDecide ? <><strong>Decide tus cursos</strong> hasta el {until}. Si no respondes, sales de la lista.</>
     : isPending ? <><strong>El plazo para decidir venció.</strong> SICHA está cerrando la lista: en un momento verás el resultado.</>
+    : going.length === 0 ? <><strong>Tu decisión ya está enviada.</strong> Tus cursos quedaron bajo el mínimo, así que no tendrás que llenar ningún formulario.</>
     : phase !== 'formulario' ? <><strong>{staying.every(c => c.has_letter) ? 'Tu lugar es fijo.' : 'Tu decisión ya está enviada.'}</strong> SICHA te avisará cuando puedas llenar tu formulario.</>
     : isApproved ? <><strong>Ya estás confirmado.</strong> No tienes que hacer nada más.</>
     : isOpen ? <><strong>Ya puedes llenar tu formulario</strong> hasta el {until}.{staying.some(c => !c.has_letter) && ' Si no lo envías, sales de la lista.'}</>
@@ -169,7 +181,7 @@ export default function PaymentConfirmation({ period, checkStage }) {
         ) : (
           <Card title={phase === 'formulario' && staying.length > 0 ? (staying.length > 1 ? 'Los cursos que pagarás' : 'El curso que pagarás') : 'Tus cursos'}>
             {courses.map(c => renderCourse(c))}
-            {staying.length > 1 && <div className="pay__final pay__total"><span>Total por ahora</span><strong>{soles(total)}</strong></div>}
+            {staying.length > 1 && going.length > 0 && <div className="pay__final pay__total"><span>Total por ahora{going.length < staying.length && ' (sin el curso que se cerrará)'}</span><strong>{soles(total)}</strong></div>}
             {staying.length > 0 && <p className="u-muted pay__note">
               El precio sube si otros alumnos salen y queda fijo cuando cierre la confirmación.
               {staying.some(c => !c.has_letter) && ' Un curso que quede bajo su mínimo se cierra.'}
@@ -185,7 +197,7 @@ export default function PaymentConfirmation({ period, checkStage }) {
               : <p className="u-muted">El enlace todavía no está disponible. Vuelve en un momento.</p>}
             <p className="u-muted pay__note">Si te equivocaste, puedes editar tu respuesta hasta que cierre. ¿Ya lo enviaste? Cuando el tercio estudiantil revise tu firma, aquí dirá «Confirmado».</p>
           </Card>
-        ) : staying.length > 0 && phase !== 'formulario' && !isPending && (
+        ) : going.length > 0 && phase !== 'formulario' && !isPending && (
           <Card title="Tu formulario">
             <p className="pay__form">
               {phase === 'decidir'
