@@ -13,7 +13,7 @@ export default function Privacy() {
       <ul>
         <li><strong>Para entrar:</strong> Google nos da tu nombre, tu correo UNI y tu foto de perfil. No vemos tu contraseña, tus correos ni tus archivos.</li>
         <li><strong>Si eres estudiante:</strong> tu código, tu escuela y tus créditos aprobados, según las listas de la facultad.</li>
-        <li><strong>Si sigues en un curso de verano:</strong> si confirmaste o descartaste cada curso y si ya se aprobó tu firma. Tu DNI, nombres y apellidos, dirección, celular, banco y consentimiento de pago firmado los envías en un formulario de Google: SICHA no los guarda.</li>
+        <li><strong>Si sigues en un curso de verano:</strong> si confirmaste o descartaste cada curso y si ya se aprobó tu firma. Tu DNI, dirección, celular, banco y consentimiento de pago firmado los envías en un formulario de Google: SICHA no los guarda.</li>
         <li><strong>Si le escribes a Negrita en Telegram:</strong> solo el número de tu chat, para enviarte avisos. No guardamos tu nombre ni tus mensajes, ni lo relacionamos con tu cuenta. Con /silenciar dejas de recibirlos.</li>
         <li><strong>Lo que haces en SICHA:</strong> tus respuestas a los sondeos, los pedidos de cambio con su motivo, los horarios que guardas o propones y tus avisos. También queda un registro de los cambios, para poder revisarlos.</li>
       </ul>
