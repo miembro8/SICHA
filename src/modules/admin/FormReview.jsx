@@ -46,7 +46,7 @@ export default function FormReview({ period, students, match, verdicts, setVerdi
     <ol className="pay-review">
       <li>
         <h4>Sube el Excel de Google</h4>
-        <p className="admin__muted">SICHA compara el código y el nombre de cada respuesta con los de la cuenta que respondió. {howTo}</p>
+        <p className="admin__muted">SICHA comprueba que el código de cada respuesta sea el de la cuenta que respondió. El nombre lo pone SICHA. {howTo}</p>
         {upload}
         {fileNote}
         {match && (
