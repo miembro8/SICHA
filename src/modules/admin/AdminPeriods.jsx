@@ -201,7 +201,7 @@ export default function AdminPeriods() {
           </div>
           {form.type === 'verano' && (
             <div className="form-row">
-              <label className="form-label">Fecha anunciada del cierre del sondeo 1 (opcional)</label>
+              <label className="form-label">Fecha de cierre del sondeo 1 (opcional)</label>
               <input className="form-input" type="datetime-local" value={form.closes}
                 onChange={e => setForm({ ...form, closes: e.target.value })} />
             </div>

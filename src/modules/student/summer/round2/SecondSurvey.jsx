@@ -111,7 +111,7 @@ export default function SecondSurvey({ period, profile, checkStage, mode = 'roun
   const MAX = period.max_courses_per_student ?? DEFAULT_SUMMER_COURSES
   const closesAt = isChange ? period.change_closes_at : period.confirmation_closes_at
   const isPast = Boolean(closesAt) && new Date() >= new Date(closesAt)
-  // El sondeo 2 sigue abierto hasta que el administrador lo cierra, aunque pase la fecha anunciada
+  // Pasada su fecha, el sondeo 2 sigue abierto si falta docente, horario o precio de algún curso
   const isOpen = isChange ? !isPast : period.current_state !== 'sondeo_2_cerrado'
   const historyIncludesCurrent = record?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const needsCredits = !isChange && !survey && !historyIncludesCurrent
@@ -336,7 +336,7 @@ export default function SecondSurvey({ period, profile, checkStage, mode = 'roun
           <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás: también puedes elegir uno que no marcaste antes. {limitText(MAX, options, relativeCycle)} Marca si llevas o no cada uno.
           El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta. Después confirmarás o descartarás los que se abran y enviarás un formulario con tu consentimiento de pago firmado.
           {closesAt && !isPast && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
-          {isPast && <> <strong>Puede cerrar en cualquier momento.</strong></>}
+          {isPast && <> <strong>Sigue abierto: pronto se anunciará la nueva fecha de cierre.</strong></>}
           {' '}Si un curso que elegiste no se abre y otros sí, tendrás un plazo corto para cambiarlo: SICHA te avisará.
         </div>
       ) : (
