@@ -426,4 +426,5 @@
 @media (max-width: 900px) { .pay__grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* Docente y horario de un curso en la confirmación final */
+.groups-note { margin: 6px 0 0; font-size: var(--fs-sm); }
 .pay__group { margin-top: 8px; font-size: var(--fs-sm); }

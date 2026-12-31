@@ -5,6 +5,7 @@ import { getLetterCourseIds, getMyPaymentCourses, getMySummerPlan, getMySurveyRe
 import Card from '../../../../components/Card'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
+import GroupsNote from '../shared/GroupsNote'
 import LetterTag from '../../../../components/LetterTag'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
@@ -139,6 +140,7 @@ export default function SummerPlan({ period, mode }) {
                 <div className="plan-course__meta">
                   {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested}){letters.has(c.course_id) && <> <LetterTag>Se abre con carta</LetterTag></>}
                 </div>
+                <GroupsNote teachers={c.groups.map(g => g.teacher_name)} />
                 {c.groups.length > 0 ? c.groups.map(g => (
                   <div key={g.key}>
                     <div>{g.teacher_name ? <strong>{g.teacher_name}</strong> : 'Docente por confirmar'}{g.label && g.label !== g.teacher_name && ` · ${g.label}`}</div>
