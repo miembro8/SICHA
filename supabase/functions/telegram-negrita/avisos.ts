@@ -143,7 +143,7 @@ export async function textoAviso(db: Deps['db'], a: Fila, now = new Date()): Pro
       if (pago) {
         return `<b>⏰ ${nombre}: último día para enviar tu formulario</b>\n\nVence el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Si te falta enviar el formulario con tu consentimiento de pago, hazlo antes o sales de la lista. El enlace está en ${WEB_URL}${PIE}`
       }
-      return `<b>⏰ ${nombre}: el ${cual} está por cerrar</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. Hasta entonces puedes elegir o cambiar tus cursos en ${WEB_URL}${PIE}`
+      return `<b>⏰ ${nombre}: el ${cual} está por cerrar</b>\n\nCierra el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}. No lo dejes para el final: elige o cambia tus cursos en ${WEB_URL}${PIE}`
     }
     if (pago) {
       return `<b>📅 ${nombre}: fecha de la confirmación final</b>\n\nTienes hasta el <b>${esc(fecha(iso))}</b>, ${falta(iso, now)}, ${formulario ? 'para enviar el formulario con tus datos y tu consentimiento de pago firmado. El enlace está en' : 'para confirmar o descartar tus cursos en'} ${WEB_URL}${PIE}`

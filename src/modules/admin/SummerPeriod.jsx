@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  setPeriodState, openPaymentDirect, publishSchedule, updatePeriod, getPublishReadiness, getScheduleGaps, getPeriodHistory, listScheduleVersions
+  setPeriodState, closeRound2, openPaymentDirect, publishSchedule, updatePeriod, getPublishReadiness, getScheduleGaps, getFinalPreview, getPeriodHistory, listScheduleVersions
 } from '../../services/admin.service'
 import { Link } from 'react-router-dom'
 import Button from '../../components/Button'
@@ -8,6 +8,7 @@ import ConfirmButton from './ConfirmButton'
 import DateField, { isFuture, isShortNotice, timeLeft } from './PeriodDateField'
 import { prettyCourseName } from '../../shared/courseName'
 import { prettyPersonName } from '../../shared/personName'
+import { DurationPicker, ExtendWindow } from './ChangeWindow'
 import FinalDecision from './FinalDecision'
 import { DEFAULT_ENROLLMENT_URL } from '../student/summer/official/OfficialEnrollment'
 import { SUMMER_STAGES, stageIndex, isSummerFinal } from './summerStages'
@@ -18,8 +19,10 @@ import { paymentPhase } from '../../shared/paymentPhase'
 const DATE_OF = {
   configuracion: 'survey_closes_at', sondeo_abierto: 'survey_closes_at',
   cursos_en_evaluacion: 'confirmation_closes_at', confirmacion_final: 'confirmation_closes_at',
-  sondeo_2_cerrado: 'change_closes_at', cursos_confirmados: 'change_closes_at', confirmacion_pago: 'payment_closes_at'
+  confirmacion_pago: 'payment_closes_at'
 }
+
+const DEFAULT_WINDOW = 120   // minutos
 
 function AdvanceField({ p, busy, run }) {
   return (
@@ -81,27 +84,70 @@ function ScheduleGaps({ gaps }) {
         ))}
         {readyCount > 0 && <li className="is-ok">{readyCount === 1 ? '1 curso ya tiene horario' : `${readyCount} cursos ya tienen horario`}</li>}
       </ul>
-      {missingCount > 0 && <span className="admin__muted">Un día antes del cierre, SICHA les avisa a ti y a la secretaría si aún falta alguno.</span>}
+      {missingCount > 0 && <span className="admin__muted">Si pones una fecha anunciada, SICHA les avisa a ti y a la secretaría 1 día antes y 30 minutos antes si a un curso que se abre le falta docente, horario o precio.</span>}
     </>
   )
 }
 
-/* Lo que falta, al confirmar el cierre del sondeo 2 */
-function CloseWarnings({ gaps, noChangeDate }) {
+/* A quién le sirve el plazo y cuánto dura, contado desde este momento */
+function ChangeDuration({ affected, minutes, setMinutes, disabled }) {
   return (
     <>
-      {gaps?.missingCount > 0 && (
+      <p>
+        <strong>{affected.map(c => `${c.course_name} (${c.interested} de ${c.min_interested})`).join(', ')} no se {affected.length === 1 ? 'abre' : 'abren'}.</strong>
+        {' '}Sus alumnos tendrán, desde este momento:
+      </p>
+      <DurationPicker minutes={minutes} onChange={setMinutes} disabled={disabled} />
+    </>
+  )
+}
+
+/* Cerrar el sondeo 2: solo con este botón, y solo si los cursos que se abren ya tienen docente, horario y precio */
+function CloseRound2({ p, stage, early, busy, run, check, onCheck }) {
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState(null)
+  const [minutes, setMinutes] = useState(DEFAULT_WINDOW)
+
+  useEffect(() => {
+    let alive = true
+    setError(null)
+    getFinalPreview(p.id).then(r => alive && setRows(r), e => alive && setError(e.message))
+    return () => { alive = false }
+  }, [p, check])
+
+  const again = <Button size="sm" variant="ghost" disabled={busy} onClick={onCheck}>Volver a revisar</Button>
+  if (error) return <><div className="alert alert--error">{error}</div>{again}</>
+  if (!rows) return <span className="admin__muted">Revisando qué cursos se abren…</span>
+
+  const blocking = rows.filter(r => r.outcome === 'falta_resolver')
+  if (blocking.length > 0) {
+    return (
+      <>
         <div className="alert alert--warning" style={{ display: 'block' }}>
-          <strong>Falta el horario de {gaps.missingCount === 1 ? '1 curso' : `${gaps.missingCount} cursos`}:</strong>
-          <ul style={{ margin: '4px 0 6px 18px' }}>
-            {gaps.missing.map(m => (
-              <li key={`${m.course_id}-${m.teacher_name}`}>{m.course_name} ({m.teacher_name ? prettyPersonName(m.teacher_name) : 'sin docente'})</li>
-            ))}
+          <strong>Todavía no puedes cerrar: {blocking.length === 1 ? 'a 1 curso' : `a ${blocking.length} cursos`} le{blocking.length === 1 ? '' : 's'} falta algo.</strong>
+          <ul className="stage-gaps">
+            {blocking.map(r => <li key={r.course_id}><strong>{r.course_name}</strong> ({r.interested} alumnos): falta {r.needs}</li>)}
           </ul>
-          Si cierras, la secretaría podrá completar solo {gaps.missingCount === 1 ? 'ese' : 'esos'}.
+          El docente y el precio los pones tú en «Verano: demanda»; el horario lo comparte la secretaría. Si no lo vas a abrir, descártalo ahí mismo. Un curso que no llega a su mínimo no bloquea.
         </div>
-      )}
-      {noChangeDate && <div className="alert alert--warning">Todavía no pones el «Plazo para cambiar de curso».</div>}
+        <div className="admin__row"><Button variant="primary" disabled>{stage.next}</Button>{again}</div>
+      </>
+    )
+  }
+
+  const opens = rows.filter(r => r.outcome === 'se_abre')
+  const affected = rows.filter(r => r.outcome === 'no_se_abre' && r.interested > 0)
+  const needsChange = opens.length > 0 && affected.length > 0
+  return (
+    <>
+      <ConfirmButton label={stage.next} disabled={busy || (needsChange && !minutes)}
+        yes={needsChange ? 'Cerrar el sondeo 2 y empezar el plazo' : 'Sí, cerrar el sondeo 2'} ask={`${early}${stage.ask}`}
+        onConfirm={() => run(() => closeRound2(p.id, needsChange ? minutes : null))}>
+        {needsChange && <ChangeDuration affected={affected} minutes={minutes} setMinutes={setMinutes} disabled={busy} />}
+        {opens.length > 0 && !needsChange && <p><strong>Todos los cursos elegidos se abren:</strong> no hace falta el plazo para cambiar y sigues con la confirmación final.</p>}
+        {opens.length === 0 && <div className="alert alert--warning">No se abriría ningún curso.</div>}
+      </ConfirmButton>
+      <span className="admin__muted">Es la única forma de cerrarlo.</span>
     </>
   )
 }
@@ -147,6 +193,7 @@ function OpenPayment({ p, busy, run }) {
           ))}
         <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha límite está puesta' : 'Falta hasta cuándo deciden los alumnos'}</li>
       </ul>
+      {p.change_closes_at && <ExtendWindow p={p} busy={busy} run={run} />}
       {windowOpen && (
         <ConfirmButton variant="ghost" label="Cerrar el plazo para cambiar ahora" yes="Sí, cerrar el plazo" disabled={busy}
           ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió."
@@ -164,6 +211,7 @@ function OpenPayment({ p, busy, run }) {
 function AfterRound2({ p, stage, busy, run }) {
   const [result, setResult] = useState(null)
   const [unpricedIds, setUnpricedIds] = useState(null)
+  const [minutes, setMinutes] = useState(DEFAULT_WINDOW)
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -181,7 +229,7 @@ function AfterRound2({ p, stage, busy, run }) {
       {result?.direct ? (
         <>
           <DateField key={p.payment_closes_at} p={p} field="payment_closes_at" busy={busy} run={run} />
-              <ul className="stage-checks">
+          <ul className="stage-checks">
             {unpricedIds && (unpriced.length === 0
               ? <li className="is-ok">Todos los cursos tienen precio</li>
               : unpriced.map(c => <li key={c.course_id} className="is-pending">Falta el precio de {c.course_name}: complétalo en «Verano: demanda»</li>))}
@@ -194,9 +242,15 @@ function AfterRound2({ p, stage, busy, run }) {
         </>
       ) : result && (
         <>
-          {result.needsChange && result.opens.length > 0 && <DateField key={p.change_closes_at} p={p} field="change_closes_at" busy={busy} run={run} />}
-          <ConfirmButton label={result.ready && result.opens.length === 0 ? 'Continuar sin abrir cursos' : result.needsChange ? stage.next : 'Continuar'}
-            disabled={busy || !result.ready} onConfirm={() => run(() => setPeriodState(p.id, 'cursos_confirmados'))} ask={stage.ask} />
+          {result.needsChange ? (
+            <ConfirmButton label={stage.next} yes="Empezar el plazo" ask={stage.ask} disabled={busy || !result.ready || !minutes}
+              onConfirm={() => run(() => closeRound2(p.id, minutes))}>
+              <ChangeDuration affected={result.affected} minutes={minutes} setMinutes={setMinutes} disabled={busy} />
+            </ConfirmButton>
+          ) : (
+            <ConfirmButton label={result.opens.length === 0 ? 'Continuar sin abrir cursos' : 'Continuar'} ask={stage.ask}
+              disabled={busy || !result.ready} onConfirm={() => run(() => setPeriodState(p.id, 'cursos_confirmados'))} />
+          )}
         </>
       )}
     </>
@@ -239,6 +293,7 @@ export default function SummerPeriod({ p, busy, run }) {
   const [versions, setVersions] = useState([])
   const [backTo, setBackTo] = useState('')
   const [gaps, setGaps] = useState(null)
+  const [check, setCheck] = useState(0)      // «Volver a revisar»
   const [gapsError, setGapsError] = useState(null)
 
   const index = stageIndex(p.state)
@@ -260,7 +315,7 @@ export default function SummerPeriod({ p, busy, run }) {
     setGapsError(null)
     getScheduleGaps(p.id).then(g => alive && setGaps(g), e => alive && setGapsError(e.message))
     return () => { alive = false }
-  }, [p, inRound2])
+  }, [p, inRound2, check])
 
   // Última vez que entró a una etapa y cuándo salió de ella
   const span = state => {
@@ -269,6 +324,7 @@ export default function SummerPeriod({ p, busy, run }) {
   }
   const field = p.payment_closed_at || (p.state === 'confirmacion_pago' && paymentPhase(p) === 'preparar') ? null : DATE_OF[p.state]   // cerrada la confirmación, su fecha ya no se mueve
   const early = ['sondeo_abierto', 'confirmacion_final'].includes(p.state) && isFuture(p[field])
+    ? `Anunciaste que cierra el ${shortDate(p[field])}. Si sigues, termina antes. ` : ''
   const isDecision = p.state === 'sondeo_2_cerrado'
   const back = SUMMER_STAGES.slice(0, index).reverse()
   const goingBack = back.find(s => s.state === backTo)
@@ -299,23 +355,21 @@ export default function SummerPeriod({ p, busy, run }) {
           {isDecision ? <AfterRound2 p={p} stage={stage} busy={busy} run={run} />
             : p.state === 'cursos_confirmados' ? <OpenPayment p={p} busy={busy} run={run} />
             : p.state === 'confirmacion_pago' ? <Publish p={p} busy={busy} run={run} />
+            : inRound2 ? <CloseRound2 p={p} stage={stage} early={early} busy={busy} run={run} check={check} onCheck={() => setCheck(c => c + 1)} />
             : (
-              <ConfirmButton label={stage.next} disabled={busy} onConfirm={() => go(next.state)}
-                yes={inRound2 && gaps?.missingCount > 0 ? 'Cerrar de todos modos' : undefined}
-                ask={`${early ? `Está programado para cerrar el ${shortDate(p[field])}. Si sigues, termina antes. ` : ''}${stage.ask}`}>
-                {inRound2 && <CloseWarnings gaps={gaps} noChangeDate={!isFuture(p.change_closes_at)} />}
-              </ConfirmButton>
+              <>
+                <ConfirmButton label={stage.next} disabled={busy} onConfirm={() => go(next.state)} ask={`${early}${stage.ask}`} />
+                {p.state === 'sondeo_abierto' && <span className="admin__muted">Es la única forma de cerrarlo.</span>}
+              </>
             )}
         </section>
       )}
 
-      {((field && !isDecision) || published) && (
+      {(field || published) && (
         <section>
           <h4>Datos de esta etapa</h4>
           <div className="stage__fields">
-            {field && !isDecision && <DateField key={p[field]} p={p} field={field} busy={busy} run={run} />}
-            {['cursos_en_evaluacion', 'confirmacion_final'].includes(p.state)
-              && <DateField key={`change-${p.change_closes_at}-${p.confirmation_closes_at}`} p={p} field="change_closes_at" busy={busy} run={run} />}
+            {field && <DateField key={p[field]} p={p} field={field} busy={busy} run={run} />}
             {['configuracion', 'sondeo_abierto'].includes(p.state) && <AdvanceField p={p} busy={busy} run={run} />}
             {published && <EnrollmentField p={p} busy={busy} run={run} />}
           </div>
@@ -328,6 +382,7 @@ export default function SummerPeriod({ p, busy, run }) {
           <ul className="stage__past">
             {SUMMER_STAGES.slice(0, index).map(s => {
               const t = span(s.state)
+              if (!t && s.state === 'sondeo_2_cerrado') return null   // cerró y el plazo empezó a la vez
               return (
                 <li key={s.state}>
                   <strong>{s.name}</strong>

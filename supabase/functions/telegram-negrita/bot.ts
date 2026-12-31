@@ -234,6 +234,10 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
   if (p?.type !== 'verano') return SIN_VERANO
   const pausa = await enMantenimiento(db)
   const cabeza = `${pausa ? AVISO_MANTENIMIENTO : ''}<b>⏰ ${esc(p.name)}</b>\n`
+  // Los sondeos no cierran por fecha: pasada la anunciada, siguen abiertos hasta que alguien los cierra
+  const sondeo = (iso: string | null, que: string, despues: string) => iso && new Date(iso) <= now
+    ? `${cabeza}${que} sigue abierto, pero puede cerrar en cualquier momento.\n${despues.replace('Hasta entonces', 'Por ahora')}`
+    : plazo(iso, que, despues)
   const plazo = (iso: string | null, que: string, despues: string) => {
     if (!iso) return `${cabeza}${que} está abierto. La fecha de cierre aún no está definida.`
     if (pausa && new Date(iso) <= now) return `${cabeza}${que} tendrá una nueva fecha de cierre cuando termine el mantenimiento.`
@@ -244,11 +248,11 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
     case 'configuracion':
       return cabeza + 'El sondeo todavía no se abre.'
     case 'sondeo_abierto':
-      return plazo(p.survey_closes_at, 'El sondeo 1', `Hasta entonces puedes cambiar tus cursos en ${WEB_URL}`)
+      return sondeo(p.survey_closes_at, 'El sondeo 1', `Hasta entonces puedes cambiar tus cursos en ${WEB_URL}`)
     case 'cursos_en_evaluacion':
       return cabeza + 'El sondeo 1 ya cerró. Sigue el sondeo 2, donde podrás decidir de nuevo.'
     case 'confirmacion_final':
-      return plazo(p.confirmation_closes_at, 'El sondeo 2', `Hasta entonces puedes cambiar o quitar tus cursos en ${WEB_URL}`)
+      return sondeo(p.confirmation_closes_at, 'El sondeo 2', `Hasta entonces puedes cambiar o quitar tus cursos en ${WEB_URL}`)
     case 'sondeo_2_cerrado':
       return cabeza + 'El sondeo 2 ya cerró. Falta la decisión final de qué cursos se abren.'
     case 'cursos_confirmados':

@@ -44,7 +44,7 @@ export const TOPICS: Topic[] = [
       },
       {
         q: '¿Qué pasa si mi curso no se abre?',
-        a: 'Te llega un aviso en SICHA. Después de la decisión final puede haber un plazo corto para pasarte a otro curso que sí se abre o decidir que no llevarás ninguno. Mira la fecha en /cierre.\n\nSi no respondes, te quedas solo con tus otros cursos que sí se abren.',
+        a: 'Te llega un aviso en SICHA. Apenas cierra el sondeo 2 empieza un plazo corto, que puede ser de pocas horas, para pasarte a otro curso que sí se abre o decidir que no llevarás ninguno. Mira hasta qué hora en /cierre.\n\nSi no respondes, te quedas solo con tus otros cursos que sí se abren.',
       },
       {
         q: '¿Cómo confirmo que llevaré el curso?',
