@@ -40,6 +40,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261230000000_adelantar_electivos` | Verano: con «Adelantar cursos» habilitado, el alumno de 5.º ciclo relativo también ve los electivos, que cuentan como su único adelanto. |
 | `20261230020000_consentimiento_de_pago` | Verano: el sondeo 2 ya no pide «sí o sí» u «opcional». En la confirmación final el alumno solo envía un formulario de Google (`payment_form_url`) con sus datos y su consentimiento; el admin marca a los confirmados (`set_summer_consents`) y cierra a mano. Se quita `summer_payment_data`: esos datos ya no se guardan en SICHA. |
 | `20261231000000_confirmar_o_descartar` | Verano: la confirmación final pasa a dos pasos. El alumno confirma o descarta cada curso una sola vez (`decide_summer_payment`); el admin cierra las decisiones (`close_summer_decisions`), abre el formulario (`open_summer_form`), aprueba cada firma (`approve_summer_signature`, reemplaza a `set_summer_consents`) y cierra. `payment_closes_at` es la fecha límite del paso en curso. |
+| `20261231010000_cerrar_sondeos_con_boton` | Verano: los sondeos los cierra solo el admin. `survey_closes_at` y `confirmation_closes_at` son fechas anunciadas y no cierran nada (se quita `close_due_surveys` y su cron). El sondeo 2 no cierra si falta el horario de un curso que se abre, con avisos 1 día y 30 minutos antes. `close_summer_round2` cierra y empieza el plazo para cambiar, que ahora es una duración. |
 
 ## Reglas que hace cumplir la base
 

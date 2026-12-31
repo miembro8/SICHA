@@ -129,3 +129,11 @@
 .admin__unsigned-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .admin__letter { margin-top: 8px; font-size: 12px; white-space: normal; max-width: 220px; }
 .admin__letter.is-missing { display: grid; gap: 4px; justify-items: start; padding: 8px 10px; border-radius: var(--r-sm); background: var(--c-warning-soft); color: var(--c-warning-text); }
+
+/* Cuánto dura el plazo para cambiar de curso */
+.duration { display: flex; flex-wrap: wrap; gap: 6px; }
+.duration__option { min-height: 36px; padding: 0 14px; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-surface); color: var(--c-text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.duration__option[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary, var(--c-surface)); font-weight: 600; }
+.duration__option:disabled { opacity: .5; cursor: default; }
+.duration__amount { width: 96px; }
+.duration__unit { width: auto; }

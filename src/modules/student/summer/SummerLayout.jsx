@@ -57,8 +57,8 @@ export default function SummerLayout() {
   }
   useEffect(() => { load() }, [])
 
-  // Al llegar la fecha, la base cierra el sondeo en menos de un minuto: se vuelve a leer la etapa
-  const closesAt = { sondeo_abierto: period?.survey_closes_at, confirmacion_final: period?.confirmation_closes_at,
+  // Al vencer el plazo se vuelve a leer la etapa. Los sondeos no vencen: los cierra el administrador
+  const closesAt = { cursos_confirmados: period?.change_closes_at,
     confirmacion_pago: period?.payment_closed_at ? null : period?.payment_closes_at }[period?.current_state]
   useEffect(() => {
     if (!closesAt) return

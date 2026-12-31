@@ -108,10 +108,9 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
 
   const MAX = period.max_courses_per_student ?? DEFAULT_SUMMER_COURSES
   const closesAt = isChange ? period.change_closes_at : period.confirmation_closes_at
-  const isOpen = period.current_state !== 'sondeo_2_cerrado' && (!closesAt || new Date() < new Date(closesAt))
-  // Plazo para reemplazar un curso que no se abra: el alumno lo conoce desde el sondeo 2
-  const changeUntil = !isChange && period.change_closes_at && new Date(period.change_closes_at) > new Date(closesAt ?? Date.now())
-    ? period.change_closes_at : null
+  const isPast = Boolean(closesAt) && new Date() >= new Date(closesAt)
+  // El sondeo 2 sigue abierto hasta que el administrador lo cierra, aunque pase la fecha anunciada
+  const isOpen = isChange ? !isPast : period.current_state !== 'sondeo_2_cerrado'
   const historyIncludesCurrent = record?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const needsCredits = !isChange && !survey && !historyIncludesCurrent
 
@@ -325,13 +324,14 @@ export default function SecondSurvey({ period, profile, mode = 'round2' }) {
         <div className="alert alert--info">
           <strong>Sondeo 2.</strong> Decide de nuevo qué cursos llevarás: también puedes elegir uno que no marcaste antes. {limitText(MAX, options, relativeCycle)} Marca si llevas o no cada uno.
           El docente, el horario y el precio aparecen a medida que estén disponibles. Al cerrar, no se abren los cursos que no lleguen al mínimo, salvo los que tienen carta. Después confirmarás o descartarás los que se abran y enviarás un formulario con tu consentimiento de pago firmado.
-          {closesAt && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
-          {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
+          {closesAt && !isPast && <> Cierra el <strong>{fmt(closesAt)}</strong>.</>}
+          {isPast && <> <strong>Puede cerrar en cualquier momento.</strong></>}
+          {' '}Si un curso que elegiste no se abre y otros sí, tendrás un plazo corto para cambiarlo: SICHA te avisará.
         </div>
       ) : (
         <div className="alert alert--info">
           <strong>El sondeo 2 ya cerró.</strong> Puedes ver tu decisión, pero no cambiarla. Falta confirmar qué cursos se abren: SICHA te avisará.
-          {changeUntil && <> Si un curso que elegiste no se abre, podrás cambiarlo por otro hasta el <strong>{fmt(changeUntil)}</strong>.</>}
+          {' '}Si el tuyo no se abre y otros sí, tendrás un plazo corto para cambiarlo.
         </div>
       )}
       {isChange && !isOpen && <div className="alert alert--warning">El plazo ya cerró. Puedes ver tu decisión, pero no cambiarla.</div>}

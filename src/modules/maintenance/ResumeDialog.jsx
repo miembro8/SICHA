@@ -6,7 +6,6 @@ import { fromLocal, shortDate, toLocal } from '../admin/localDate'
 import '../approvals/approvals.css'
 
 const DEADLINE = {
-  sondeo_abierto: 'El sondeo 1', confirmacion_final: 'El sondeo 2',
   cursos_confirmados: 'El plazo para cambiar de curso', confirmacion_pago: 'La confirmación final'
 }
 const NOTICE = {

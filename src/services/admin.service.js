@@ -75,6 +75,12 @@ export async function openPaymentDirect(periodId) {
   if (error) throw error
 }
 
+/* Cierra el sondeo 2. Con `minutes`, y si algún curso elegido no se abre, empieza en ese momento el plazo para cambiar */
+export async function closeRound2(periodId, minutes = null) {
+  const { error } = await supabase.rpc('close_summer_round2', { p_period_id: periodId, p_minutes: minutes })
+  if (error) throw error
+}
+
 /* En verano la base no deja publicar si falta el horario final de algún curso */
 export async function publishSchedule(periodId, note = null) {
   const { data, error } = await supabase.rpc('publish_schedule', { p_period_id: periodId, p_note: note })

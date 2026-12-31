@@ -56,6 +56,8 @@ export default function Survey({ period, profile }) {
   const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
 
   const isOpen = period.current_state === 'sondeo_abierto'
+  // Fecha anunciada: si ya pasó, el sondeo sigue abierto hasta que el administrador lo cierre
+  const announced = period.survey_closes_at && new Date(period.survey_closes_at) > new Date() ? period.survey_closes_at : null
   const MAX = period.max_courses_per_student ?? DEFAULT_SUMMER_COURSES
   const historyIncludesCurrent = creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const canEditCredits = isOpen && !historyIncludesCurrent
@@ -435,10 +437,10 @@ export default function Survey({ period, profile }) {
       <div className="summer__grid summer__grid--single">
         <div>
           <Card title="Sondeo 1 del ciclo de verano">
-          {isOpen && period.survey_closes_at && (
+          {isOpen && announced && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
-              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
+              <strong>{new Date(announced).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
             </div>
           )}
             {!isOpen && (
@@ -511,10 +513,10 @@ export default function Survey({ period, profile }) {
     <div className="summer__grid">
       <div>
         <Card title="Sondeo 1 del ciclo de verano">
-          {isOpen && period.survey_closes_at && (
+          {isOpen && announced && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
-              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
+              <strong>{new Date(announced).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
             </div>
           )}
           {!isOpen && (

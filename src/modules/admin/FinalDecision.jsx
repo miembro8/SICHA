@@ -8,7 +8,7 @@ const GROUPS = [
   { outcome: 'no_se_abre',    title: 'No se abren' }
 ]
 
-/* Cerrado el sondeo 2: qué cursos se abren, cuáles no y por qué.
+/* Al cerrar el sondeo 2: qué cursos se abren, cuáles no y por qué.
    onResult: null mientras revisa; `direct` si todos los elegidos se abren y no hace falta el plazo para cambiar. */
 export default function FinalDecision({ period, onResult }) {
   const [rows, setRows] = useState(null)
@@ -24,15 +24,14 @@ export default function FinalDecision({ period, onResult }) {
   const of = outcome => (rows ?? []).filter(r => r.outcome === outcome)
   const blocked = of('falta_horario').length > 0
   const affected = of('no_se_abre').filter(r => r.interested > 0)
-  // Sin ningún curso abierto no hay a cuál pasar, así que el plazo no hace falta
-  const needsDate = of('se_abre').length > 0 && affected.length > 0
-    && !(period.change_closes_at && new Date(period.change_closes_at) > new Date())
   const direct = !blocked && affected.length === 0 && of('se_abre').length > 0
   useEffect(() => {
     onResult(rows && {
-      ready: !blocked && !needsDate, direct, needsChange: affected.length > 0, opens: rows.filter(r => r.outcome === 'se_abre')
+      ready: !blocked, direct, affected,
+      // Sin ningún curso abierto no hay a cuál pasar, así que el plazo no hace falta
+      needsChange: affected.length > 0 && rows.some(r => r.outcome === 'se_abre'), opens: rows.filter(r => r.outcome === 'se_abre')
     })
-  }, [rows, blocked, needsDate, direct, affected.length, onResult])
+  }, [rows, onResult])
 
   if (error) return <div className="alert alert--error">{error}</div>
   if (!rows) return <span className="admin__muted">Revisando qué cursos se abren…</span>
@@ -56,7 +55,6 @@ export default function FinalDecision({ period, onResult }) {
         </section>
       ))}
       {blocked && <div className="alert alert--warning">Espera a que la secretaría complete el horario que falta, o descarta el curso en «Verano: demanda».</div>}
-      {needsDate && <div className="alert alert--warning">Guarda abajo la fecha del «Plazo para cambiar de curso», para que los alumnos de los cursos que no se abren puedan pasar a otro.</div>}
     </div>
   )
 }
