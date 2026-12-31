@@ -15,12 +15,9 @@ export function timeLeft(iso) {
   return min < 60 ? unit(min, 'minuto', 'minutos') : unit(Math.floor(min / 60), 'hora', 'horas')
 }
 
-const ANNOUNCED = 'Los alumnos la ven y reciben un recordatorio. No cierra nada: si pasa, el sondeo sigue abierto hasta que pulses el botón de cerrar.'
-
 const DATES = {
-  // Los sondeos no cierran por fecha: solo se anuncia
-  survey_closes_at:       { label: 'Fecha anunciada del cierre (opcional)', help: ANNOUNCED },
-  confirmation_closes_at: { label: 'Fecha anunciada del cierre (opcional)', help: ANNOUNCED },
+  survey_closes_at:       { label: 'Fecha de cierre del sondeo 1 (opcional)', help: 'Los alumnos la ven y reciben un recordatorio. A esa hora se cierra solo. Sin fecha, lo cierras tú con el botón.' },
+  confirmation_closes_at: { label: 'Fecha de cierre del sondeo 2 (opcional)', help: 'Los alumnos la ven y reciben un recordatorio. A esa hora se cierra solo, si a los cursos que se abren no les falta docente, horario ni precio. Si falta algo, sigue abierto y te avisamos.' },
   // Un paso a la vez: primero para decidir y después para el formulario
   payment_closes_at:      { label: 'Hasta cuándo deciden los alumnos', help: 'Los alumnos ven esta fecha. Al llegar se cierra sola: sale quien no respondió y se cierran los cursos bajo su mínimo que no tienen carta.' }
 }
@@ -31,14 +28,17 @@ export default function DateField({ p, field, busy, run }) {
   const [value, setValue] = useState(toLocal(p[field]))
   const isForm = field === 'payment_closes_at' && paymentPhase(p) !== 'decidir'
   const { label, help } = isForm ? FORM_DATE : DATES[field]
+  const isChanged = value !== toLocal(p[field])
+  const isOver = isChanged && Boolean(value) && !isFuture(fromLocal(value))
   return (
     <div className="form-row">
       <label className="form-label" htmlFor={field}>{label}</label>
       <div className="admin__row">
         <input id={field} className="form-input" type="datetime-local" value={value} disabled={busy} onChange={e => setValue(e.target.value)} />
-        <Button size="sm" variant="ghost" disabled={busy || value === toLocal(p[field])}
+        <Button size="sm" variant="ghost" disabled={busy || !isChanged || isOver}
           onClick={() => run(() => updatePeriod(p.id, { [field]: fromLocal(value) }))}>Guardar</Button>
       </div>
+      {isOver && <span className="admin__muted" role="alert"><strong>Esa hora ya pasó. Elige una futura.</strong></span>}
       <span className="admin__muted">{help}</span>
       {field === 'payment_closes_at' && isShortNotice(fromLocal(value)) && (
         <div className="alert alert--error" role="alert">

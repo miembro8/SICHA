@@ -56,7 +56,7 @@ export default function Survey({ period, profile, checkStage }) {
   const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
 
   const isOpen = period.current_state === 'sondeo_abierto'
-  // Fecha anunciada: si ya pasó, el sondeo sigue abierto hasta que el administrador lo cierre
+  // Al llegar su fecha se cierra solo, en menos de un minuto
   const announced = period.survey_closes_at && new Date(period.survey_closes_at) > new Date() ? period.survey_closes_at : null
   const MAX = period.max_courses_per_student ?? DEFAULT_SUMMER_COURSES
   const historyIncludesCurrent = creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE

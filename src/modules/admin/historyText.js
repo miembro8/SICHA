@@ -42,7 +42,7 @@ const FIELD_LABEL = {
   details: 'detalle', note: 'nota', reason: 'motivo', docente: 'docente', es_prueba: 'cuenta de prueba',
   min_interested: 'mínimo de interesados', section_capacity: 'cupos por sección', sections_opened: 'grupos',
   letter_at: 'carta de los alumnos', signature_pending: 'falta en la carta', weekly_hours: 'horas por semana', dropped_at: 'descartado', payment_dropped_at: 'cerrado en la confirmación final', hour_cost: 'costo por hora',
-  survey_closes_at: 'fecha anunciada del sondeo 1', confirmation_closes_at: 'fecha anunciada del sondeo 2',
+  survey_closes_at: 'cierre del sondeo 1', confirmation_closes_at: 'cierre del sondeo 2', change_minutes: 'minutos del plazo de cambio', round2_missed_at: 'fecha del sondeo 2 que pasó sin cerrar',
   schedule_warned_for: 'aviso de lo que falta para cerrar', schedule_warned_soon_for: 'aviso de lo que falta para cerrar, 30 minutos antes', change_closes_at: 'fin del plazo de cambio', payment_closes_at: 'cierre de la confirmación final', payment_closed_at: 'confirmación final cerrada', payment_form_url: 'enlace del formulario de pago', payment_decisions_closed_at: 'decisiones de los alumnos cerradas', payment_form_opened_at: 'formulario abierto a los alumnos', suggestions_close_at: 'cierre de sugerencias',
   enrollment_opens_at: 'inicio de matrícula', enrollment_url: 'enlace de matrícula',
   allow_advance: 'permite adelantar cursos', max_courses_per_student: 'máximo de cursos por alumno', max_credits_per_student: 'máximo de créditos por alumno',
