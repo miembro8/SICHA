@@ -45,6 +45,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261231030000_confirmacion_cierra_sola` | Verano: «confirmar o descartar» se cierra sola en su fecha (cron `cerrar-confirmacion`, cada minuto). El plazo para cambiar de curso, ya vencido, no se reabre. |
 | `20261231040000_revisar_mis_datos` | `student_data_checks`: el alumno confirma sus nombres, apellidos y escuela por separado, o avisa un error que el administrador corrige. |
 | `20261231050000_mis_datos_de_orden` | `summer_order_data`: DNI, dirección, celular y banco para la orden de pago. Solo los ven el alumno y el administrador; se borran al terminar el verano. |
+| `20261231060000_etapas_sin_retroceso` | Las etapas del verano solo avanzan: un disparador rechaza volver a una anterior. |
 
 ## Reglas que hace cumplir la base
 
