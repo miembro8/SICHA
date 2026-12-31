@@ -1,6 +1,16 @@
 import { supabase } from './supabase'
 import { PROPOSAL_STATUS, LOG_ACTION } from './statusMaps'
 import { dayName, hhmm } from '../shared/schedule/days'
+import { prettyCourseName } from '../shared/courseName'
+
+/* Verano: solo los bloques de cursos que siguen abiertos. Uno que no llegó a su mínimo ya no tiene horario */
+function openCourses(slots) {
+  const open = slots.filter(s => s.sections?.is_open)
+  return {
+    course_names: [...new Set(open.map(s => prettyCourseName(s.sections.courses?.name)))].join(', '),
+    sections_count: new Set(open.map(s => s.section_id)).size, slots_count: open.length
+  }
+}
 
 /* Horarios finales que la secretaría ya envió (solo el admin) */
 export async function getMyQueue() {
@@ -16,7 +26,7 @@ export async function getMyQueue() {
       id,
       teacher_name,
       schools (name), academic_periods (type),
-      proposal_slots (id, section_id)
+      proposal_slots (id, section_id, sections (is_open, courses (name)))
     `)
     .in('id', ids)
   if (e2) throw e2
@@ -24,17 +34,18 @@ export async function getMyQueue() {
 
   return rows.map(r => {
     const x = byId.get(r.id) ?? {}
+    const slots = x.proposal_slots ?? []
+    const isSummer = x.academic_periods?.type === 'verano'
     return {
       proposal_id: r.id,
       status: PROPOSAL_STATUS[r.status] ?? r.status,
       submitted_at: r.submitted_at,
       teacher_name: r.teacher_name,
       school_name: x.schools?.name,
-      is_summer: x.academic_periods?.type === 'verano',
-      sections_count: new Set((x.proposal_slots ?? []).map(s => s.section_id)).size,
-      slots_count: (x.proposal_slots ?? []).length
+      is_summer: isSummer,
+      ...(isSummer ? openCourses(slots) : { sections_count: new Set(slots.map(s => s.section_id)).size, slots_count: slots.length })
     }
-  })
+  }).filter(r => !r.is_summer || r.slots_count > 0)
 }
 
 /* Verano: horarios que los alumnos ya ven, antes de que la decisión final los deje como finales */
@@ -45,7 +56,7 @@ export async function getSharedSchedules() {
       id, shared_at,
       teacher_name,
       academic_periods!inner (is_active, type),
-      proposal_slots (section_id)
+      proposal_slots (section_id, sections (is_open, courses (name)))
     `)
     .eq('status', 'borrador')
     .eq('academic_periods.is_active', true)
@@ -54,9 +65,8 @@ export async function getSharedSchedules() {
     .order('shared_at', { ascending: false })
   if (error) throw error
   return (data ?? []).map(p => ({
-    proposal_id: p.id, shared_at: p.shared_at, teacher_name: p.teacher_name,
-    sections_count: new Set(p.proposal_slots.map(s => s.section_id)).size, slots_count: p.proposal_slots.length
-  }))
+    proposal_id: p.id, shared_at: p.shared_at, teacher_name: p.teacher_name, ...openCourses(p.proposal_slots)
+  })).filter(p => p.slots_count > 0)
 }
 
 /* Propuesta con secciones, bloques y bitácora */
