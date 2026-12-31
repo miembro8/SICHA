@@ -7,6 +7,7 @@ import { SEASON, SEASON_CLASS, NEGRITA_IMG } from '../../config/season'
 import { getActiveSummerPeriod, getSurvey, getDemand } from '../../services/summer.service'
 import { getActiveRegularPeriod, getMyChangeRequests } from '../../services/regular.service'
 import { getRequestGroups, getSchedulePeriod, getScheduleBoard } from '../../services/secretary.service'
+import { getMyData } from '../../services/myData.service'
 import { listUsers } from '../../services/admin.service'
 import { DEFAULT_SUMMER_COURSES } from '../student/summer/constants'
 import MaintenanceCard from '../maintenance/MaintenanceCard'
@@ -78,10 +79,12 @@ const LINKS = {
 export default function Dashboard() {
   const { profile, role } = useAuth()
   const [stats, setStats] = useState(null)
+  const [mustCheck, setMustCheck] = useState(false)   // todavía no revisó su nombre y su escuela
 
   useEffect(() => {
     if (!profile) return
     loadStats(role, profile).then(setStats, () => setStats([]))
+    if (role === 'student') getMyData().then(d => setMustCheck(Boolean(d) && !d.checked_at && !d.report), () => {})
   }, [role, profile?.id])
 
   const first = greetingName(profile)
@@ -101,6 +104,11 @@ export default function Dashboard() {
       </section>
 
       {role === 'admin' && <MaintenanceCard />}
+      {mustCheck && (
+        <div className="alert alert--info">
+          <span><strong>Revisa tus datos.</strong> Mira si tus nombres, tus apellidos y tu escuela están bien: con ellos saldrá tu orden de pago. <Link to="/mis-datos" style={{ fontWeight: 600, textDecoration: 'underline' }}>Revisar mis datos</Link></span>
+        </div>
+      )}
 
       <section className="dash__stats">
         {(stats ?? Array(role === 'student' ? 2 : 3).fill({})).map((s, i) => (

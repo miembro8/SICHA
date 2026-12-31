@@ -22,7 +22,7 @@ const DATES = {
   survey_closes_at:       { label: 'Fecha anunciada del cierre (opcional)', help: ANNOUNCED },
   confirmation_closes_at: { label: 'Fecha anunciada del cierre (opcional)', help: ANNOUNCED },
   // Un paso a la vez: primero para decidir y después para el formulario
-  payment_closes_at:      { label: 'Hasta cuándo deciden los alumnos', help: 'Los alumnos ven esta fecha. Al llegar ya no pueden decidir, pero no se cierra sola: revisas los mínimos y la cierras tú en «Verano: demanda».' }
+  payment_closes_at:      { label: 'Hasta cuándo deciden los alumnos', help: 'Los alumnos ven esta fecha. Al llegar se cierra sola: sale quien no respondió y se cierran los cursos bajo su mínimo que no tienen carta.' }
 }
 const FORM_DATE = { label: 'Hasta cuándo se envía el formulario', help: 'Los alumnos ven esta fecha. Al llegar no se cierra sola: terminas de revisar las firmas y cierras tú. Cierra también el formulario en Google.' }
 

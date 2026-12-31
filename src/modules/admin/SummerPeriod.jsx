@@ -193,15 +193,15 @@ function OpenPayment({ p, busy, run }) {
           ))}
         <li className={hasDate ? 'is-ok' : 'is-pending'}>{hasDate ? 'La fecha límite está puesta' : 'Falta hasta cuándo deciden los alumnos'}</li>
       </ul>
-      {p.change_closes_at && <ExtendWindow p={p} busy={busy} run={run} />}
+      {windowOpen && <ExtendWindow p={p} busy={busy} run={run} />}
       {windowOpen && (
         <ConfirmButton variant="ghost" label="Cerrar el plazo para cambiar ahora" yes="Sí, cerrar el plazo" disabled={busy}
-          ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió."
+          ask="Los alumnos que no respondieron se quedan sin el curso que no se abrió. El plazo no se abre otra vez."
           onConfirm={() => run(() => updatePeriod(p.id, { change_closes_at: new Date().toISOString() }))} />
       )}
       <ConfirmButton label="Abrir la confirmación final" disabled={busy || !ready}
         yes={isShortNotice(p.payment_closes_at) ? `Abrir con solo ${timeLeft(p.payment_closes_at)}` : 'Sí, abrir'}
-        ask={`Los alumnos podrán confirmar o descartar hasta el ${shortDate(p.payment_closes_at)}. Se les avisará. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
+        ask={`Los alumnos podrán confirmar o descartar hasta el ${shortDate(p.payment_closes_at)}. Se les avisará. A esa hora se cierra sola: sale quien no respondió y se cierran los cursos bajo su mínimo sin carta. Desde aquí ya no se cambian los cursos, los horarios ni el costo de la hora.`}
         onConfirm={() => run(() => setPeriodState(p.id, 'confirmacion_pago'))} />
     </>
   )

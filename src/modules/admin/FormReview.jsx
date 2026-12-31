@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import Button from '../../components/Button'
 import { prettyPersonName } from '../../shared/personName'
 import ConfirmButton from './ConfirmButton'
+import Emails from './Emails'
 import { matchReview, readReview, reviewWorkbook } from './reviewExcel'
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -18,7 +19,7 @@ function Group({ tone, count, title, children }) {
 
 /* Del Excel de Google a los confirmados: se apartan las respuestas raras, la señorita marca las demás en un Excel
    y con ese mismo Excel se aprueban juntas. `verdicts`: student_id → 'ok' | 'out', lo que decidió el admin. */
-export default function FormReview({ period, students, match, verdicts, setVerdicts, saving, run, onApprove, upload, howTo, fileNote }) {
+export default function FormReview({ period, students, match, verdicts, setVerdicts, saving, run, onApprove, onShowData, stored, upload, howTo, fileNote }) {
   const [review, setReview] = useState(null)      // { name, rows }: solo en memoria
   const fileRef = useRef(null)
 
@@ -26,6 +27,12 @@ export default function FormReview({ period, students, match, verdicts, setVerdi
   const odd = sent.filter(s => match.odd.has(s.student_id))
   const undecided = odd.filter(s => !verdicts[s.student_id])
   const toReview = sent.filter(s => verdicts[s.student_id] !== 'out')
+  const toFix = odd.filter(s => verdicts[s.student_id] !== 'ok')
+  const isShown = Boolean(match) && toReview.length === stored.size && toReview.every(s => {
+    const a = stored.get(s.student_id), b = match.dataOf.get(s.student_id)
+    return a && ['document_number', 'address', 'phone', 'bank'].every(k => a[k] === b[k])
+  })
+  const undecidedNote = undecided.length > 0 && <span className="admin__muted">Antes decide qué hacer con {undecided.length === 1 ? 'la respuesta que no coincide' : `las ${undecided.length} respuestas que no coinciden`}.</span>
   const notSent = match ? students.length - sent.length : 0
   const result = useMemo(() => review && matchReview(review.rows, students, match, verdicts), [review, students, match, verdicts])
   const isOut = ({ s }) => verdicts[s.student_id] === 'out'
@@ -46,7 +53,7 @@ export default function FormReview({ period, students, match, verdicts, setVerdi
     <ol className="pay-review">
       <li>
         <h4>Sube el Excel de Google</h4>
-        <p className="admin__muted">SICHA comprueba que el código de cada respuesta sea el de la cuenta que respondió. El nombre lo pone SICHA. {howTo}</p>
+        <p className="admin__muted">SICHA compara el código, los nombres y los apellidos con los de la cuenta que respondió. {howTo}</p>
         {upload}
         {fileNote}
         {match && (
@@ -71,18 +78,38 @@ export default function FormReview({ period, students, match, verdicts, setVerdi
             {notSent > 0 && <Group count={notSent} title={notSent === 1 ? 'No envió el formulario' : 'No enviaron el formulario'} />}
           </ul>
         )}
+        {toFix.length > 0 && (
+          <details className="pay-access">
+            <summary>Pedir que corrijan su respuesta ({toFix.length})</summary>
+            <div className="pay-step">
+              <p>En Google: 1) pon estos correos como únicos con acceso, 2) vuelve a aceptar respuestas y 3) avísales que entren al mismo enlace y editen su respuesta. Después descarga el Excel otra vez y súbelo aquí.</p>
+              <Emails students={toFix} />
+            </div>
+          </details>
+        )}
+      </li>
+
+      <li>
+        <h4>Muestra a cada alumno sus datos</h4>
+        <p className="admin__muted">Cada uno verá en «Ciclo de verano» sus datos de orden, sin editarlos, y se le avisará. SICHA guarda el DNI, la dirección, el celular y el banco; solo los ven él y tú.</p>
+        {match ? (
+          <Button size="sm" variant="ghost" disabled={saving || undecided.length > 0 || toReview.length === 0 || isShown} onClick={() => onShowData(toReview)}>
+            {isShown ? `✓ Ya los ven ${plural(stored.size, 'alumno', 'alumnos')}` : `${stored.size ? 'Actualizar los datos de' : 'Mostrar sus datos a'} ${plural(toReview.length, 'alumno', 'alumnos')}`}
+          </Button>
+        ) : stored.size > 0 && <p><strong>✓ Ya los ven {plural(stored.size, 'alumno', 'alumnos')}.</strong></p>}
+        {undecidedNote}
       </li>
 
       <li>
         <h4>Descarga el Excel para la señorita</h4>
         <p className="admin__muted">
           Trae solo a los que pasan tu revisión, con el enlace a su consentimiento. Se llenan las dos columnas amarillas: «Sí» o «No», y el motivo si es «No».
-          Para abrir los enlaces necesita acceso a la carpeta de Drive. SICHA no tiene los DNI: compáralos con el documento firmado.
+          Para abrir los enlaces necesita acceso a la carpeta de Drive. El DNI se compara con el del documento firmado.
         </p>
         <Button size="sm" variant="ghost" disabled={saving || !match || undecided.length > 0 || toReview.length === 0} onClick={download}>
           {match ? `Descargar Excel con ${plural(toReview.length, 'alumno', 'alumnos')}` : 'Descargar Excel para la señorita'}
         </Button>
-        {undecided.length > 0 && <span className="admin__muted">Antes decide qué hacer con {undecided.length === 1 ? 'la respuesta que no coincide' : `las ${undecided.length} respuestas que no coinciden`}.</span>}
+        {undecidedNote}
       </li>
 
       <li>

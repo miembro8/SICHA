@@ -26,7 +26,7 @@ import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
 import { DEFAULT_SUMMER_COURSES, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
-export default function Survey({ period, profile }) {
+export default function Survey({ period, profile, checkStage }) {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
   const [loadError, setLoadError] = useState(null)   // sin los datos guardados no se muestra el formulario
@@ -400,6 +400,7 @@ export default function Survey({ period, profile }) {
         }))
       }))
 
+      if (!await checkStage()) return
       await submitSurvey({
         periodId: period.id,
         credits: Number(savedCredits),

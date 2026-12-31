@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listUsers, addSecretary } from '../../services/admin.service'
 import { prettyPersonName } from '../../shared/personName'
+import DataReports from './DataReports'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
@@ -50,6 +51,7 @@ export default function AdminUsers() {
     <div className="admin">
       {error && <div className="alert alert--error">{error}</div>}
       {msg && <div className="alert alert--success">{msg}</div>}
+      <DataReports onChange={() => load().catch(e => setError(e.message))} />
       <Card title={`Usuarios (${users.length})`}>
         <p className="admin__muted">
           Cada persona entra con Google y recibe su rol según las listas.

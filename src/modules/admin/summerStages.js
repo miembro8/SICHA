@@ -20,7 +20,7 @@ export const SUMMER_STAGES = [
     help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno confirma o descarta sus cursos, y quienes siguen envían un formulario de Google.',
     next: 'Abrir la confirmación final' },
   { state: 'confirmacion_pago', name: 'Confirmación final y orden de pago',
-    help: 'Todo se hace en «Verano: demanda». 1) Cada alumno confirma o descarta sus cursos, una sola vez. 2) Cierras las decisiones: sale quien no respondió, se cierran los cursos bajo su mínimo y copias los correos para dar acceso al formulario de Google. 3) Revisas las respuestas y apruebas las firmas, una por una o con el Excel revisado. 4) Cierras: el precio queda fijo y armas el Excel de la orden de pago.',
+    help: 'Todo se hace en «Verano: demanda». 1) Cada alumno confirma o descarta sus cursos, una sola vez. 2) En la fecha que pusiste se cierra sola: sale quien no respondió y se cierran los cursos bajo su mínimo sin carta. Entonces copias los correos para dar acceso al formulario de Google. 3) Revisas las respuestas y apruebas las firmas, una por una o con el Excel revisado. 4) Cierras: el precio queda fijo y armas el Excel de la orden de pago.',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
     help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página. No queda ningún paso: el verano termina cuando actives otro periodo, y desde ahí los alumnos dejan de ver este horario.' }

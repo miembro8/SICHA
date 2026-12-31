@@ -424,3 +424,6 @@
 .pay__final li, div.pay__total { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .pay__total { border-top: 1px solid var(--c-border); font-size: 17px; }
 @media (max-width: 900px) { .pay__grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Docente y horario de un curso en la confirmación final */
+.pay__group { margin-top: 8px; font-size: var(--fs-sm); }

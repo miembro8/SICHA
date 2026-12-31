@@ -1,6 +1,6 @@
 import CourseName from '../../components/CourseName'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { approveSignature, approveSignatures, closeDecisions, closePayment, getPaymentList, openPaymentForm, updatePeriod } from '../../services/admin.service'
+import { approveSignature, approveSignatures, clearOrderData, closePayment, getOrderData, getPaymentList, openPaymentForm, saveOrderData, updatePeriod } from '../../services/admin.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import LetterTag from '../../components/LetterTag'
@@ -9,9 +9,10 @@ import { isPast, paymentPhase } from '../../shared/paymentPhase'
 import { soles } from '../student/summer/shared/price'
 import ConfirmButton from './ConfirmButton'
 import DateField, { isFuture, isShortNotice, timeLeft } from './PeriodDateField'
+import Emails from './Emails'
 import FormReview from './FormReview'
 import PaymentFormLink from './PaymentFormLink'
-import { matchResponses, readResponses, withFormData } from './formResponses'
+import { matchResponses, orderRows, readResponses, withFormData } from './formResponses'
 import { paymentSheets } from './paymentExcel'
 import { shortDate } from './localDate'
 
@@ -126,26 +127,6 @@ function CourseTable({ rows, demand, phase, onDownload }) {
   )
 }
 
-/* Correos de quienes siguen, separados por comas para pegarlos de una vez en Google Forms */
-function Emails({ students }) {
-  const [copied, setCopied] = useState(false)
-  const boxRef = useRef(null)
-  const text = students.map(r => r.email).join(', ')
-  async function copy() {
-    try { await navigator.clipboard.writeText(text) } catch { boxRef.current.select(); document.execCommand('copy') }
-    setCopied(true)
-  }
-  return (
-    <div className="pay-emails">
-      <textarea ref={boxRef} className="form-input" aria-label="Correos con acceso al formulario" readOnly rows={4} value={text} />
-      <div className="pay-emails__copy">
-        <Button size="sm" onClick={copy}>{students.length === 1 ? 'Copiar el correo' : `Copiar los ${students.length} correos`}</Button>
-        <span role="status" className="admin__muted">{copied && '✓ Copiados'}</span>
-      </div>
-    </div>
-  )
-}
-
 /* Un alumno por fila: si envió el formulario, su consentimiento y la aprobación de su firma */
 function Signatures({ students, match, verdicts, saving, onApprove }) {
   const [search, setSearch] = useState('')
@@ -203,10 +184,13 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)          // { name, responses }: solo en memoria, se pierde al salir
   const [verdicts, setVerdicts] = useState({})    // qué decidió el admin con cada respuesta que no coincide
+  const [stored, setStored] = useState(new Map()) // datos de orden que los alumnos ya ven
   const [saving, setSaving] = useState(false)
   const fileRef = useRef(null)
 
   const load = () => getPaymentList(period.id).then(r => { setRows(r); setError(null) })
+  const loadStored = () => getOrderData(period.id).then(setStored)
+  useEffect(() => { if (period.payment_form_opened_at) loadStored().catch(e => setError(e.message)) }, [period.id, period.payment_form_opened_at])
   useEffect(() => {
     let alive = true
     getPaymentList(period.id).then(r => { if (alive) { setRows(r); setError(null) } }, e => alive && setError(e.message))
@@ -231,7 +215,9 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const phase = paymentPhase(period)
   const isDue = isPast(period.payment_closes_at)
   const final = rows.filter(stays)
-  const noData = match ? students.filter(s => s.courses.some(stays) && !match.dataOf.has(s.student_id)) : []
+  // Para la orden de pago: el Excel recién subido o, si no, lo que ya está guardado
+  const dataOf = match?.dataOf ?? (stored.size > 0 ? stored : null)
+  const noData = dataOf ? students.filter(s => s.courses.some(stays) && !dataOf.has(s.student_id)) : []
   const undecided = new Set(rows.filter(r => r.answer === 'sin_decidir' && !r.has_letter).map(r => r.student_id)).size
   const unsigned = students.filter(s => !s.approved).length
 
@@ -247,7 +233,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   }
   const download = (list, suffix = '') => run(async () => {
     const { default: writeExcelFile } = await import('write-excel-file/browser')
-    await writeExcelFile(paymentSheets(period.name, withFormData(list, match.dataOf))).toFile(`orden-de-pago-${period.code}${suffix}.xlsx`.replace(/\s+/g, '-'))
+    await writeExcelFile(paymentSheets(withFormData(list, dataOf))).toFile(`orden-de-pago-${period.code}${suffix}.xlsx`.replace(/\s+/g, '-'))
   })
   const upload = (
     <>
@@ -255,7 +241,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
       <Button size="sm" variant={form ? 'ghost' : 'primary'} disabled={saving} onClick={() => fileRef.current.click()}>{form ? 'Subir otro Excel' : 'Subir respuestas de Google'}</Button>
     </>
   )
-  const howTo = 'En Google: Respuestas → Ver en Hojas de cálculo → Archivo → Descargar → Excel (.xlsx). Los datos personales no se guardan en SICHA.'
+  const howTo = 'En Google: Respuestas → Ver en Hojas de cálculo → Archivo → Descargar → Excel (.xlsx).'
   const fileNote = match && (
     <p className="admin__muted">
       {form.name}: {plural(form.responses.length, 'respuesta', 'respuestas')}.
@@ -268,18 +254,13 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
     return (
       <>
         {errorBox}
-        <Card title="Paso 1 · Los alumnos deciden" actions={<Button size="sm" variant="ghost" disabled={saving} onClick={() => run(load)}>Actualizar</Button>}>
+        <Card title="Paso 1 · Los alumnos deciden" actions={<Button size="sm" variant="ghost" disabled={saving} onClick={() => runAndReload(async () => {})}>Actualizar</Button>}>
           <p className="admin__muted" style={{ marginTop: 0 }}>
-            {isDue ? `El plazo venció el ${shortDate(period.payment_closes_at)}. Revisa qué cursos siguen y cierra las decisiones, o amplía el plazo.`
-              : `Cada alumno confirma o descarta sus cursos hasta el ${shortDate(period.payment_closes_at)}. SICHA no cierra sola: después de esa fecha cierras tú.`}
+            {isDue ? 'El plazo venció y SICHA está cerrando la lista. Tarda hasta un minuto: pulsa «Actualizar».'
+              : `Se cierra sola el ${shortDate(period.payment_closes_at)}: sale quien no respondió${undecided ? ` (hoy ${undecided === 1 ? 'falta 1 alumno' : `faltan ${undecided} alumnos`})` : ''} y se cierran los cursos bajo su mínimo que no tienen carta. Se avisa a los alumnos y a ti.`}
           </p>
           <CourseTable rows={rows} demand={demand} phase={phase} />
-          <div className="pay-step">
-            <DateField key={`date-${period.payment_closes_at}`} p={period} field="payment_closes_at" busy={saving} run={runAndReload} />
-            <ConfirmButton label="Cerrar decisiones" yes="Sí, cerrar" disabled={saving}
-              ask={`${isDue ? '' : 'El plazo de los alumnos todavía no vence. '}${undecided ? `${undecided === 1 ? 'El alumno que no respondió sale' : `Los ${undecided} alumnos que no respondieron salen`} de la lista. ` : ''}Los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta. Se avisará a los alumnos. No se deshace.`}
-              onConfirm={() => runAndReload(() => closeDecisions(period.id))} />
-          </div>
+          {!isDue && <div className="pay-step"><DateField key={`date-${period.payment_closes_at}`} p={period} field="payment_closes_at" busy={saving} run={runAndReload} /></div>}
         </Card>
       </>
     )
@@ -328,7 +309,8 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
         {errorBox}
         <Card title="Paso 3 · Revisar el formulario">
           <FormReview period={period} students={students} match={match} verdicts={verdicts} setVerdicts={setVerdicts} saving={saving} run={run}
-            upload={upload} howTo={howTo} fileNote={fileNote}
+            upload={upload} howTo={howTo} fileNote={fileNote} stored={stored}
+            onShowData={list => run(async () => { await saveOrderData(period.id, orderRows(list, match.dataOf)); await loadStored() })}
             onApprove={(yes, no) => run(async () => {
               try { await approveSignatures(period.id, yes, no) } finally { await load() }
             })} />
@@ -366,28 +348,31 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
       {errorBox}
       <Card title="Excel de la orden de pago" actions={upload}>
         <p className="admin__muted" style={{ marginTop: 0 }}>
-          La confirmación ya cerró: la lista y los precios son definitivos. Sube el Excel de respuestas y SICHA lo une con el curso y el monto de cada alumno. {howTo}
+          La confirmación ya cerró: la lista y los precios son definitivos. {stored.size > 0 ? 'Ya están los datos que revisaste; si cambiaron, sube el Excel otra vez. SICHA los une' : 'Sube el Excel de respuestas y SICHA lo une'} con el curso y el monto de cada alumno. {howTo}
         </p>
         {fileNote}
-        {match && (
+        {dataOf && (
           <>
-            {match.badData.length > 0 && (
-              <div className="alert alert--warning">
-                <span><strong>Revisa estos datos en el Excel:</strong> {match.badData.map(x => `${prettyPersonName(x.who)} (${x.fields.join(', ')})`).join('; ')}.</span>
-              </div>
-            )}
             {noData.length > 0 && (
               <div className="alert alert--warning">
-                <span><strong>{plural(noData.length, 'alumno no tiene', 'alumnos no tienen')} respuesta en este Excel:</strong> {noData.map(r => prettyPersonName(r.student_name)).join(', ')}.
+                <span><strong>{plural(noData.length, 'alumno no tiene', 'alumnos no tienen')} datos:</strong> {noData.map(r => prettyPersonName(r.student_name)).join(', ')}.
                 {' '}Saldrán con las celdas vacías: complétalas antes de enviarlo.</span>
               </div>
             )}
             <Button disabled={saving || !final.length} onClick={() => download(final)}>Descargar Excel de orden de pago</Button>
-            <p className="admin__muted">Trae una hoja con todos y una por curso. Es para el área que genera las órdenes de pago.</p>
+            <p className="admin__muted">Trae una hoja con todos y una por curso, en el formato de la facultad. Es para la señorita que genera las órdenes de pago.</p>
           </>
         )}
+        {stored.size > 0 && (
+          <div className="pay-step">
+            <p className="admin__muted">SICHA guarda el DNI, la dirección, el celular y el banco de {plural(stored.size, 'alumno', 'alumnos')}. Bórralos cuando ya se hayan generado las órdenes.</p>
+            <ConfirmButton variant="ghost" label="Borrar los datos personales" yes="Sí, borrar" disabled={saving}
+              ask="Los alumnos dejan de ver «Mis datos de orden». Descarga antes el Excel: no se deshace."
+              onConfirm={() => run(async () => { await clearOrderData(period.id); await loadStored() })} />
+          </div>
+        )}
       </Card>
-      <Card title="Alumnos por curso"><CourseTable rows={rows} demand={demand} phase={phase} onDownload={match && download} /></Card>
+      <Card title="Alumnos por curso"><CourseTable rows={rows} demand={demand} phase={phase} onDownload={dataOf && download} /></Card>
     </>
   )
 }

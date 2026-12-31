@@ -4,7 +4,8 @@ import { NEGRITA_AVATAR } from '../config/season'
 export const NAV = {
   student: [
     { title: 'General', items: [
-      { to: '/panel', label: 'Panel', icon: 'home' }
+      { to: '/panel', label: 'Panel', icon: 'home' },
+      { to: '/mis-datos', label: 'Mis datos', icon: 'file' }
     ]},
     { title: 'Ciclos', items: [
       { to: '/verano',              label: 'Ciclo de verano',  icon: 'summer' },

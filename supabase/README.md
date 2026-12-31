@@ -42,6 +42,9 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261231000000_confirmar_o_descartar` | Verano: la confirmación final pasa a dos pasos. El alumno confirma o descarta cada curso una sola vez (`decide_summer_payment`); el admin cierra las decisiones (`close_summer_decisions`), abre el formulario (`open_summer_form`), aprueba cada firma (`approve_summer_signature`, reemplaza a `set_summer_consents`) y cierra. `payment_closes_at` es la fecha límite del paso en curso. |
 | `20261231010000_cerrar_sondeos_con_boton` | Verano: los sondeos los cierra solo el admin. `survey_closes_at` y `confirmation_closes_at` son fechas anunciadas y no cierran nada (se quita `close_due_surveys` y su cron). El sondeo 2 no cierra si a un curso que llega a su mínimo le falta docente, horario o precio (`summer_closing_gaps`), con avisos 1 día y 30 minutos antes. `close_summer_round2` cierra y empieza el plazo para cambiar, que ahora es una duración. |
 | `20261231020000_aprobar_firmas_juntas` | Verano: `apply_summer_signatures` aprueba (y quita) varias firmas a la vez, según el Excel que devuelve quien genera las órdenes de pago. |
+| `20261231030000_confirmacion_cierra_sola` | Verano: «confirmar o descartar» se cierra sola en su fecha (cron `cerrar-confirmacion`, cada minuto). El plazo para cambiar de curso, ya vencido, no se reabre. |
+| `20261231040000_revisar_mis_datos` | `student_data_checks`: el alumno confirma sus nombres, apellidos y escuela por separado, o avisa un error que el administrador corrige. |
+| `20261231050000_mis_datos_de_orden` | `summer_order_data`: DNI, dirección, celular y banco para la orden de pago. Solo los ven el alumno y el administrador; se borran al terminar el verano. |
 
 ## Reglas que hace cumplir la base
 

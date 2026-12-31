@@ -393,6 +393,18 @@ export async function getMyPaymentCourses(periodId) {
   return data ?? []
 }
 
+/* Docente y horario de cada uno de mis cursos: course_id → [{ label, teacher_name, slots }] */
+export async function getMyCourseGroups(periodId) {
+  return new Map((await getMySummerPlan(periodId)).map(c => [c.course_id, c.groups]))
+}
+
+/* Los datos con los que saldrá mi orden de pago; null si el administrador todavía no los muestra */
+export async function getMyOrderData(periodId) {
+  const { data, error } = await supabase.rpc('my_summer_order_data', { p_period_id: periodId })
+  if (error) throw error
+  return data?.[0] ?? null
+}
+
 /* Confirma los cursos de `keepIds` y descarta los demás. Una sola vez */
 export async function decidePayment(periodId, keepIds) {
   const { error } = await supabase.rpc('decide_summer_payment', { p_period_id: periodId, p_keep: keepIds })

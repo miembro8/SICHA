@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { splitName } from '../shared/splitName'
 
 /* ---------- Usuarios ---------- */
 export async function listUsers() {
@@ -237,14 +238,26 @@ export async function getPublishReadiness(periodId) {
 /* Una fila por alumno y curso. is_dropped: el curso se cerró. answer: sin_decidir | confirmo | descarto | no_decidio |
    sin_confirmar (falta aprobar su firma) | sigue (aprobada) | no_respondio (salió al cerrar) | curso_cerrado */
 export async function getPaymentList(periodId) {
-  const { data, error } = await supabase.rpc('summer_payment_list', { p_period_id: periodId })
-  if (error) throw error
-  return data ?? []
+  const [{ data, error }, checked] = await Promise.all([supabase.rpc('summer_payment_list', { p_period_id: periodId }), supabase.rpc('checked_names')])
+  if (error ?? checked.error) throw error ?? checked.error
+  // Nombres y apellidos por separado: los que ya se revisaron, o los que separa SICHA
+  const names = new Map((checked.data ?? []).map(({ student_id, ...n }) => [student_id, n]))
+  return (data ?? []).map(r => ({ ...r, ...(names.get(r.student_id) ?? splitName(r.student_name, r.email)) }))
 }
 
-/* Sale quien no decidió y se cierran los cursos bajo su mínimo */
-export async function closeDecisions(periodId) {
-  const { error } = await supabase.rpc('close_summer_decisions', { p_period_id: periodId })
+/* Datos de la orden de pago que ya ven los alumnos: student_id → { document_number, address, phone, bank } */
+export async function getOrderData(periodId) {
+  const { data, error } = await supabase.rpc('summer_order_data_list', { p_period_id: periodId })
+  if (error) throw error
+  return new Map((data ?? []).map(r => [r.student_id, r]))
+}
+/* Reemplaza lo guardado; avisa a quien recibe datos nuevos o distintos */
+export async function saveOrderData(periodId, rows) {
+  const { error } = await supabase.rpc('save_summer_order_data', { p_period_id: periodId, p_rows: rows })
+  if (error) throw error
+}
+export async function clearOrderData(periodId) {
+  const { error } = await supabase.rpc('clear_summer_order_data', { p_period_id: periodId })
   if (error) throw error
 }
 

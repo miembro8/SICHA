@@ -151,3 +151,7 @@
 .pay-review__groups .is-pending .pay-review__count { color: var(--c-warning); }
 .pay-review__verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
 .pay-access__body { margin-top: var(--sp-3); }
+
+/* Avisos de los alumnos sobre sus datos */
+.data-reports { list-style: none; margin: 0; padding: 0; }
+.data-reports > li { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--c-border-soft); overflow-wrap: anywhere; }
