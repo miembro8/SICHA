@@ -17,10 +17,10 @@ export const SUMMER_STAGES = [
     help: 'Los horarios compartidos ya quedaron fijos. Si todos los cursos elegidos se abren, pasas directo a la confirmación final. Si alguno no se abre, primero sus alumnos tienen un plazo para cambiar.',
     next: 'Abrir el plazo para cambiar', ask: 'Se avisará a los alumnos y a la secretaría qué cursos se abren. No se deshace.' },
   { state: 'cursos_confirmados', name: 'Plazo para cambiar de curso',
-    help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno envía un formulario de Google con sus datos y su consentimiento de pago firmado.',
+    help: 'Los alumnos de un curso que no se abre pasan a otro o deciden no llevar ninguno, hasta que venza el plazo. Los horarios ya son los definitivos. Después viene la confirmación final: cada alumno confirma o descarta sus cursos, y quienes siguen envían un formulario de Google.',
     next: 'Abrir la confirmación final' },
   { state: 'confirmacion_pago', name: 'Confirmación final y orden de pago',
-    help: 'Los alumnos envían el formulario de Google con sus datos y su consentimiento firmado; en SICHA no se retiran ni cambian cursos. En «Verano: demanda» subes las respuestas, confirmas a los alumnos y cierras tú. Al cerrar, quien no esté confirmado sale de la lista, el curso que quede bajo su mínimo se cierra (salvo que tenga carta) y el precio queda fijo. Ahí mismo armas el Excel de la orden de pago.',
+    help: 'Todo se hace en «Verano: demanda». 1) Cada alumno confirma o descarta sus cursos, una sola vez. 2) Cierras las decisiones: sale quien no respondió, se cierran los cursos bajo su mínimo y copias los correos para dar acceso al formulario de Google. 3) Revisas y apruebas cada firma. 4) Cierras: el precio queda fijo y armas el Excel de la orden de pago.',
     next: 'Publicar el horario guía' },
   { state: 'horario_publicado', name: 'Horario guía publicado',
     help: 'Los alumnos ya ven el horario guía y es definitivo: si algo cambia, avísales por WhatsApp. La matrícula oficial la abre la UNI en su propia página. No queda ningún paso: el verano termina cuando actives otro periodo, y desde ahí los alumnos dejan de ver este horario.' }

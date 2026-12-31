@@ -61,7 +61,7 @@ type Fila = Record<string, any>
 async function periodoActivo(db: Deps['db']): Promise<Fila | null> {
   const { data, error } = await db
     .from('academic_periods')
-    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, enrollment_url')
+    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_decisions_closed_at, payment_form_opened_at, payment_closed_at, enrollment_url')
     .eq('is_active', true)
     .limit(1)
   if (error) throw error
@@ -257,7 +257,10 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
           ? `\n\nSi tu curso no se abre, puedes cambiarlo hasta el <b>${esc(fecha(p.change_closes_at))}</b> (hora de Lima), ${falta(p.change_closes_at, now)}.`
           : '')
     case 'confirmacion_pago':
-      return plazo(p.payment_closes_at, 'La confirmación final', `Hasta entonces envías el formulario con tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}`)
+      if (p.payment_closed_at) return cabeza + 'La confirmación final ya cerró. Falta que se publique el horario guía.'
+      if (p.payment_form_opened_at) return plazo(p.payment_closes_at, 'El formulario', `Hasta entonces envías tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}`)
+      if (p.payment_decisions_closed_at) return cabeza + 'Ya se sabe qué cursos siguen. Falta que se abra el formulario; te aviso por aquí.'
+      return plazo(p.payment_closes_at, 'El plazo para confirmar o descartar tus cursos', `Hasta entonces decides en ${WEB_URL}, una sola vez.`)
     default:
       return cabeza + 'Los sondeos ya cerraron. Mira los cursos que se abren en /verano.'
   }
@@ -276,10 +279,17 @@ const QUE_HACER: Record<string, string> = {
   confirmacion_final: `Decide de nuevo si llevas o no cada curso en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
   sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
   cursos_confirmados: 'Ya se sabe qué cursos se abren: míralos en /verano.',
-  confirmacion_pago: `Envía el formulario con tus datos y tu consentimiento de pago firmado: el enlace está en ${WEB_URL}. Si no lo envías, sales de la lista.`,
   horarios_en_elaboracion: 'Se están terminando los horarios de los cursos que se abren.',
   horario_publicado: `El horario guía está en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.`,
   cerrado: 'El ciclo de verano ya cerró en SICHA.',
+}
+
+function queHacer(p: Fila): string {
+  if (p.state !== 'confirmacion_pago') return QUE_HACER[p.state] ?? ''
+  if (p.payment_closed_at) return 'La lista y los precios ya son definitivos. Falta que se publique el horario guía.'
+  if (p.payment_form_opened_at) return `Envía el formulario con tus datos y tu consentimiento de pago firmado: el enlace está en ${WEB_URL}. Si no lo envías, sales de la lista.`
+  if (p.payment_decisions_closed_at) return 'Ya se sabe qué cursos siguen. Falta que se abra el formulario.'
+  return `Confirma o descarta cada curso en ${WEB_URL}, una sola vez. Si no respondes, sales de la lista.`
 }
 
 // Etapa del periodo activo, para que /avisos diga algo útil aunque no haya anuncios
@@ -289,7 +299,7 @@ function textoEtapa(p: Fila | null, now: Date): string {
     return ETAPA_REGULAR[p.state] ? `<b>📍 ${esc(p.name)}</b>\n${ETAPA_REGULAR[p.state]}\n\n` : ''
   }
   const limite = { sondeo_abierto: p.survey_closes_at, confirmacion_final: p.confirmation_closes_at, cursos_confirmados: p.change_closes_at, confirmacion_pago: p.payment_closes_at }[p.state as string]
-  let t = `<b>📍 ${esc(p.name)}: ${(ETAPA_VERANO[p.state] ?? '').toLowerCase()}</b>\n${QUE_HACER[p.state] ?? ''}`
+  let t = `<b>📍 ${esc(p.name)}: ${(ETAPA_VERANO[p.state] ?? '').toLowerCase()}</b>\n${queHacer(p)}`
   if (limite && new Date(limite) > now) {
     t += `\n⏰ ${p.state === 'cursos_confirmados' ? 'Plazo para cambiar si tu curso no se abre' : 'Cierra'}: <b>${esc(fecha(limite))}</b>, ${falta(limite, now)}.`
   }

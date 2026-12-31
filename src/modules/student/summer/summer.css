@@ -417,6 +417,9 @@
 .pay__form { margin: 0 0 12px; font-size: var(--fs-sm); }
 .pay__open { display: block; text-align: center; text-decoration: none; }
 .pay__note { font-size: 13px; margin: 10px 0 12px; }
+.pay__ask { display: grid; gap: 8px; padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-primary-soft); font-size: var(--fs-sm); }
+.pay__ask p { margin: 0; }
+.pay__ask-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pay__final { list-style: none; margin: 0; padding: 0; }
 .pay__final li, div.pay__total { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .pay__total { border-top: 1px solid var(--c-border); font-size: 17px; }

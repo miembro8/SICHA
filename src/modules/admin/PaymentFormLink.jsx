@@ -21,7 +21,7 @@ export default function PaymentFormLink({ period, busy, onSave }) {
         <Button size="sm" variant="ghost" disabled={busy || !url || Boolean(problem) || url === period.payment_form_url} onClick={() => onSave(url)}>Guardar</Button>
       </div>
       {problem ? <div className="alert alert--error" role="alert">{problem}</div>
-        : <span className="admin__muted">Ahí cada alumno envía sus datos y su consentimiento de pago firmado. Lo ven al abrir la confirmación final.</span>}
+        : <span className="admin__muted">Ahí cada alumno envía sus datos y su consentimiento de pago firmado. Los alumnos lo ven cuando les abras el formulario.</span>}
     </div>
   )
 }
