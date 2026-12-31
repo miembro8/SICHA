@@ -10,6 +10,7 @@ import { prettyCourseName } from '../../../../shared/courseName'
 import { isPast, paymentPhase } from '../../../../shared/paymentPhase'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
+import GroupsNote from '../shared/GroupsNote'
 import SummerPlan from '../plan/SummerPlan'
 import OrderData from './OrderData'
 import PaymentSummary from './PaymentSummary'
@@ -124,9 +125,10 @@ export default function PaymentConfirmation({ period, checkStage }) {
         <CourseTitle name={c.course_name} code={c.course_code} extra={c.keeps ? countOf(c.course_id) : undefined} />
         {c.keeps && priceOf(c.course_id) != null && <strong className="pay__price">{soles(priceOf(c.course_id))}</strong>}
       </div>
+      {c.keeps && <GroupsNote teachers={(groups.get(c.course_id) ?? []).map(g => g.teacher_name)} />}
       {c.keeps && (groups.get(c.course_id) ?? []).map(g => (
         <div key={g.key} className="pay__group">
-          <strong>{g.label || g.teacher_name}</strong>
+          <strong>{g.teacher_name || 'Docente por confirmar'}</strong>{g.label && g.label !== g.teacher_name && ` · ${g.label}`}
           {g.slots.map((s, i) => <div key={i}>{dayName(s.day_of_week)} {s.start_time}–{s.end_time}{s.classroom_name ? ` · ${s.classroom_name}` : ''}</div>)}
         </div>
       ))}
