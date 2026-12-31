@@ -60,6 +60,7 @@
 .stage h3 { margin: 2px 0 6px; font-size: 24px; line-height: 1.2; }
 .stage > section > h4 { margin: 0 0 var(--sp-3); font-size: 15px; }
 .stage__now p, .stage-confirm p { margin: 0; }
+.stage__sub { margin: var(--sp-2) 0 0; font-size: var(--fs-md, 15px); }
 .stage__next > p { margin: 0; }
 .stage__now { display: grid; gap: 2px; max-width: 70ch; }
 .stage__next { display: grid; gap: var(--sp-3); justify-items: start; padding: var(--sp-4); border: 1px solid var(--c-primary); border-radius: var(--r-lg); }
