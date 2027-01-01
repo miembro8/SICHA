@@ -80,7 +80,6 @@
 
 /* ---------- Telegram ---------- */
 .negrita__telegram {
-  display: grid; grid-template-columns: 1fr auto; gap: var(--sp-8); align-items: center;
   background: var(--c-surface);
   border: 1px dashed rgba(34,158,217,.5);
   border-radius: var(--r-lg);
@@ -93,27 +92,27 @@
 .negrita__telegram h2 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-2xl); letter-spacing: -.4px; }
 .negrita__telegram p { margin: 0 0 var(--sp-5); color: var(--c-text-muted); font-size: var(--fs-md); line-height: 1.6; max-width: 560px; }
 .negrita__tg-btn {
+  cursor: pointer; font-family: inherit;
   height: 46px; padding: 0 22px; border-radius: var(--r-md); border: none;
   background: #229ED9; color: #FFFFFF; font-weight: 600; font-size: var(--fs-md);
   display: inline-flex; align-items: center; text-decoration: none;
 }
 .negrita__tg-btn:disabled { opacity: .55; cursor: not-allowed; }
-.negrita__qr {
-  width: 180px; height: 180px; border-radius: var(--r-lg);
-  border: 1px solid var(--c-border); background: var(--c-surface-2);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  text-align: center; padding: var(--sp-3); font-size: var(--fs-xs); color: var(--c-text-muted);
-}
-.negrita__qr { text-decoration: none; height: auto; }
-.negrita__qr-code { width: 140px; height: 140px; background: #FFFFFF; border-radius: var(--r-md); padding: 6px; }
+.negrita__link { display: grid; gap: var(--sp-4); max-width: 560px; }
+.negrita__telegram .negrita__link p { margin: 0; }
+.negrita__status { display: flex; gap: 12px; align-items: flex-start; font-size: var(--fs-md); line-height: 1.5; }
+.negrita__mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #FFFFFF; }
+.negrita__status.is-ok .negrita__mark { background: var(--c-success); }
+.negrita__status.is-no .negrita__mark { background: var(--c-danger); }
+.negrita__link-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.negrita__unlink { background: none; border: 0; padding: 8px 0; font: inherit; color: var(--c-text-muted); text-decoration: underline; cursor: pointer; }
 
 @media (max-width: 768px) {
   .negrita__hero { grid-template-columns: 1fr; padding: var(--sp-6) var(--sp-5) 0; }
   .negrita__hero-text { padding-bottom: 0; }
   .negrita__mascot { width: 160px; justify-self: center; }
   .negrita__hero h1 { font-size: var(--fs-xl); }
-  .negrita__telegram { grid-template-columns: 1fr; padding: var(--sp-5); }
-  .negrita__qr { justify-self: center; }
+  .negrita__telegram { padding: var(--sp-5); }
 }
 
 @media (max-width: 480px) {

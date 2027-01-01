@@ -256,6 +256,23 @@ export async function saveOrderData(periodId, rows) {
   const { error } = await supabase.rpc('save_summer_order_data', { p_period_id: periodId, p_rows: rows })
   if (error) throw error
 }
+/* Alumnos que hoy recibirían un aviso por Telegram: Set de student_id */
+export async function getTelegramStudents() {
+  const { data, error } = await supabase.rpc('telegram_reachable_students')
+  if (error) throw error
+  return new Set((data ?? []).map(r => r.student_id))
+}
+/* Último aviso por Telegram de cada tipo: kind ('falta' | 'corregir') → { sent_at, delivered, failed, waiting } */
+export async function getFormNotices(periodId) {
+  const { data, error } = await supabase.rpc('summer_form_notices', { p_period_id: periodId })
+  if (error) throw error
+  return new Map((data ?? []).map(r => [r.kind, r]))
+}
+/* Campanita a todos y Telegram a los conectados. rows: [{ student_id, detail }] */
+export async function notifyForm(periodId, kind, rows) {
+  const { error } = await supabase.rpc('notify_summer_form', { p_period_id: periodId, p_kind: kind, p_rows: rows })
+  if (error) throw error
+}
 export async function clearOrderData(periodId) {
   const { error } = await supabase.rpc('clear_summer_order_data', { p_period_id: periodId })
   if (error) throw error

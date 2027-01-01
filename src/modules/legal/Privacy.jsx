@@ -15,7 +15,7 @@ export default function Privacy() {
         <li><strong>Si eres estudiante:</strong> tu código, tu escuela y tus créditos aprobados, según las listas de la facultad.</li>
         <li><strong>Si sigues en un curso de verano:</strong> si confirmaste o descartaste cada curso y si ya se aprobó tu firma. Tu DNI, dirección, celular, banco y consentimiento de pago firmado los envías en un formulario de Google. SICHA guarda el DNI, la dirección, el celular y el banco para generar tu orden de pago y mostrártelos en «Ciclo de verano»: solo los ven tú y el tercio estudiantil, y se borran al terminar el verano. El consentimiento firmado no se guarda en SICHA.</li>
         <li><strong>Si avisas un error en «Mis datos»:</strong> lo que indicas sobre tu nombre y tu escuela, hasta que se revise.</li>
-        <li><strong>Si le escribes a Negrita en Telegram:</strong> solo el número de tu chat, para enviarte avisos. No guardamos tu nombre ni tus mensajes, ni lo relacionamos con tu cuenta. Con /silenciar dejas de recibirlos.</li>
+        <li><strong>Si le escribes a Negrita en Telegram:</strong> solo el número de tu chat, para enviarte avisos. No guardamos tus mensajes. Si pulsas «Conectar mi Telegram», relacionamos ese chat con tu cuenta para avisarte lo que es solo para ti; puedes desconectarlo cuando quieras. Con /silenciar dejas de recibir avisos.</li>
         <li><strong>Lo que haces en SICHA:</strong> tus respuestas a los sondeos, los pedidos de cambio con su motivo, los horarios que guardas o propones y tus avisos. También queda un registro de los cambios, para poder revisarlos.</li>
       </ul>
       <p>Los horarios también muestran el nombre del docente de cada curso.</p>

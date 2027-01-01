@@ -1,10 +1,9 @@
 import Card from '../../../components/Card'
 import { NEGRITA_ASSISTANTS } from './negrita.config'
 import { SEASON, SEASON_CLASS, NEGRITA_IMG } from '../../../config/season'
+import TelegramLink from './TelegramLink'
 import Fireworks from '../../../components/Fireworks'
 import './negrita.css'
-
-const TELEGRAM_URL = 'https://t.me/SichaNegritaBot'
 
 export default function NegritaPage() {
   return (
@@ -44,17 +43,10 @@ export default function NegritaPage() {
             Pregúntale a Negrita desde Telegram, sin entrar a la web: demanda y cierre del
             sondeo de verano, avisos del ciclo y preguntas frecuentes de matrícula, cursos de
             verano, exámenes, constancias, horas extracurriculares, semilleros y asociaciones.
-            Si ya le escribiste, te avisa sola cuando se fija una fecha del sondeo o se abre un curso.
+            También te avisa sola cuando se fija una fecha del sondeo o se abre un curso.
           </p>
-          <a className="negrita__tg-btn" href={TELEGRAM_URL} target="_blank" rel="noreferrer noopener">
-            Abrir @SichaNegritaBot
-          </a>
+          <TelegramLink />
         </div>
-        <a className="negrita__qr" href={TELEGRAM_URL} target="_blank" rel="noreferrer noopener"
-          aria-label="Código QR para abrir Negrita en Telegram">
-          <img className="negrita__qr-code" src="/telegram-negrita-qr.svg" alt="" />
-          <span>Escanéalo con tu celular</span>
-        </a>
       </section>
     </div>
   )
