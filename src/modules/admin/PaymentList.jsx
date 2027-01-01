@@ -1,18 +1,18 @@
 import CourseName from '../../components/CourseName'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { approveSignatures, clearOrderData, closeCorrections, closePayment, getOrderData, getPaymentList, openPaymentForm, saveOrderData, updatePeriod } from '../../services/admin.service'
+import { clearOrderData, closePayment, getOrderData, getPaymentList, openPaymentForm, saveOrderData, saveReview, updatePeriod } from '../../services/admin.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import LetterTag from '../../components/LetterTag'
 import { prettyPersonName } from '../../shared/personName'
-import { formStage, isPast, paymentPhase } from '../../shared/paymentPhase'
+import { isPast, paymentPhase } from '../../shared/paymentPhase'
 import { soles } from '../student/summer/shared/price'
 import ConfirmButton from './ConfirmButton'
 import DateField, { isFuture, isShortNotice, timeLeft } from './PeriodDateField'
 import Emails from './Emails'
-import FormCorrections from './FormCorrections'
+import FormNotice from './FormNotice'
+import FormReview from './FormReview'
 import FormSteps from './FormSteps'
-import SignatureReview from './SignatureReview'
 import PaymentFormLink from './PaymentFormLink'
 import { matchResponses, orderRows, readResponses, withFormData } from './formResponses'
 import { paymentSheets } from './paymentExcel'
@@ -27,9 +27,9 @@ const stays = r => r.answer === 'sigue' || (r.answer === 'sin_confirmar' && r.ha
 const hasConfirmed = r => r.answer === 'confirmo' || (r.answer === 'sin_decidir' && r.has_letter)
 
 const STATE = {
-  sin_decidir: ['is-pending', 'No responde todavía'], confirmo: ['is-ok', 'Confirmó'], sin_confirmar: ['is-pending', 'Falta aprobar su firma'],
-  sigue: ['is-ok', 'Firma aprobada'], descarto: ['', 'Lo descartó'], no_decidio: ['', 'Salió: no respondió'],
-  no_corrigio: ['', 'Salió: no envió o no corrigió'], no_respondio: ['', 'Salió: sin firma aprobada'], curso_cerrado: ['', 'El curso se cerró']
+  sin_decidir: ['is-pending', 'No responde todavía'], confirmo: ['is-ok', 'Confirmó'], sin_confirmar: ['is-pending', 'Sin confirmar'],
+  sigue: ['is-ok', 'Confirmado'], descarto: ['', 'Lo descartó'], no_decidio: ['', 'Salió: no respondió'],
+  no_respondio: ['', 'Salió: no envió o no fue confirmado'], curso_cerrado: ['', 'El curso se cerró']
 }
 const stateOf = r => (r.answer === 'sin_decidir' && r.has_letter ? ['is-ok', 'Fijo por carta'] : STATE[r.answer])
 
@@ -69,7 +69,7 @@ function CourseTable({ rows, demand, phase, onDownload }) {
   const columns = {
     decidir: [['Confirmaron', hasConfirmed], ['Descartaron', r => r.answer === 'descarto'], ['Sin responder', r => r.answer === 'sin_decidir' && !r.has_letter]],
     preparar: [['Siguen', isActive]],
-    formulario: [['Firmas aprobadas', r => r.answer === 'sigue'], ['Por aprobar', r => r.answer === 'sin_confirmar']],
+    formulario: [['Confirmados', r => r.answer === 'sigue'], ['Sin confirmar', r => r.answer === 'sin_confirmar']],
     cerrada: [['Quedaron', stays], ['Salieron al cerrar', r => r.answer === 'no_respondio']]
   }[phase]
   const staying = { decidir: hasConfirmed, preparar: isActive }[phase] ?? stays
@@ -134,7 +134,7 @@ function CourseTable({ rows, demand, phase, onDownload }) {
 export default function PaymentList({ period, demand, onPeriodChange }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
-  const [form, setForm] = useState(null)          // { name, responses, at }: solo en memoria, se pierde al salir
+  const [form, setForm] = useState(null)          // { name, responses }: solo en memoria, se pierde al salir
   const [stored, setStored] = useState(new Map()) // datos de orden que los alumnos ya ven
   const [saving, setSaving] = useState(false)
   const fileRef = useRef(null)
@@ -149,13 +149,14 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
     getPaymentList(period.id).then(r => { if (alive) { setRows(r); setError(null) } }, e => alive && setError(e.message))
     return () => { alive = false }
   }, [period.id, demand])
-  // Al vencer una fecha del formulario cambia lo que toca hacer: se vuelve a dibujar
+  // Al vencer el plazo toca la revisión: se vuelve a dibujar
   const [, redraw] = useState(0)
   useEffect(() => {
-    const waits = [period.payment_closes_at, period.payment_corrections_close_at].map(d => new Date(d ?? 0) - Date.now()).filter(ms => ms > 0 && ms < 86_400_000)
-    const timers = waits.map(ms => setTimeout(() => redraw(n => n + 1), ms + 500))
-    return () => timers.forEach(clearTimeout)
-  }, [period.payment_closes_at, period.payment_corrections_close_at])
+    const wait = new Date(period.payment_closes_at ?? 0) - Date.now()
+    if (wait <= 0 || wait > 86_400_000) return
+    const t = setTimeout(() => redraw(n => n + 1), wait + 500)
+    return () => clearTimeout(t)
+  }, [period.payment_closes_at])
   const match = useMemo(() => (form && rows ? matchResponses(form.responses, rows) : null), [form, rows])
   // Un alumno por fila, con los cursos en los que sigue
   const students = useMemo(() => {
@@ -183,13 +184,13 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
 
   async function run(action) {
     setSaving(true); setError(null)
-    try { await action() } catch (e) { setError(/dynamically imported|importing a module/i.test(e.message) ? 'SICHA se actualizó mientras tenías esta página abierta. Recárgala con Ctrl+F5 y vuelve a subir el Excel.' : e.message) } finally { setSaving(false) }
+    try { await action(); return true } catch (e) { setError(/dynamically imported|importing a module/i.test(e.message) ? 'SICHA se actualizó mientras tenías esta página abierta. Recárgala con Ctrl+F5 y vuelve a subir el Excel.' : e.message) } finally { setSaving(false) }
   }
   const runAndReload = action => run(async () => { await action(); await onPeriodChange(); await load() })
   function pickFile(e) {
     const file = e.target.files[0]
     e.target.value = ''                           // para poder subir otra vez el mismo archivo
-    if (file) run(async () => { const responses = await readResponses(file); setForm({ name: file.name, responses, at: new Date() }) })
+    if (file) run(async () => { const responses = await readResponses(file); setForm({ name: file.name, responses }) })
   }
   const download = (list, suffix = '') => run(async () => {
     const { default: writeExcelFile } = await import('write-excel-file/browser')
@@ -205,7 +206,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const fileNote = match && (
     <p className="admin__muted">
       {form.name}: {plural(form.responses.length, 'respuesta', 'respuestas')}.
-      {match.unknown.length > 0 && <> {match.unknown.length === 1 ? 'Una no es de ningún alumno que siga' : `${match.unknown.length} no son de ningún alumno que siga`}: {match.unknown.map(x => `${x.who} (${x.detail})`).join('; ')}.</>}
+      {match.unknown.length > 0 && <> {match.unknown.length === 1 ? 'Una no es de ningún alumno que siga' : `${match.unknown.length} no son de ningún alumno que siga`}: {match.unknown.join(', ')}.</>}
     </p>
   )
   const errorBox = error && <div className="alert alert--error" role="alert">{error}</div>
@@ -228,14 +229,13 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
 
   const close = (
     <ConfirmButton label="Cerrar y fijar precios" yes="Sí, cerrar" disabled={saving}
-      ask={`${unsigned ? `${unsigned === 1 ? 'Falta aprobar 1 firma' : `Faltan aprobar ${unsigned} firmas`}: esos alumnos salen de la lista (los de un curso con carta se quedan). ` : ''}Los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta, y el precio queda fijo. Se avisará a los alumnos. No se deshace.`}
+      ask={`${unsigned ? `${unsigned === 1 ? 'Sale 1 alumno' : `Salen ${unsigned} alumnos`} sin confirmar (los de un curso con carta se quedan). ` : ''}Los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta, y el precio queda fijo. Se avisará a los alumnos. No se deshace.`}
       onConfirm={() => runAndReload(() => closePayment(period.id))} />
   )
 
   if (phase === 'preparar') {
-    const canOpen = Boolean(period.payment_form_url) && isFuture(period.payment_closes_at) && isFuture(period.payment_corrections_close_at)
-    const missing = [!period.payment_form_url && 'guardar el enlace', !isFuture(period.payment_closes_at) && 'guardar hasta cuándo se envía',
-      !isFuture(period.payment_corrections_close_at) && 'guardar hasta cuándo se corrige'].filter(Boolean)
+    const canOpen = Boolean(period.payment_form_url) && isFuture(period.payment_closes_at)
+    const missing = [!period.payment_form_url && 'guardar el enlace', !isFuture(period.payment_closes_at) && 'guardar hasta cuándo se envía'].filter(Boolean)
     return (
       <>
         {errorBox}
@@ -252,10 +252,9 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
               <PaymentFormLink key={`form-${period.payment_form_url}`} period={period} busy={saving}
                 onSave={url => runAndReload(() => updatePeriod(period.id, { payment_form_url: url }))} />
               <DateField key={`date-${period.payment_closes_at}`} p={period} field="payment_closes_at" busy={saving} run={runAndReload} />
-              <DateField key={`fix-${period.payment_corrections_close_at}`} p={period} field="payment_corrections_close_at" busy={saving} run={runAndReload} />
               <ConfirmButton label="Abrir el formulario a los alumnos" disabled={saving || !canOpen}
                 yes={isShortNotice(period.payment_closes_at) ? `Abrir con solo ${timeLeft(period.payment_closes_at)}` : 'Sí, abrir'}
-                ask={`Les aparecerá el enlace en SICHA y se les avisará que lo envían hasta el ${shortDate(period.payment_closes_at)} y corrigen hasta el ${shortDate(period.payment_corrections_close_at)}. Antes, pega los correos en Google: si no, el formulario no los dejará entrar.`}
+                ask={`Les aparecerá el enlace en SICHA y se les avisará que tienen hasta el ${shortDate(period.payment_closes_at)}. Antes, pega los correos en Google: si no, el formulario no los dejará entrar.`}
                 onConfirm={() => runAndReload(() => openPaymentForm(period.id))} />
               {!canOpen && <span className="admin__muted">Para abrirlo falta {new Intl.ListFormat('es').format(missing)}.</span>}
             </div>
@@ -267,61 +266,58 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   }
 
   if (phase === 'formulario') {
-    const stage = formStage(period)
     const isReviewed = students.some(s => s.approved)
-    const review = { period, students, match, saving, run, upload, howTo, fileNote }
+    const notSent = match ? students.filter(s => !match.dataOf.has(s.student_id)) : []
     const closing = (
       <>
         <CourseTable rows={rows} demand={demand} phase={phase} />
         <div className="pay-step">{close}</div>
       </>
     )
-    return (
-      <>
-        {errorBox}
-        <FormSteps period={period} current={stage === 'firmas' && isReviewed ? 'cerrar' : stage} />
-        {stage === 'firmas' ? (
-          <>
-            <Card title={students.length ? `Etapa 3 · La señorita revisa ${students.length === 1 ? 'la firma' : 'las firmas'}` : 'Etapa 3 · Nadie quedó por revisar'}>
-              {students.length > 0 && <SignatureReview {...review}
-                onApprove={(yes, no) => run(async () => { try { await approveSignatures(period.id, yes, no) } finally { await load() } })} />}
-            </Card>
-            {isReviewed || students.length === 0 ? (
-              <Card title="Etapa 4 · Cerrar y sacar la orden de pago">
-                <p className="admin__muted" style={{ marginTop: 0 }}>Al cerrar, el precio queda fijo y podrás armar el Excel de la orden de pago.</p>
-                {closing}
-              </Card>
-            ) : (
-              <details className="pay-access"><summary>Cómo van los cursos</summary>{closing}</details>
-            )}
-          </>
-        ) : (
-          <Card title={stage === 'enviar' ? 'Etapa 1 · Los alumnos envían el formulario' : 'Etapa 2 · Los alumnos corrigen'}>
-            {stage === 'corregir' && !isPast(period.payment_corrections_close_at) &&
-              <DateField key={`fix-${period.payment_corrections_close_at}`} p={period} field="payment_corrections_close_at" busy={saving} run={runAndReload} />}
-            <FormCorrections {...review} stage={stage} loadedAt={form?.at} demand={demand} stored={stored}
-              onShowData={async list => { await saveOrderData(period.id, orderRows(list, match.dataOf)); await loadStored() }}
-              onClose={(right, out) => runAndReload(async () => {
-                if (right.length) await saveOrderData(period.id, orderRows(right, match.dataOf))
-                await closeCorrections(period.id, out)
-                await loadStored()
-              })} />
+    if (!isDue) {
+      return (
+        <>
+          {errorBox}
+          <FormSteps period={period} current="formulario" />
+          <Card title="Etapa 1 · Los alumnos llenan el formulario">
+            <div className="pay-step" style={{ marginTop: 0 }}>
+              <p>Cierra el <strong>{shortDate(period.payment_closes_at)}</strong>. Desde entonces SICHA te deja armar el Excel para la señorita. Pon la misma fecha en Google.</p>
+              <p className="admin__muted">¿Quieres saber quién falta? Sube las respuestas que van hasta ahora. {howTo}</p>
+              {upload}
+              {fileNote}
+              {match && <p><strong>{match.dataOf.size} de {students.length}</strong> ya enviaron.{notSent.length > 0 && ` Faltan: ${notSent.map(s => prettyPersonName(s.student_name)).join(', ')}.`}</p>}
+              {notSent.length > 0 && <FormNotice period={period} students={notSent} saving={saving} run={run} />}
+            </div>
             <details className="pay-access">
-              <summary>{stage === 'enviar' ? 'Fechas, correos con acceso y enlace del formulario' : 'Enlace del formulario y cómo van los cursos'}</summary>
+              <summary>Fecha, correos con acceso y enlace del formulario</summary>
               <div className="pay-step">
-                {stage === 'enviar' && (
-                  <>
-                    <DateField key={`date-${period.payment_closes_at}`} p={period} field="payment_closes_at" busy={saving} run={runAndReload} />
-                    <DateField key={`fix-${period.payment_corrections_close_at}`} p={period} field="payment_corrections_close_at" busy={saving} run={runAndReload} />
-                    <Emails students={students} />
-                  </>
-                )}
+                <DateField key={`date-${period.payment_closes_at}`} p={period} field="payment_closes_at" busy={saving} run={runAndReload} />
+                <Emails students={students} />
                 <PaymentFormLink key={`form-${period.payment_form_url}`} period={period} busy={saving}
                   onSave={url => runAndReload(() => updatePeriod(period.id, { payment_form_url: url }))} />
               </div>
-              <CourseTable rows={rows} demand={demand} phase="preparar" />
             </details>
           </Card>
+          <Card title="Cómo van los cursos"><CourseTable rows={rows} demand={demand} phase="preparar" /></Card>
+        </>
+      )
+    }
+    return (
+      <>
+        {errorBox}
+        <FormSteps period={period} current={isReviewed ? 'cierre' : 'revision'} />
+        <Card title="Etapa 2 · La señorita revisa">
+          <FormReview period={period} students={students} match={match} stored={stored} saving={saving} run={run} upload={upload} howTo={howTo} fileNote={fileNote}
+            onDownload={async list => { await saveOrderData(period.id, orderRows(list, match.dataOf)); await loadStored() }}
+            onSave={list => run(async () => { try { await saveReview(period.id, list) } finally { await load() } })} />
+        </Card>
+        {isReviewed ? (
+          <Card title="Etapa 3 · Cerrar y sacar la orden de pago">
+            <p className="admin__muted" style={{ marginTop: 0 }}>Al cerrar quedan solo los confirmados, el precio es fijo y podrás armar el Excel de la orden de pago.</p>
+            {closing}
+          </Card>
+        ) : (
+          <details className="pay-access"><summary>Cómo van los cursos, y cerrar sin confirmados</summary>{closing}</details>
         )}
       </>
     )
