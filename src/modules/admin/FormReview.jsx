@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import Button from '../../components/Button'
 import { prettyPersonName } from '../../shared/personName'
 import ConfirmButton from './ConfirmButton'
-import Emails from './Emails'
+import Emails, { NameList } from './Emails'
 import { matchReview, readReview, reviewWorkbook } from './reviewExcel'
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -31,7 +31,7 @@ export default function FormReview({ period, students, match, saving, run, onApp
     return a && ['document_number', 'address', 'phone', 'bank'].every(k => a[k] === b[k])
   })
   const oddNote = odd.length > 0 && <span className="admin__muted">{odd.length === 1 ? 'No incluye al que debe corregir' : `No incluye a los ${odd.length} que deben corregir`}. Espera sus correcciones antes de seguir.</span>
-  const notSent = match ? students.length - sent.length : 0
+  const notSent = match ? students.filter(s => !match.dataOf.has(s.student_id)) : []
   const result = useMemo(() => review && matchReview(review.rows, students, match), [review, students, match])
   const mustFix = ({ s }) => Boolean(match?.odd.has(s.student_id))
   const fresh = (result?.confirmed ?? []).filter(x => !x.s.approved && !mustFix(x))
@@ -68,7 +68,7 @@ export default function FormReview({ period, students, match, saving, run, onApp
                 </div>
               </li>
             ))}
-            {notSent > 0 && <Group count={notSent} title={notSent === 1 ? 'No envió el formulario' : 'No enviaron el formulario'} />}
+            {notSent.length > 0 && <Group count={notSent.length} title={notSent.length === 1 ? 'No envió el formulario' : 'No enviaron el formulario'} />}
           </ul>
         )}
         {odd.length > 0 && (
@@ -77,6 +77,17 @@ export default function FormReview({ period, students, match, saving, run, onApp
             <div className="pay-step">
               <p>En Google: 1) pon estos correos como únicos con acceso, 2) vuelve a aceptar respuestas y 3) avísales que entren al mismo enlace y editen su respuesta. Después descarga el Excel otra vez y súbelo aquí.</p>
               <Emails students={odd} />
+              <p>Para avisarles por WhatsApp:</p>
+              <NameList students={odd} />
+            </div>
+          </details>
+        )}
+        {notSent.length > 0 && (
+          <details className="pay-access">
+            <summary>Avisar a quienes no enviaron el formulario ({notSent.length})</summary>
+            <div className="pay-step">
+              <p>Copia la lista y pégala en la comunidad de WhatsApp. Hazlo antes de que venza el plazo, para que todavía puedan enviarlo.</p>
+              <NameList students={notSent} />
             </div>
           </details>
         )}
