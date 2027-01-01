@@ -1,42 +1,62 @@
 import { HOUR_START, HOUR_END } from '../../../shared/schedule/constants'
 import { prettyCourseName } from '../../../shared/courseName'
+import { parseTime } from '../../../shared/schedule/time'
 
-const pad = h => `${String(h).padStart(2, '0')}:00`
-const overlaps = (s, band) => s.start_time < band.end && s.end_time > band.start
+const mins = t => parseTime(t).total
+const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
-/* Franjas de 2 horas de 08:00 a 22:00. Las de antes o después salen solo si hay una clase ahí */
-export function timeBands(rows) {
+/* Horas que muestra el mapa: de 08:00 a 22:00, o más si hay una clase antes o después. En minutos */
+export function mapRange(rows) {
   const slots = rows.flatMap(r => r.slots)
-  const bands = []
-  for (let h = HOUR_START; h < HOUR_END; h += 2) {
-    const band = { start: pad(h), end: pad(Math.min(h + 2, HOUR_END)) }
-    if ((h >= 8 && h < 22) || slots.some(s => overlaps(s, band))) bands.push(band)
-  }
-  return bands
+  const from = Math.min(8, ...slots.map(s => Math.floor(mins(s.start_time) / 60)))
+  const to = Math.max(22, ...slots.map(s => Math.ceil(mins(s.end_time) / 60)))
+  return { from: Math.max(HOUR_START, from) * 60, to: Math.min(HOUR_END, to) * 60 }
 }
 
-/* Clases que tocan una franja: [{ row, slot, time }]. `time` solo si no la llena justo */
-export function classesAt(rows, day, band) {
-  return rows.flatMap(row => row.slots.filter(s => s.day_of_week === day && overlaps(s, band)).map(slot => ({
-    row, slot, time: slot.start_time === band.start && slot.end_time === band.end ? null : `${slot.start_time}–${slot.end_time}`
-  })))
+/* Clases de un día con su lugar: las que se cruzan van una al lado de otra.
+   → [{ row, slot, start, end, lane, lanes }], con las horas en minutos */
+export function dayClasses(rows, day) {
+  const list = rows.flatMap(row => row.slots.filter(s => s.day_of_week === day).map(slot => ({ row, slot, start: mins(slot.start_time), end: mins(slot.end_time) })))
+    .sort((a, b) => a.start - b.start || b.end - a.end)
+  let group = [], groupEnd = 0
+  const close = () => { const lanes = Math.max(0, ...group.map(c => c.lane + 1)); group.forEach(c => { c.lanes = lanes }) }
+  for (const c of list) {
+    if (c.start >= groupEnd) { close(); group = []; groupEnd = 0 }
+    const busy = new Set(group.filter(g => g.end > c.start).map(g => g.lane))
+    c.lane = 0
+    while (busy.has(c.lane)) c.lane++
+    group.push(c)
+    groupEnd = Math.max(groupEnd, c.end)
+  }
+  close()
+  return list
 }
 
 const nameOf = r => [prettyCourseName(r.course_name), r.group_label].filter(Boolean).join(', ')
 
-/* ¿Cabe `course` en esa franja? Las mismas reglas que al agregar un bloque (summer_check_slot), menos el aula.
-   → { tone: 'own' | 'no' | 'warn' | 'free', reasons: [] } */
-export function fitAt(course, rows, pairs, day, band) {
-  const found = classesAt(rows, day, band)
-  const own = found.filter(f => f.row.section_id === course.section_id)
-  const when = f => (f.time ? `, de ${f.time.replace('–', ' a ')}` : '')
-  if (own.length) return { tone: 'own', reasons: own.filter(f => f.time).map(f => f.time) }
+/* Dónde cabe `course` en un día, en tramos exactos. Las mismas reglas que al agregar un bloque (summer_check_slot), menos el aula.
+   → [{ start, end, label, tone: 'own' | 'no' | 'warn' | 'free', reasons: [] }] */
+export function fitDay(course, rows, pairs, day, { from, to }) {
+  const classes = dayClasses(rows, day)
+  const cuts = [...new Set([from, to, ...classes.flatMap(c => [c.start, c.end])])].filter(m => m >= from && m <= to).sort((a, b) => a - b)
+  const parts = []
+  cuts.slice(0, -1).forEach((start, i) => {
+    const part = { start, end: cuts[i + 1], ...fitAt(course, classes.filter(c => c.start <= start && c.end > start).map(c => c.row), pairs) }
+    const last = parts.at(-1)
+    if (last && last.tone === part.tone && last.reasons.join() === part.reasons.join()) last.end = part.end
+    else parts.push(part)
+  })
+  return parts.map(p => ({ ...p, label: `${hhmm(p.start)}–${hhmm(p.end)}` }))
+}
+
+function fitAt(course, busy, pairs) {
+  if (busy.some(r => r.section_id === course.section_id)) return { tone: 'own', reasons: [] }
   const no = [], warn = []
-  for (const f of found) {
-    const pair = pairs.get(`${course.course_id}|${f.row.course_id}`)
-    if (f.row.teacher_name === course.teacher_name) no.push(`El docente dicta ${nameOf(f.row)}${when(f)}`)
-    else if (pair?.cycle) no.push(`${nameOf(f.row)} es del mismo ciclo (${pair.cycle}.º)${when(f)}`)
-    else if (pair?.students) warn.push(`${pair.students === 1 ? '1 alumno lleva' : `${pair.students} alumnos llevan`} también ${nameOf(f.row)}${when(f)}`)
+  for (const r of busy) {
+    const pair = pairs.get(`${course.course_id}|${r.course_id}`)
+    if (r.teacher_name === course.teacher_name) no.push(`El docente dicta ${nameOf(r)}`)
+    else if (pair?.cycle) no.push(`${nameOf(r)} es del mismo ciclo (${pair.cycle}.º)`)
+    else if (pair?.students) warn.push(`${pair.students === 1 ? '1 alumno lleva' : `${pair.students} alumnos llevan`} también ${nameOf(r)}`)
   }
   return no.length ? { tone: 'no', reasons: no } : warn.length ? { tone: 'warn', reasons: warn } : { tone: 'free', reasons: [] }
 }
