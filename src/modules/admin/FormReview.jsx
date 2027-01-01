@@ -61,7 +61,7 @@ export default function FormReview({ period, students, match, saving, run, onApp
             {odd.length > 0 && <Group tone="is-pending" count={odd.length} title={odd.length === 1 ? 'Debe corregir su respuesta' : 'Deben corregir su respuesta'}>No pasan a los pasos siguientes hasta que corrijan. Quien no corrija sale cuando cierres, salvo que siga por carta.</Group>}
             {odd.map(s => (
               <li key={s.student_id} className="is-pending pay-review__odd">
-                <strong className="pay-review__count">!</strong>
+                <span />
                 <div>
                   <strong>{prettyPersonName(s.student_name)}</strong> <span className="admin__muted">{s.student_code}</span>
                   {match.odd.get(s.student_id).map(r => <div key={r.title} className="admin__muted"><strong>{r.title}.</strong> {r.detail}</div>)}
@@ -69,7 +69,7 @@ export default function FormReview({ period, students, match, saving, run, onApp
                 </div>
               </li>
             ))}
-            {notSent.length > 0 && <Group count={notSent.length} title={notSent.length === 1 ? 'No envió el formulario' : 'No enviaron el formulario'} />}
+            {notSent.length > 0 && <Group count={notSent.length} title={notSent.length === 1 ? 'No envió el formulario' : 'No enviaron el formulario'}>Puedes avisarles. Si no quieren enviarlo, no hagas nada: salen cuando cierres, salvo que sigan por carta.</Group>}
           </ul>
         )}
         {odd.length > 0 && (
