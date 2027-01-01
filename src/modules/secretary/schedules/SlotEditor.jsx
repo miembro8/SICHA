@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
 import Button from '../../../components/Button'
 import { prettyCourseName } from '../../../shared/courseName'
-import { DAYS as WEEK_DAYS, HOUR_START, HOUR_END } from '../../../shared/schedule/constants'
+import { DAYS as WEEK_DAYS } from '../../../shared/schedule/constants'
+import { CATEGORIES, hoursError, roomText } from './slotFields'
 
 const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']
-const CATEGORIES = [
-  { value: 'Teoria',     label: 'Teoría' },
-  { value: 'Practica',   label: 'Práctica' }
-]
 
 /* onCheck (opcional): revisa el bloque antes de agregarlo y devuelve los motivos por los que no puede entrar.
    weekOnly (verano): solo días y horas que se ven en «Vista semanal» */
@@ -30,7 +27,8 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
     setError(null); setReview(null)
 
     if (!sectionId) return setError('Elige el curso')
-    if (start >= end) return setError('La hora de fin debe ser mayor que la de inicio')
+    const wrong = hoursError(start, end, weekOnly)
+    if (wrong) return setError(wrong)
 
     const slot = {
       section_id: sectionId,
@@ -39,10 +37,6 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
       end_time: end,
       category,
       classroom_id: classroomId || null
-    }
-    // En verano el bloque solo se ve en «Vista semanal»: no puede quedar fuera de sus horas
-    if (weekOnly && (Number(start.slice(0, 2)) < HOUR_START || end > `${HOUR_END}:00`)) {
-      return setError(`La clase debe estar entre las ${String(HOUR_START).padStart(2, '0')}:00 y las ${HOUR_END}:00`)
     }
 
     setChecking(true)
@@ -101,9 +95,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
         <select value={classroomId} onChange={e => setClassroomId(e.target.value)} disabled={locked}>
           <option value="">Sin asignar</option>
           {classrooms.map(c => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c.type}, cap. {c.capacity})
-            </option>
+            <option key={c.id} value={c.id}>{roomText(c)}</option>
           ))}
         </select>
       </div>

@@ -273,8 +273,8 @@ export default function ScheduleBuilder() {
   }
 
   // Verano: se revisa antes de que el bloque entre a «Vista semanal»
-  async function checkSlot(slot) {
-    const own = slots.filter(s => overlap(s, slot)).map(s => {
+  async function checkSlot(slot, editing = null) {
+    const own = slots.filter(s => s !== editing && overlap(s, slot)).map(s => {
       const sec = sections.find(x => x.section_id === s.section_id)
       const name = [prettyCourseName(sec?.course_name) || sec?.course_code, sec?.group_label].filter(Boolean).join(', ')
       return `Ya dicta ${name} de ${s.start_time} a ${s.end_time}. Un docente no puede estar en dos lugares a la vez.`
@@ -286,10 +286,17 @@ export default function ScheduleBuilder() {
   function addSlot(newSlot) {
     setSlots(s => [...s, newSlot]); setDirty(true)
   }
+  // Verano: cambia un bloque en su sitio. Devuelve los motivos si no puede
+  async function changeSlot(before, after) {
+    const blocks = await checkSlot(after, before)
+    if (!blocks.length) { setSlots(all => all.map(s => (s === before ? after : s))); setDirty(true); setMsg(null); setPicked(null) }
+    return blocks
+  }
   function removeSlot(index) {
     setSlots(s => s.filter((_, i) => i !== index)); setDirty(true)
   }
 
+  const pickedSlot = picked && slots.find(s => slotKey(s) === picked.block.slotId)
   const back = <Link className="link-button" to="/secretaria/horarios">← Todos los cursos</Link>
 
   if (busy) return <Spinner label="Abriendo horario…" />
@@ -469,7 +476,7 @@ export default function ScheduleBuilder() {
               sections={completing ? sections.filter(s => isMissing(s.section_id)) : sections}
               classrooms={classrooms}
               onAdd={addSlot}
-              onCheck={isSummer ? checkSlot : undefined}
+              onCheck={isSummer ? slot => checkSlot(slot) : undefined}
               weekOnly={isSummer}
               disabled={saving}
             />
@@ -530,7 +537,7 @@ export default function ScheduleBuilder() {
           ) : (
             <>
               {isSummer && canEdit && (
-                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>{completing ? 'Solo puedes quitar los bloques que estás agregando.' : 'Toca un bloque para ver su detalle o quitarlo.'}</p>
+                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>{completing ? 'Solo puedes cambiar o quitar los bloques que estás agregando.' : 'Toca un bloque para cambiar su día, hora o aula, o para quitarlo.'}</p>
               )}
               <div className={isSummer && canEdit ? 'week-pick' : undefined}>
                 <WeekGrid
@@ -541,8 +548,12 @@ export default function ScheduleBuilder() {
                     : undefined}
                 />
               </div>
-              {picked && canEdit && (
+              {pickedSlot && canEdit && (
                 <SlotPopover
+                  key={picked.block.slotId}
+                  slot={pickedSlot}
+                  classrooms={classrooms}
+                  onChange={after => changeSlot(pickedSlot, after)}
                   block={picked.block}
                   anchor={picked.anchor}
                   onClose={closePicked}
