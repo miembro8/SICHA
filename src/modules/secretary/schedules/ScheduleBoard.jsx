@@ -73,7 +73,7 @@ export default function ScheduleBoard() {
   const label = s => (isSummer && s === 'final' ? SUMMER_FINAL : STAGE[s].label)
 
   return (
-    <>
+    <div className="board">
     <Card title={`Horarios · ${period.name}`}>
       <p className="u-muted" style={{ marginTop: 0 }}>{isSummer ? TODO[period.state] : REGULAR_TODO}</p>
       {rows.length === 0 ? (
@@ -123,6 +123,6 @@ export default function ScheduleBoard() {
       )}
     </Card>
     {isSummer && rows.length > 0 && <ScheduleMap period={period} rows={rows} />}
-    </>
+    </div>
   )
 }
