@@ -60,7 +60,7 @@ export default function ScheduleMap({ period, rows }) {
     <>
       {error && <div className="alert alert--error" role="alert">No se pudo cargar el mapa de horarios. {error}</div>}
       <Card title="Mapa general de horarios">
-        <p className="u-muted" style={{ marginTop: 0 }}>Cada casilla muestra los cursos de esa hora; mientras más oscura, más cursos a la vez. Solo salen los bloques guardados. Toca un curso para abrir su horario.</p>
+        <p className="u-muted" style={{ marginTop: 0 }}>Cada casilla muestra los cursos de esa hora; mientras más sombreada, más cursos a la vez. Solo salen los bloques guardados. Toca un curso para abrir su horario.</p>
         <div className="board__filters">
           <select className="form-select" aria-label="Escuela" value={school} onChange={e => setSchool(e.target.value)}>
             <option value="">Todas las escuelas</option>
