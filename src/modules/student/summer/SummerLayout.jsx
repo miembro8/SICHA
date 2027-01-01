@@ -3,6 +3,7 @@ import { useAuth } from '../../../hooks/useAuth'
 import { getActiveSummerPeriod } from '../../../services/summer.service'
 import Spinner from '../../../components/Spinner'
 import LoadError from '../../../components/LoadError'
+import { isPast } from '../../../shared/paymentPhase'
 import SummerStepper from './SummerStepper'
 
 import Survey from './survey/Survey'
@@ -45,9 +46,9 @@ const STATE_LABEL = {
 
 // Lo que cambia la pantalla: si nada de esto cambió, no hace falta volver a dibujarla
 const STAGE_KEYS = ['id', 'current_state', 'survey_closes_at', 'confirmation_closes_at', 'change_closes_at', 'payment_closes_at',
-  'payment_decisions_closed_at', 'payment_form_opened_at', 'payment_form_url', 'payment_closed_at']
+  'payment_decisions_closed_at', 'payment_form_opened_at', 'payment_form_url', 'payment_corrections_close_at', 'payment_corrections_closed_at', 'payment_closed_at']
 const isSameStage = (a, b) => STAGE_KEYS.every(k => a?.[k] === b?.[k])
-const STEP_KEYS = ['id', 'current_state', 'payment_decisions_closed_at', 'payment_form_opened_at', 'payment_closed_at']
+const STEP_KEYS = ['id', 'current_state', 'payment_decisions_closed_at', 'payment_form_opened_at', 'payment_corrections_closed_at', 'payment_closed_at']
 const RECHECK_MS = 30_000
 
 export default function SummerLayout() {
@@ -94,7 +95,8 @@ export default function SummerLayout() {
 
   // Al vencer el plazo se vuelve a leer la etapa. Los sondeos no vencen: los cierra el administrador
   const closesAt = { cursos_confirmados: period?.change_closes_at,
-    confirmacion_pago: period?.payment_closed_at ? null : period?.payment_closes_at }[period?.current_state]
+    confirmacion_pago: period?.payment_closed_at ? null
+      : isPast(period?.payment_closes_at) ? period?.payment_corrections_close_at : period?.payment_closes_at }[period?.current_state]
   useEffect(() => {
     if (!closesAt) return
     const wait = new Date(closesAt) - Date.now() + 65_000

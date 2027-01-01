@@ -281,7 +281,7 @@ function Publish({ p, busy, run }) {
   if (!p.payment_closed_at) {
     return (
       <p className="admin__muted">
-        {{ decidir: 'Los alumnos están confirmando o descartando sus cursos.', preparar: 'Ya cerraste las decisiones: falta dar acceso al formulario.', formulario: 'Los alumnos están enviando el formulario: falta aprobar firmas y cerrar.' }[paymentPhase(p)]}
+        {{ decidir: 'Los alumnos están confirmando o descartando sus cursos.', preparar: 'Ya cerraste las decisiones: falta dar acceso al formulario.', formulario: 'El formulario está abierto: falta que corrijan, revisar las firmas y cerrar.' }[paymentPhase(p)]}
         {' '}Sigue en <Link to="/admin/verano">Verano: demanda</Link>. Después podrás publicar el horario guía aquí.
       </p>
     )

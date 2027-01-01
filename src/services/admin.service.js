@@ -236,7 +236,7 @@ export async function getPublishReadiness(periodId) {
 
 /* ---------- Confirmación final y orden de pago ---------- */
 /* Una fila por alumno y curso. is_dropped: el curso se cerró. answer: sin_decidir | confirmo | descarto | no_decidio |
-   sin_confirmar (falta aprobar su firma) | sigue (aprobada) | no_respondio (salió al cerrar) | curso_cerrado */
+   no_corrigio (salió al cerrar las correcciones) | sin_confirmar (falta aprobar su firma) | sigue (aprobada) | no_respondio (salió al cerrar) | curso_cerrado */
 export async function getPaymentList(periodId) {
   const [{ data, error }, checked] = await Promise.all([supabase.rpc('summer_payment_list', { p_period_id: periodId }), supabase.rpc('checked_names')])
   if (error ?? checked.error) throw error ?? checked.error
@@ -281,6 +281,12 @@ export async function clearOrderData(periodId) {
 /* A los alumnos que siguen les aparece el enlace del formulario */
 export async function openPaymentForm(periodId) {
   const { error } = await supabase.rpc('open_summer_form', { p_period_id: periodId })
+  if (error) throw error
+}
+
+/* Salen quienes no enviaron el formulario o no lo corrigieron (outIds) y se cierran los cursos bajo su mínimo sin carta */
+export async function closeCorrections(periodId, outIds) {
+  const { error } = await supabase.rpc('close_summer_corrections', { p_period_id: periodId, p_out: outIds })
   if (error) throw error
 }
 
