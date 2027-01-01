@@ -1,6 +1,8 @@
 import CourseName from '../../components/CourseName'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { clearOrderData, closePayment, getOrderData, getPaymentList, openPaymentForm, saveOrderData, saveReview, updatePeriod } from '../../services/admin.service'
+import { Link } from 'react-router-dom'
+import { getDataReports } from '../../services/myData.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import LetterTag from '../../components/LetterTag'
@@ -137,11 +139,13 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const [form, setForm] = useState(null)          // { name, responses }: solo en memoria, se pierde al salir
   const [stored, setStored] = useState(new Map()) // datos de orden que los alumnos ya ven
   const [saving, setSaving] = useState(false)
+  const [reports, setReports] = useState(0)       // avisos de «Mis datos» sin atender: saldrían con el nombre anterior
   const fileRef = useRef(null)
 
   const load = () => getPaymentList(period.id).then(r => { setRows(r); setError(null) })
   const loadStored = () => getOrderData(period.id).then(setStored)
   useEffect(() => { if (period.payment_form_opened_at) loadStored().catch(e => setError(e.message)) }, [period.id, period.payment_form_opened_at])
+  useEffect(() => { if (period.payment_form_opened_at && !period.payment_closed_at) getDataReports().then(r => setReports(r.length), () => {}) }, [period.id, period.payment_form_opened_at, period.payment_closed_at])
   // Lo que lee y arma los Excel se trae al entrar: si SICHA se actualiza después, la página abierta sigue funcionando
   useEffect(() => { import('write-excel-file/browser').catch(() => {}); import('read-excel-file/universal-single-thread').catch(() => {}) }, [])
   useEffect(() => {
@@ -268,6 +272,11 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   if (phase === 'formulario') {
     const isReviewed = students.some(s => s.approved)
     const notSent = match ? students.filter(s => !match.dataOf.has(s.student_id)) : []
+    const pendingData = reports > 0 && (
+      <div className="alert alert--warning"><span>
+        <strong>{plural(reports, 'alumno avisó', 'alumnos avisaron')} un error en sus datos.</strong> {isDue ? 'Atiéndelo antes de descargar el Excel' : 'Atiéndelo antes de que cierre el formulario'}: los nombres salen de ahí. <Link to="/admin/usuarios">Ver en Usuarios y roles</Link>
+      </span></div>
+    )
     const closing = (
       <>
         <CourseTable rows={rows} demand={demand} phase={phase} />
@@ -279,6 +288,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
         <>
           {errorBox}
           <FormSteps period={period} current="formulario" />
+          {pendingData}
           <Card title="Etapa 1 · Los alumnos llenan el formulario">
             <div className="pay-step" style={{ marginTop: 0 }}>
               <p>Cierra el <strong>{shortDate(period.payment_closes_at)}</strong>. Desde entonces SICHA te deja armar el Excel para la señorita. Pon la misma fecha en Google.</p>
@@ -306,6 +316,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
       <>
         {errorBox}
         <FormSteps period={period} current={isReviewed ? 'cierre' : 'revision'} />
+        {!isReviewed && pendingData}
         <Card title="Etapa 2 · La señorita revisa">
           <FormReview period={period} students={students} match={match} stored={stored} saving={saving} run={run} upload={upload} howTo={howTo} fileNote={fileNote}
             onDownload={async list => { await saveOrderData(period.id, orderRows(list, match.dataOf)); await loadStored() }}

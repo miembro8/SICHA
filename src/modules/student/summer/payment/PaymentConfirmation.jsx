@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { decidePayment, getMyCourseGroups, getMyPaymentCourses } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Button from '../../../../components/Button'
@@ -191,7 +192,7 @@ export default function PaymentConfirmation({ period, checkStage }) {
 
         {needsForm && isOpen ? (
           <Card title="Tu formulario">
-            <p className="pay__form">Tu DNI, dirección, celular, banco y tu consentimiento firmado. Tu nombre y tus cursos ya los tiene SICHA. Entra con tu correo <strong>UNI</strong>, el mismo con el que entras a SICHA.</p>
+            <p className="pay__form">Tu DNI, dirección, celular, banco y tu consentimiento firmado. Tu nombre y tus cursos ya los tiene SICHA: revisa tu nombre en <Link to="/mis-datos">Mis datos</Link> antes de la misma fecha. Entra con tu correo <strong>UNI</strong>, el mismo con el que entras a SICHA.</p>
             {period.payment_form_url
               ? <a className="btn btn--primary btn--md pay__open" href={period.payment_form_url} target="_blank" rel="noopener noreferrer">Abrir el formulario ↗</a>
               : <p className="u-muted">El enlace todavía no está disponible. Vuelve en un momento.</p>}

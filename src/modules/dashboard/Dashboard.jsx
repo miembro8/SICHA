@@ -84,7 +84,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (!profile) return
     loadStats(role, profile).then(setStats, () => setStats([]))
-    if (role === 'student') getMyData().then(d => setMustCheck(Boolean(d) && !d.checked_at && !d.report), () => {})
+    if (role === 'student') getMyData().then(d => setMustCheck(Boolean(d) && !d.checked_at && !d.report && !d.is_closed), () => {})
   }, [role, profile?.id])
 
   const first = greetingName(profile)

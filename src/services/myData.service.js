@@ -19,10 +19,11 @@ export async function getSchools() {
   return data
 }
 
-/* Alumno: sus datos, si ya los revisó y su aviso pendiente */
+/* Alumno: sus datos, si ya los revisó y su aviso pendiente. closes_at: hasta cuándo puede avisar errores, si ya hay fecha */
 export async function getMyData() {
-  const r = (await rpc('my_data'))?.[0]
-  return r ? { code: r.code, school_id: r.school_id, checked_at: r.checked_at, report: r.report, names: namesOf(r) } : null
+  const [rows, closesAt] = await Promise.all([rpc('my_data'), rpc('my_data_deadline')])
+  const r = rows?.[0]
+  return r ? { closes_at: closesAt, is_closed: Boolean(closesAt) && new Date(closesAt) <= new Date(), code: r.code, school_id: r.school_id, checked_at: r.checked_at, report: r.report, names: namesOf(r) } : null
 }
 export const confirmMyData = names => rpc('confirm_my_data', toParams(names))
 export const reportMyData = ({ names, schoolId, note }) => rpc('report_my_data', { ...toParams(names), p_school_id: schoolId, p_note: note || null })

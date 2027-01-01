@@ -49,6 +49,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261231070000_cierre_por_fecha` | Los sondeos cierran solos en su fecha (`close_due_surveys`, cada minuto) o antes con el botón. El sondeo 2 sigue abierto si falta docente, horario o precio. El plazo para cambiar empieza al cerrar y dura `change_minutes` (12 horas por defecto). |
 | `20261231080000_telegram_personal` | «Conectar mi Telegram» con un código de un solo uso, y avisos del administrador a quienes no enviaron el formulario o deben corregirlo (campanita y Telegram). Después hay que desplegar `telegram-negrita`. |
 | `20261231090000_una_sola_revision` | El formulario pide solo DNI, dirección, celular, banco y consentimiento. `save_summer_review` guarda juntos los confirmados y el motivo de los demás, según el Excel que devuelve quien genera las órdenes de pago; reemplaza a `apply_summer_signatures`. |
+| `20261231100000_fecha_de_mis_datos` | «Mis datos»: el alumno puede confirmar o avisar errores hasta que cierra el formulario de pago (`my_data_deadline`). |
 
 ## Reglas que hace cumplir la base
 
