@@ -62,7 +62,7 @@ type Fila = Record<string, any>
 async function periodoActivo(db: Deps['db']): Promise<Fila | null> {
   const { data, error } = await db
     .from('academic_periods')
-    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_decisions_closed_at, payment_form_opened_at, payment_closed_at, enrollment_url')
+    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_decisions_closed_at, payment_form_opened_at, payment_corrections_close_at, payment_corrections_closed_at, payment_closed_at, enrollment_url')
     .eq('is_active', true)
     .limit(1)
   if (error) throw error
@@ -263,6 +263,10 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
           : '')
     case 'confirmacion_pago':
       if (p.payment_closed_at) return cabeza + 'La confirmación final ya cerró. Falta que se publique el horario guía.'
+      if (p.payment_corrections_closed_at) return cabeza + 'Ya no se corrigen formularios. Se están revisando las firmas; te avisamos cuando termine.'
+      if (p.payment_form_opened_at && p.payment_corrections_close_at && new Date(p.payment_closes_at) <= now) {
+        return plazo(p.payment_corrections_close_at, 'El plazo para corregir el formulario', `Si te avisamos que falta o que no coincide algo, entra a ${WEB_URL}. Después sales de la lista.`)
+      }
       if (p.payment_form_opened_at) return plazo(p.payment_closes_at, 'El formulario', `Hasta entonces envías tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}`)
       if (p.payment_decisions_closed_at) return cabeza + 'Ya se sabe qué cursos siguen. Falta que se abra el formulario; te aviso por aquí.'
       return plazo(p.payment_closes_at, 'El plazo para confirmar o descartar tus cursos', `Hasta entonces decides en ${WEB_URL}, una sola vez.`)
@@ -292,6 +296,7 @@ const QUE_HACER: Record<string, string> = {
 function queHacer(p: Fila): string {
   if (p.state !== 'confirmacion_pago') return QUE_HACER[p.state] ?? ''
   if (p.payment_closed_at) return 'La lista y los precios ya son definitivos. Falta que se publique el horario guía.'
+  if (p.payment_corrections_closed_at) return 'Se están revisando las firmas de los formularios.'
   if (p.payment_form_opened_at) return `Envía el formulario con tus datos y tu consentimiento de pago firmado: el enlace está en ${WEB_URL}. Si no lo envías, sales de la lista.`
   if (p.payment_decisions_closed_at) return 'Ya se sabe qué cursos siguen. Falta que se abra el formulario.'
   return `Confirma o descarta cada curso en ${WEB_URL}, una sola vez. Si no respondes, sales de la lista.`
