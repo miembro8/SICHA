@@ -6,9 +6,12 @@ import Spinner from '../../../components/Spinner'
 import LoadError from '../../../components/LoadError'
 import { prettyPersonName } from '../../../shared/personName'
 import { schoolName } from '../../../shared/schoolName'
+import { CONTACT_EMAIL } from '../../../config/contact'
 import './my-data.css'
 
 const FIELDS = [['first_names', 'Nombres'], ['paternal_surname', 'Apellido paterno'], ['maternal_surname', 'Apellido materno']]
+
+const fmt = iso => new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
 
 /* Lo que SICHA sabe del alumno y saldrá en su orden de pago. No lo edita él: avisa y el administrador lo corrige. */
 export default function MyDataPage() {
@@ -56,14 +59,19 @@ export default function MyDataPage() {
                   {FIELDS.map(([key]) => prettyPersonName(data.report[key])).filter(Boolean).join(' ')}, {schoolOf(data.report.school_id)}.{data.report.note && ` «${data.report.note}»`}</span>
               </div>
             ) : data.checked_at ? <p><strong>✓ Ya revisaste tus datos.</strong></p>
-              : <p>Con estos datos saldrá tu orden de pago si llevas un curso de verano. ¿Están bien?</p>}
-            <div className="my-data__actions">
+              : !data.is_closed && <p>Con estos datos saldrá tu orden de pago si llevas un curso de verano. ¿Están bien?</p>}
+            <p className="u-muted">
+              {data.is_closed ? <>El plazo para avisar errores cerró el {fmt(data.closes_at)}. Si algo está mal, escribe a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</>
+                : data.closes_at ? <>Puedes avisar un error hasta el <strong>{fmt(data.closes_at)}</strong>, cuando cierra el formulario de pago.</>
+                : 'Puedes avisar un error hasta que cierre el formulario de pago del verano.'}
+            </p>
+            {!data.is_closed && <div className="my-data__actions">
               {!data.checked_at && !data.report && <Button disabled={saving} onClick={() => run(() => confirmMyData(data.names))}>Sí, están bien</Button>}
               <Button variant="ghost" disabled={saving} onClick={() => {
                 const from = data.report ?? { ...data.names, school_id: data.school_id }
                 setForm({ ...Object.fromEntries(FIELDS.map(([k]) => [k, prettyPersonName(from[k])])), school_id: from.school_id ?? '', note: data.report?.note ?? '' })
               }}>{data.report ? 'Cambiar mi aviso' : 'Hay un error'}</Button>
-            </div>
+            </div>}
           </>
         ) : (
           <form onSubmit={e => {
