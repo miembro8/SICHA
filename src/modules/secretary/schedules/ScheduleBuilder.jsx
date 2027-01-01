@@ -280,10 +280,8 @@ export default function ScheduleBuilder() {
       return `Ya dicta ${name} de ${s.start_time} a ${s.end_time}. Un docente no puede estar en dos lugares a la vez.`
     })
     const found = await checkSummerSlot(proposal.id, slot)
-    return {
-      blocks: [...own, ...found.filter(c => c.severity === 'regla').map(c => c.message)],
-      warnings: found.filter(c => c.severity !== 'regla').map(c => c.message)
-    }
+    // Cursos de ciclos distintos sí pueden cruzarse, aunque haya alumnos en los dos (Helfer, 1 ene)
+    return [...own, ...found.filter(c => c.severity === 'regla').map(c => c.message)]
   }
   function addSlot(newSlot) {
     setSlots(s => [...s, newSlot]); setDirty(true)
@@ -424,8 +422,8 @@ export default function ScheduleBuilder() {
         </div>
       )}
       {summerChecks.some(c => c.severity === 'aviso') && (
-        <div className="alert alert--warning">
-          <strong>Avisos (tú decides):</strong>
+        <div className="alert alert--info">
+          <strong>Para que lo sepas (no impide compartir):</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
             {summerChecks.filter(c => c.severity === 'aviso').map((c, i) => (
               <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
