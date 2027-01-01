@@ -76,14 +76,14 @@ export async function readReview(file) {
 }
 
 /* Cada alumno en un solo grupo. `match` solo está si además se subieron las respuestas de Google */
-export function matchReview(review, students, match, verdicts) {
+export function matchReview(review, students, match) {
   const byCode = new Map()
   for (const r of review) byCode.set(r.code, [...(byCode.get(r.code) ?? []), r])
   const confirmed = [], rejected = [], absent = []
   for (const s of students) {
     const mine = byCode.get(String(s.student_code ?? '').toUpperCase())
     if (match && !match.dataOf.has(s.student_id)) absent.push({ s, why: mine ? 'Está en el Excel, pero no envió el formulario' : '' })
-    else if (!mine) (match ? rejected : absent).push({ s, why: !match ? '' : verdicts[s.student_id] === 'out' ? 'lo dejaste fuera' : 'no está en este Excel' })
+    else if (!mine) (match ? rejected : absent).push({ s, why: !match ? '' : match.odd.has(s.student_id) ? 'debe corregir su respuesta' : 'no está en este Excel' })
     else if (new Set(mine.map(m => m.ok)).size > 1) rejected.push({ s, why: 'aparece dos veces, con marcas distintas' })
     else if (mine[0].ok) confirmed.push({ s })
     else rejected.push({ s, why: mine[0].note || (mine[0].ok === false ? 'marcó «No»' : mine[0].mark ? `escribió «${mine[0].mark}»` : 'sin marcar') })

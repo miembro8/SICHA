@@ -147,7 +147,6 @@
 .pay-review__count { font-size: 19px; text-align: right; }
 .pay-review__groups .is-ok .pay-review__count { color: var(--c-success); }
 .pay-review__groups .is-pending .pay-review__count { color: var(--c-warning); }
-.pay-review__verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
 .pay-access__body { margin-top: var(--sp-3); }
 
 /* Avisos de los alumnos sobre sus datos */

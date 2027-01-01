@@ -128,7 +128,7 @@ function CourseTable({ rows, demand, phase, onDownload }) {
 }
 
 /* Un alumno por fila: si envió el formulario, su consentimiento y la aprobación de su firma */
-function Signatures({ students, match, verdicts, saving, onApprove }) {
+function Signatures({ students, match, saving, onApprove }) {
   const [search, setSearch] = useState('')
   const [onlyPending, setOnlyPending] = useState(false)
   const pending = students.filter(s => !s.approved)
@@ -163,7 +163,7 @@ function Signatures({ students, match, verdicts, saving, onApprove }) {
                         <span className="pay-mark__state is-ok">✓ Firma aprobada</span>
                         <button type="button" className="admin__discard" disabled={saving} onClick={() => onApprove(s, false)}>Quitar aprobación</button>
                       </div>
-                    ) : verdicts[s.student_id] === 'out' ? 'Lo dejaste fuera' : sent?.fileUrl ? <Button size="sm" disabled={saving} onClick={() => onApprove(s, true)}>Aprobar firma</Button>
+                    ) : match?.odd.has(s.student_id) ? 'Debe corregir su respuesta' : sent?.fileUrl ? <Button size="sm" disabled={saving} onClick={() => onApprove(s, true)}>Aprobar firma</Button>
                       : match ? (s.isFixed ? 'Sigue por carta' : 'Sale al cerrar') : 'Sube las respuestas'}
                   </td>
                 </tr>
@@ -183,7 +183,6 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)          // { name, responses }: solo en memoria, se pierde al salir
-  const [verdicts, setVerdicts] = useState({})    // qué decidió el admin con cada respuesta que no coincide
   const [stored, setStored] = useState(new Map()) // datos de orden que los alumnos ya ven
   const [saving, setSaving] = useState(false)
   const fileRef = useRef(null)
@@ -229,7 +228,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   function pickFile(e) {
     const file = e.target.files[0]
     e.target.value = ''                           // para poder subir otra vez el mismo archivo
-    if (file) run(async () => { const responses = await readResponses(file); setForm({ name: file.name, responses }); setVerdicts({}) })
+    if (file) run(async () => { const responses = await readResponses(file); setForm({ name: file.name, responses }) })
   }
   const download = (list, suffix = '') => run(async () => {
     const { default: writeExcelFile } = await import('write-excel-file/browser')
@@ -308,7 +307,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
       <>
         {errorBox}
         <Card title="Paso 3 · Revisar el formulario">
-          <FormReview period={period} students={students} match={match} verdicts={verdicts} setVerdicts={setVerdicts} saving={saving} run={run}
+          <FormReview period={period} students={students} match={match} saving={saving} run={run}
             upload={upload} howTo={howTo} fileNote={fileNote} stored={stored}
             onShowData={list => run(async () => { await saveOrderData(period.id, orderRows(list, match.dataOf)); await loadStored() })}
             onApprove={(yes, no) => run(async () => {
@@ -317,7 +316,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
           <details className="pay-access">
             <summary>Alumnos y firmas, uno por uno ({students.length - unsigned} de {students.length} aprobadas)</summary>
             <div className="pay-access__body">
-              <Signatures students={students} match={match} verdicts={verdicts} saving={saving}
+              <Signatures students={students} match={match} saving={saving}
                 onApprove={(s, approved) => run(async () => { await approveSignature(period.id, s.student_id, approved); await load() })} />
             </div>
           </details>
