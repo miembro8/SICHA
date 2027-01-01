@@ -65,7 +65,6 @@ export default function FormReview({ period, students, match, saving, run, onApp
                 <div>
                   <strong>{prettyPersonName(s.student_name)}</strong> <span className="admin__muted">{s.student_code}</span>
                   {match.odd.get(s.student_id).map(r => <div key={r.title} className="admin__muted"><strong>{r.title}.</strong> {r.detail}</div>)}
-                  {match.dataOf.get(s.student_id).fileUrl && <a href={match.dataOf.get(s.student_id).fileUrl} target="_blank" rel="noopener noreferrer">Ver consentimiento ↗</a>}
                 </div>
               </li>
             ))}
