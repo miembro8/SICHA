@@ -7,7 +7,7 @@ import LetterTag from '../../../../components/LetterTag'
 import CourseTitle from '../../../../components/CourseTitle'
 import { dayName } from '../../../../shared/schedule/days'
 import { prettyCourseName } from '../../../../shared/courseName'
-import { formStage, isPast, paymentPhase } from '../../../../shared/paymentPhase'
+import { isPast, paymentPhase } from '../../../../shared/paymentPhase'
 import { useSummerDemand } from '../shared/useSummerDemand'
 import { soles } from '../shared/price'
 import GroupsNote from '../shared/GroupsNote'
@@ -19,9 +19,8 @@ const fmt = iso => new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', t
 const namesOf = list => new Intl.ListFormat('es').format(list.map(c => prettyCourseName(c.course_name) || c.course_code))
 
 const PILL = {
-  sin_decidir: ['is-pending', 'Sin decidir'], confirmo: ['is-ok', '✓ Lo confirmaste'], sin_confirmar: ['is-pending', 'Falta revisar tu firma'],
+  sin_decidir: ['is-pending', 'Sin decidir'], confirmo: ['is-ok', '✓ Lo confirmaste'], sin_confirmar: ['is-pending', 'Falta revisar tu formulario'],
   sigue: ['is-ok', '✓ Confirmado'], descarto: ['', 'Lo descartaste'], no_decidio: ['', 'Saliste: no respondiste a tiempo'],
-  no_corrigio: ['', 'Saliste: no llegó tu formulario correcto'],
   no_respondio: ['', 'Saliste de la lista'], curso_cerrado: ['', 'Se cerró: no llegó al mínimo. No se te cobra']
 }
 
@@ -158,9 +157,6 @@ export default function PaymentConfirmation({ period, checkStage }) {
   const isApproved = staying.length > 0 && staying.every(c => c.answer === 'sigue')
   const canDecide = isPending && isOpen
   const needsForm = phase === 'formulario' && staying.length > 0 && !isApproved
-  const stage = phase === 'formulario' ? formStage(period) : null
-  const fixBy = period.payment_corrections_close_at && !isPast(period.payment_corrections_close_at) ? <strong>{fmt(period.payment_corrections_close_at)}</strong> : null
-  const canFix = stage === 'corregir' && Boolean(fixBy)
   const until = isOpen && <strong>{fmt(period.payment_closes_at)}</strong>
   const going = staying.filter(c => !isClosing(c))
   const total = going.reduce((sum, c) => sum + Number(priceOf(c.course_id) ?? 0), 0)
@@ -171,10 +167,8 @@ export default function PaymentConfirmation({ period, checkStage }) {
     : going.length === 0 ? <><strong>Tu decisión ya está enviada.</strong> Tus cursos quedaron bajo el mínimo, así que no tendrás que llenar ningún formulario.</>
     : phase !== 'formulario' ? <><strong>{staying.every(c => c.has_letter) ? 'Tu lugar es fijo.' : 'Tu decisión ya está enviada.'}</strong> SICHA te avisará cuando puedas llenar tu formulario.</>
     : isApproved ? <><strong>Ya estás confirmado.</strong> No tienes que hacer nada más.</>
-    : isOpen ? <><strong>Ya puedes llenar tu formulario</strong> hasta el {until}.{staying.some(c => !c.has_letter) && ' Si no lo envías, sales de la lista.'}{fixBy && <> Si algo no coincide, podrás corregirlo hasta el {fixBy}.</>}</>
-    : canFix ? <><strong>¿Te avisamos que falta o que no coincide algo?</strong> Tienes hasta el {fixBy} para corregir o enviar tu formulario. Después sales de la lista. Si no recibiste ningún aviso, no tienes que hacer nada.</>
-    : stage === 'firmas' ? <><strong>Tu formulario está en revisión.</strong> Se está comparando tu documento firmado con tus datos. SICHA te avisará.</>
-    : <><strong>El plazo para enviar el formulario venció.</strong> El tercio estudiantil está revisando los que llegaron a tiempo.</>
+    : isOpen ? <><strong>Ya puedes llenar tu formulario</strong> hasta el {until}.{staying.some(c => !c.has_letter) && ' Si no lo envías, sales de la lista.'}</>
+    : <><strong>El plazo para enviar el formulario venció.</strong> Se están revisando los que llegaron a tiempo. SICHA te avisará.</>
 
   return (
     <div className="plan">
@@ -195,13 +189,13 @@ export default function PaymentConfirmation({ period, checkStage }) {
           </Card>
         )}
 
-        {needsForm && (isOpen || canFix) ? (
+        {needsForm && isOpen ? (
           <Card title="Tu formulario">
-            <p className="pay__form">Tus datos y tu consentimiento firmado, en un solo envío. Entra con tu correo <strong>UNI</strong>, el mismo con el que entras a SICHA.</p>
+            <p className="pay__form">Tu DNI, dirección, celular, banco y tu consentimiento firmado. Tu nombre y tus cursos ya los tiene SICHA. Entra con tu correo <strong>UNI</strong>, el mismo con el que entras a SICHA.</p>
             {period.payment_form_url
               ? <a className="btn btn--primary btn--md pay__open" href={period.payment_form_url} target="_blank" rel="noopener noreferrer">Abrir el formulario ↗</a>
               : <p className="u-muted">El enlace todavía no está disponible. Vuelve en un momento.</p>}
-            <p className="u-muted pay__note">{canFix ? 'Para corregir, entra al mismo enlace y edita tu respuesta. En la campanita dice qué dato no coincide.' : 'Si te equivocaste, puedes editar tu respuesta hasta que cierre. ¿Ya lo enviaste? Cuando se revise tu firma, aquí dirá «Confirmado».'}</p>
+            <p className="u-muted pay__note">Si te equivocaste, puedes editar tu respuesta hasta que cierre. ¿Ya lo enviaste? Cuando se revise, aquí dirá «Confirmado».</p>
           </Card>
         ) : going.length > 0 && phase !== 'formulario' && !isPending && (
           <Card title="Tu formulario">

@@ -236,7 +236,7 @@ export async function getPublishReadiness(periodId) {
 
 /* ---------- Confirmación final y orden de pago ---------- */
 /* Una fila por alumno y curso. is_dropped: el curso se cerró. answer: sin_decidir | confirmo | descarto | no_decidio |
-   no_corrigio (salió al cerrar las correcciones) | sin_confirmar (falta aprobar su firma) | sigue (aprobada) | no_respondio (salió al cerrar) | curso_cerrado */
+   sin_confirmar (falta aprobar su firma) | sigue (aprobada) | no_respondio (salió al cerrar) | curso_cerrado */
 export async function getPaymentList(periodId) {
   const [{ data, error }, checked] = await Promise.all([supabase.rpc('summer_payment_list', { p_period_id: periodId }), supabase.rpc('checked_names')])
   if (error ?? checked.error) throw error ?? checked.error
@@ -268,9 +268,9 @@ export async function getFormNotices(periodId) {
   if (error) throw error
   return new Map((data ?? []).map(r => [r.kind, r]))
 }
-/* Campanita a todos y Telegram a los conectados. rows: [{ student_id, detail }] */
-export async function notifyForm(periodId, kind, rows) {
-  const { error } = await supabase.rpc('notify_summer_form', { p_period_id: periodId, p_kind: kind, p_rows: rows })
+/* Recuerda enviar el formulario: campanita a todos y Telegram a los conectados */
+export async function remindForm(periodId, studentIds) {
+  const { error } = await supabase.rpc('notify_summer_form', { p_period_id: periodId, p_kind: 'falta', p_rows: studentIds.map(student_id => ({ student_id })) })
   if (error) throw error
 }
 export async function clearOrderData(periodId) {
@@ -284,17 +284,10 @@ export async function openPaymentForm(periodId) {
   if (error) throw error
 }
 
-/* Salen quienes no enviaron el formulario o no lo corrigieron (outIds) y se cierran los cursos bajo su mínimo sin carta */
-export async function closeCorrections(periodId, outIds) {
-  const { error } = await supabase.rpc('close_summer_corrections', { p_period_id: periodId, p_out: outIds })
-  if (error) throw error
-}
-
-/* La firma vale para todos los cursos del alumno. Varias a la vez, según el Excel revisado: o se aplican todas o ninguna */
-export async function approveSignatures(periodId, approved, removed) {
-  const { error } = await supabase.rpc('apply_summer_signatures', {
-    p_period_id: periodId, p_approved: approved, p_removed: removed
-  })
+/* Resultado de la revisión: quedan aprobados los confirmados, y de los demás se guarda el motivo para decírselo al cerrar.
+   rows: [{ student_id, ok, note }], todos los que enviaron el formulario */
+export async function saveReview(periodId, rows) {
+  const { error } = await supabase.rpc('save_summer_review', { p_period_id: periodId, p_rows: rows })
   if (error) throw error
 }
 

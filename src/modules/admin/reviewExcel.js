@@ -3,20 +3,29 @@ import { prettyCourseName } from '../../shared/courseName'
 import { prettyPersonName } from '../../shared/personName'
 import { clean, plain, readRows } from './formResponses'
 
-/* El Excel que revisa quien genera las órdenes de pago: una fila por alumno que envió el formulario, y dos columnas
-   para que marque si está bien. Después se sube el mismo archivo. Todo en el navegador, como las respuestas. */
+/* El Excel que revisa quien genera las órdenes de pago: una fila por alumno que envió el formulario, con los datos de
+   SICHA y los del formulario juntos, y dos columnas para que marque si está bien. Después se sube el mismo archivo. */
 const OK_COLUMN = '¿Todo bien?'
 const NOTE_COLUMN = 'Observación'
 const COLUMNS = [
-  ['Código', 13, s => s.student_code],
-  ['Alumno', 36, s => prettyPersonName(s.student_name)],
-  ['DNI', 13, (s, d) => d.document_number],
-  ['Cursos en SICHA', 38, s => s.courses.map(c => prettyCourseName(c.course_name)).join('\n')],
-  ['Consentimiento', 17, (s, d) => (d.fileUrl ? 'Abrir' : 'Sin archivo')],
+  ['Código', 12, s => s.student_code],
+  ['Nombres', 22, s => prettyPersonName(s.first_names)],
+  ['Paterno', 15, s => prettyPersonName(s.paternal_surname)],
+  ['Materno', 15, s => prettyPersonName(s.maternal_surname)],
+  ['Cursos', 32, s => s.courses.map(c => prettyCourseName(c.course_name)).join('\n')],
+  ['DNI', 12, (s, d) => d.document_number],
+  ['Dirección', 30, (s, d) => d.address],
+  ['Celular', 12, (s, d) => d.phone],
+  ['Banco', 12, (s, d) => d.bank],
+  ['Consentimiento', 16, (s, d) => (d.fileUrl ? 'Abrir' : 'Sin archivo')],
   [OK_COLUMN, 13, () => null],
   [NOTE_COLUMN, 36, () => null]
 ]
-const LINK = 4, MARK = 5                          // posición de «Consentimiento» y «¿Todo bien?»
+// Posición de la primera columna del formulario, de «Consentimiento» y de «¿Todo bien?», con sus letras en Excel
+const FORM = 5, LINK = 9, MARK = 10
+const letter = i => String.fromCharCode(65 + i)
+// Verde: lo pone SICHA. Azul: viene del formulario. Amarillo: lo llena quien revisa
+const colorOf = (i, header) => (i >= MARK ? (header ? '#FFE08A' : '#FFF7D6') : i >= FORM ? (header ? '#BFDBFE' : '#EFF6FF') : header ? '#E2EFDA' : undefined)
 const border = { borderStyle: 'thin', borderColor: '#A6A6A6' }
 const SHEET = 'xl/worksheets/sheet{id}.xml'
 const LINK_TYPE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink'
@@ -28,8 +37,8 @@ const reviewFeature = urls => ({
       [SHEET]: {
         transform: xml => {
           const last = urls.length + 1
-          const list = `<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Sí o No" error="Elige Sí o No de la lista." sqref="F2:F${last}"><formula1>"Sí,No"</formula1></dataValidation></dataValidations>`
-          const links = urls.map((u, i) => (u ? `<hyperlink ref="E${i + 2}" r:id="rId-consentimiento-${i}"/>` : '')).join('')
+          const list = `<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Sí o No" error="Elige Sí o No de la lista." sqref="${letter(MARK)}2:${letter(MARK)}${last}"><formula1>"Sí,No"</formula1></dataValidation></dataValidations>`
+          const links = urls.map((u, i) => (u ? `<hyperlink ref="${letter(LINK)}${i + 2}" r:id="rId-consentimiento-${i}"/>` : '')).join('')
           let out = insertInOrder(xml, SHEET, 'worksheet', list)
           if (!links) return out
           if (!/<worksheet[^>]*xmlns:r=/.test(out)) out = out.replace('<worksheet', '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"')
@@ -48,8 +57,8 @@ const reviewFeature = urls => ({
 export function reviewWorkbook(students, dataOf) {
   const cell = (value, i, header) => ({
     value: value || null, type: value ? String : undefined, wrap: true, alignVertical: 'center', ...border,
-    ...(i >= MARK && { backgroundColor: header ? '#FFE08A' : '#FFF7D6' }),
-    ...(header && { fontWeight: 'bold', ...(i < MARK && { backgroundColor: '#E2EFDA' }) }),
+    ...(colorOf(i, header) && { backgroundColor: colorOf(i, header) }),
+    ...(header && { fontWeight: 'bold' }),
     ...(i === MARK && { align: 'center' }),
     ...(!header && i === LINK && value === 'Abrir' && { textColor: '#0563C1', textDecoration: { underline: true } })
   })
@@ -75,18 +84,18 @@ export async function readReview(file) {
   })
 }
 
-/* Cada alumno en un solo grupo. `match` solo está si además se subieron las respuestas de Google */
-export function matchReview(review, students, match) {
+/* Cada alumno en un solo grupo. `sentIds`: quienes enviaron el formulario */
+export function matchReview(review, students, sentIds) {
   const byCode = new Map()
   for (const r of review) byCode.set(r.code, [...(byCode.get(r.code) ?? []), r])
   const confirmed = [], rejected = [], absent = []
   for (const s of students) {
     const mine = byCode.get(String(s.student_code ?? '').toUpperCase())
-    if (match && !match.dataOf.has(s.student_id)) absent.push({ s, why: mine ? 'Está en el Excel, pero no envió el formulario' : '' })
-    else if (!mine) (match ? rejected : absent).push({ s, why: !match ? '' : match.odd.has(s.student_id) ? 'debe corregir su respuesta' : 'no está en este Excel' })
+    if (!sentIds.has(s.student_id)) absent.push({ s })
+    else if (!mine) rejected.push({ s, why: 'no está en el Excel revisado' })
     else if (new Set(mine.map(m => m.ok)).size > 1) rejected.push({ s, why: 'aparece dos veces, con marcas distintas' })
     else if (mine[0].ok) confirmed.push({ s })
-    else rejected.push({ s, why: mine[0].note || (mine[0].ok === false ? 'marcó «No»' : mine[0].mark ? `escribió «${mine[0].mark}»` : 'sin marcar') })
+    else rejected.push({ s, why: mine[0].note || (mine[0].ok === false ? 'marcado con «No», sin motivo' : mine[0].mark ? `dice «${mine[0].mark}» en lugar de Sí o No` : 'sin marcar') })
   }
   const known = new Set(students.map(s => String(s.student_code ?? '').toUpperCase()))
   return { confirmed, rejected, absent, unknown: [...byCode.keys()].filter(c => !known.has(c)) }

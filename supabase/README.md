@@ -48,7 +48,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261231060000_etapas_sin_retroceso` | Las etapas del verano solo avanzan: un disparador rechaza volver a una anterior. |
 | `20261231070000_cierre_por_fecha` | Los sondeos cierran solos en su fecha (`close_due_surveys`, cada minuto) o antes con el botón. El sondeo 2 sigue abierto si falta docente, horario o precio. El plazo para cambiar empieza al cerrar y dura `change_minutes` (12 horas por defecto). |
 | `20261231080000_telegram_personal` | «Conectar mi Telegram» con un código de un solo uso, y avisos del administrador a quienes no enviaron el formulario o deben corregirlo (campanita y Telegram). Después hay que desplegar `telegram-negrita`. |
-| `20261231090000_fecha_de_correccion` | Fecha máxima para corregir el formulario de pago. Al vencer, el administrador cierra las correcciones: sale quien no envió o no corrigió, y se cierran los cursos bajo su mínimo sin carta. Las firmas se aprueban después. |
+| `20261231090000_una_sola_revision` | El formulario pide solo DNI, dirección, celular, banco y consentimiento. `save_summer_review` guarda juntos los confirmados y el motivo de los demás, según el Excel que devuelve quien genera las órdenes de pago; reemplaza a `apply_summer_signatures`. |
 
 ## Reglas que hace cumplir la base
 

@@ -1,15 +1,13 @@
 import { shortDate } from './localDate'
 
-const ORDER = ['enviar', 'corregir', 'firmas', 'cerrar']
+const ORDER = ['formulario', 'revision', 'cierre']
 
-/* Del formulario a la orden de pago: dónde está y hasta cuándo */
+/* Del formulario a la orden de pago: en qué etapa está */
 export default function FormSteps({ period, current }) {
-  const until = iso => (iso ? `Hasta el ${shortDate(iso)}` : 'Falta la fecha')
   const steps = [
-    ['enviar', 'Enviar', until(period.payment_closes_at)],
-    ['corregir', 'Corregir', period.payment_corrections_closed_at ? `Cerró el ${shortDate(period.payment_corrections_closed_at)}` : until(period.payment_corrections_close_at)],
-    ['firmas', 'Revisar firmas', 'Sin fecha'],
-    ['cerrar', 'Cerrar', 'Con tu botón']
+    ['formulario', 'Formulario', `Hasta el ${shortDate(period.payment_closes_at)}`],
+    ['revision', 'Revisión', 'Hasta que la señorita termine'],
+    ['cierre', 'Cierre', 'Con tu botón']
   ]
   return (
     <ol className="form-steps">
