@@ -35,7 +35,7 @@ export function dayClasses(rows, day) {
 const nameOf = r => [prettyCourseName(r.course_name), r.group_label].filter(Boolean).join(', ')
 
 /* Dónde cabe `course` en un día, en tramos exactos. Las mismas reglas que al agregar un bloque (summer_check_slot), menos el aula.
-   → [{ start, end, label, tone: 'own' | 'no' | 'warn' | 'free', reasons: [] }] */
+   → [{ start, end, label, tone: 'own' | 'no' | 'free', reasons: [] }]. Con 'free', `reasons` solo informa: ciclos distintos sí pueden cruzarse */
 export function fitDay(course, rows, pairs, day, { from, to }) {
   const classes = dayClasses(rows, day)
   const cuts = [...new Set([from, to, ...classes.flatMap(c => [c.start, c.end])])].filter(m => m >= from && m <= to).sort((a, b) => a - b)
@@ -51,12 +51,12 @@ export function fitDay(course, rows, pairs, day, { from, to }) {
 
 function fitAt(course, busy, pairs) {
   if (busy.some(r => r.section_id === course.section_id)) return { tone: 'own', reasons: [] }
-  const no = [], warn = []
+  const no = [], info = []
   for (const r of busy) {
     const pair = pairs.get(`${course.course_id}|${r.course_id}`)
     if (r.teacher_name === course.teacher_name) no.push(`El docente dicta ${nameOf(r)}`)
     else if (pair?.cycle) no.push(`${nameOf(r)} es del mismo ciclo (${pair.cycle}.º)`)
-    else if (pair?.students) warn.push(`${pair.students === 1 ? '1 alumno lleva' : `${pair.students} alumnos llevan`} también ${nameOf(r)}`)
+    else if (pair?.students) info.push(`${pair.students === 1 ? '1 alumno lleva' : `${pair.students} alumnos llevan`} también ${nameOf(r)}`)
   }
-  return no.length ? { tone: 'no', reasons: no } : warn.length ? { tone: 'warn', reasons: warn } : { tone: 'free', reasons: [] }
+  return no.length ? { tone: 'no', reasons: no } : { tone: 'free', reasons: info }
 }

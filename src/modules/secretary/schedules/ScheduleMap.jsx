@@ -8,7 +8,7 @@ import { prettyCourseName } from '../../../shared/courseName'
 import { dayClasses, fitDay, mapRange } from './scheduleMap'
 
 const SCHOOLS = { EPIES: 'Estadística', EPIEC: 'Económica' }
-const FIT = { own: '● Ya tiene clase', no: '✕ No se puede', warn: '! Se puede, con aviso', free: '✓ Libre' }
+const FIT = { own: '● Ya tiene clase', no: '✕ No se puede', free: '✓ Libre' }
 const FIXED = ['confirmacion_pago', 'horario_publicado', 'cerrado']     // ya no se agregan bloques
 const scheduleLink = r => `/secretaria/horarios/${encodeURIComponent(r.teacher_name)}`
 
@@ -108,8 +108,8 @@ export default function ScheduleMap({ period, rows }) {
           </div>
           {course && pairs && (
             <WeekMap range={range} label={`Horas libres para ${optionText(course)}`} renderDay={(day, place) => fitDay(course, rows, pairs, day, range).map(p => (
-              <div key={p.start} className={`map__fit is-${p.tone}`} style={place(p.start, p.end)} title={[FIT[p.tone], p.label, ...p.reasons].join(' · ')}>
-                <strong>{FIT[p.tone]}</strong>
+              <div key={p.start} className={`map__fit is-${p.tone}`} style={place(p.start, p.end)} title={[p.label, ...p.reasons].join(' · ')}>
+                <strong>{p.tone === 'free' && p.reasons.length ? '✓ Se puede' : FIT[p.tone]}</strong>
                 <span>{p.label}</span>
                 {p.reasons.map(t => <span key={t}>{t}</span>)}
               </div>
