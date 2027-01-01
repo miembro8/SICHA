@@ -48,10 +48,11 @@ export function parseResponses(rows) {
 
 const words = t => plain(t).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean)
 const isSameSurname = (a, b) => words(a).join('') === words(b).join('')
+const mismatch = (mine, theirs) => `Se tiene registrado «${mine || 'vacío'}», pero llenó el formulario con «${theirs || 'nada'}».`
 /* Lo escrito contra lo que tiene SICHA. Puede faltar un nombre («Ana» por «Ana Lucía»), pero no sobrar otro */
 function nameProblems(d, s) {
   const known = words(s.first_names), first = words(d.first_names)
-  const said = (label, mine, theirs) => ({ title: `${label} no coincide`, detail: `En SICHA es «${prettyPersonName(mine) || 'vacío'}», pero escribió «${theirs || 'nada'}».` })
+  const said = (label, mine, theirs) => ({ title: `${label} no coincide`, detail: mismatch(prettyPersonName(mine), prettyPersonName(theirs)) })
   return [
     !(first.length > 0 && first.every(w => known.includes(w))) && said('El nombre', s.first_names, d.first_names),
     !isSameSurname(d.paternal_surname, s.paternal_surname) && said('El apellido paterno', s.paternal_surname, d.paternal_surname),
@@ -94,8 +95,9 @@ export function matchResponses(responses, list) {
     const twins = (sameDocument.get(d.document_number) ?? []).filter(x => x !== id).map(x => prettyPersonName(byId.get(x).student_name))
     const bad = dataProblems(d)
     const reasons = [
+      // Solo puede pasar si el formulario no está restringido a la lista de correos
       !d.isOwn && { title: 'Respondió con otro correo', detail: `Escribió el código ${d.code}, que en SICHA es de ${s.email}, pero respondió desde ${d.email || 'un correo que no se ve'}.` },
-      d.isOwn && d.code !== String(s.student_code ?? '').toUpperCase() && { title: 'El código no es de esa cuenta', detail: `${s.email} es ${s.student_code} en SICHA, pero escribió ${d.code || 'nada'}${nameByCode.has(d.code) ? `, que es de ${prettyPersonName(nameByCode.get(d.code))}` : ''}.` },
+      d.isOwn && d.code !== String(s.student_code ?? '').toUpperCase() && { title: 'El código no coincide', detail: `${mismatch(s.student_code, d.code)}${nameByCode.has(d.code) ? ` Ese código es de ${prettyPersonName(nameByCode.get(d.code))}.` : ''}` },
       ...nameProblems(d, s),
       bad.length > 0 && { title: 'Hay datos mal escritos', detail: `Revisa ${new Intl.ListFormat('es').format(bad)}.` },
       twins.length > 0 && { title: 'El DNI se repite', detail: `${d.document_number} también está en la respuesta de ${twins.join(' y ')}.` }
