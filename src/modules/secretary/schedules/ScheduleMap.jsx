@@ -13,7 +13,7 @@ const FIXED = ['confirmacion_pago', 'horario_publicado', 'cerrado']     // ya no
 const scheduleLink = r => `/secretaria/horarios/${encodeURIComponent(r.teacher_name)}`
 
 const HOUR_PX = 48
-const LANE_PX = 104          // ancho mínimo de cada curso cuando varios van a la misma hora
+const LANE_PX = 92          // ancho mínimo de cada curso cuando varios van a la misma hora
 
 /* Semana con las horas a la izquierda. `renderDay(día, place)`: place(inicio, fin) da la posición exacta; `lanes`: cursos a la vez por día */
 function WeekMap({ range, label, lanes = [], renderDay }) {
@@ -21,7 +21,7 @@ function WeekMap({ range, label, lanes = [], renderDay }) {
   const place = (start, end) => ({ top: (start - range.from) / 60 * HOUR_PX, height: (end - start) / 60 * HOUR_PX - 2 })
   return (
     <div className="map__scroll">
-      <div className="map" role="group" aria-label={label} style={{ gridTemplateColumns: `48px ${DAYS.map((_, i) => `minmax(${Math.max(124, (lanes[i] ?? 1) * LANE_PX)}px, 1fr)`).join(' ')}` }}>
+      <div className="map" role="group" aria-label={label} style={{ gridTemplateColumns: `48px ${DAYS.map((_, i) => `minmax(${Math.max(104, (lanes[i] ?? 1) * LANE_PX)}px, 1fr)`).join(' ')}` }}>
         <div className="map__hours" aria-hidden="true" style={{ height: hours.length * HOUR_PX }}>
           {hours.map((h, i) => <span key={h} style={{ top: i * HOUR_PX }}>{String(h).padStart(2, '0')}:00</span>)}
         </div>
