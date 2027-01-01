@@ -81,6 +81,8 @@
 .stage-checks .is-pending::before { content: '!'; left: 5px; color: var(--c-warning); }
 .stage-confirm { display: grid; gap: var(--sp-2); width: min(100%, 460px); box-sizing: border-box; padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-primary-soft); font-size: var(--fs-sm); }
 .stage-confirm__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* Mientras se confirma una acción, la otra opción no se ofrece */
+.data-reports .stage-confirm ~ .btn { display: none; }
 
 /* Historial de cambios */
 .history { list-style: none; margin: 0; padding: 0; }
@@ -147,7 +149,7 @@
 .pay-review__groups .is-ok .pay-review__count { color: var(--c-success); }
 .pay-review__groups .is-pending .pay-review__count { color: var(--c-warning); }
 
-.pay-copies { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-copies { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .form-steps { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .form-steps li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--c-border-soft); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text-muted, inherit); font-size: var(--fs-sm); }
 .form-steps .is-current { border: 2px solid var(--c-primary); color: var(--c-text); }
