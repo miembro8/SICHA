@@ -31,7 +31,7 @@ export async function getScheduleBoard(period) {
       .select('section_id, section_code, course_id, course_code, course_name, cycle, teacher_name, school_code, slots')
       .eq('period_id', period.id).order('course_name').order('section_code'),
     supabase.from('schedule_proposals')
-      .select('id, teacher_name, status, version, shared_at, returned_at, proposal_slots (section_id, day_of_week, start_time, end_time)')
+      .select('id, teacher_name, status, version, shared_at, returned_at, proposal_slots (section_id, day_of_week, start_time, end_time, classrooms (name))')
       .eq('period_id', period.id).order('version')
   ])
   if (secs.error) throw secs.error
@@ -47,9 +47,26 @@ export async function getScheduleBoard(period) {
       // Verano: sin letra; dos grupos del mismo curso se distinguen como «Grupo 1» y «Grupo 2»
       section_code: isSummer ? null : s.section_code,
       group_label: isSummer && siblings.length > 1 ? `Grupo ${siblings.indexOf(s) + 1}` : null,
+      slots: slots.map(x => ({ day_of_week: x.day_of_week, start_time: hhmm(x.start_time), end_time: hhmm(x.end_time), classroom_name: x.classrooms?.name ?? x.classroom_name ?? null })),
       schedule_text: [...slots].sort(byTime).map(slotText).join(', ')
     }
   })
+}
+
+/* Verano: escuela y ciclo de cada curso → Map course_id → [{ school, cycle }] */
+export async function getCoursePlans(courseIds) {
+  const { data, error } = await supabase.from('v_plan_courses').select('course_id, school_code, cycle').in('course_id', [...new Set(courseIds)])
+  if (error) throw error
+  const map = new Map()
+  for (const r of data ?? []) map.set(r.course_id, [...(map.get(r.course_id) ?? []), { school: r.school_code, cycle: r.cycle }])
+  return map
+}
+
+/* Verano: cursos del mismo ciclo o con alumnos en común → Map 'a|b' → { cycle, students } */
+export async function getCoursePairs(periodId) {
+  const { data, error } = await supabase.rpc('summer_course_pairs', { p_period_id: periodId })
+  if (error) throw error
+  return new Map((data ?? []).map(r => [`${r.course_a}|${r.course_b}`, r]))
 }
 
 /* ---------- Horario de un docente ---------- */

@@ -51,6 +51,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261231090000_una_sola_revision` | El formulario pide solo DNI, dirección, celular, banco y consentimiento. `save_summer_review` guarda juntos los confirmados y el motivo de los demás, según el Excel que devuelve quien genera las órdenes de pago; reemplaza a `apply_summer_signatures`. |
 | `20261231100000_fecha_de_mis_datos` | «Mis datos»: el alumno puede confirmar o avisar errores hasta que cierra el formulario de pago (`my_data_deadline`). |
 | `20261231110000_cruce_con_borrador_bloquea` | «Armar horarios» en verano: no entra un bloque que choca con un curso del mismo ciclo o con un aula ocupada, aunque el otro horario no se haya compartido. |
+| `20261231120000_mapa_de_horarios` | `summer_course_pairs`: cursos abiertos del mismo ciclo o con alumnos en común, para el mapa de horarios de la secretaría. |
 
 ## Reglas que hace cumplir la base
 
