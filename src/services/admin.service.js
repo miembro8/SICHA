@@ -284,15 +284,7 @@ export async function openPaymentForm(periodId) {
   if (error) throw error
 }
 
-/* La firma vale para todos los cursos que confirmó el alumno */
-export async function approveSignature(periodId, studentId, approved) {
-  const { error } = await supabase.rpc('approve_summer_signature', {
-    p_period_id: periodId, p_student_id: studentId, p_approved: approved
-  })
-  if (error) throw error
-}
-
-/* Varias a la vez, según el Excel revisado: o se aplican todas o ninguna */
+/* La firma vale para todos los cursos del alumno. Varias a la vez, según el Excel revisado: o se aplican todas o ninguna */
 export async function approveSignatures(periodId, approved, removed) {
   const { error } = await supabase.rpc('apply_summer_signatures', {
     p_period_id: periodId, p_approved: approved, p_removed: removed
