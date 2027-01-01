@@ -1,6 +1,6 @@
 import CourseName from '../../components/CourseName'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { approveSignature, approveSignatures, clearOrderData, closePayment, getOrderData, getPaymentList, openPaymentForm, saveOrderData, updatePeriod } from '../../services/admin.service'
+import { approveSignatures, clearOrderData, closePayment, getOrderData, getPaymentList, openPaymentForm, saveOrderData, updatePeriod } from '../../services/admin.service'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import LetterTag from '../../components/LetterTag'
@@ -127,56 +127,6 @@ function CourseTable({ rows, demand, phase, onDownload }) {
   )
 }
 
-/* Un alumno por fila: si envió el formulario, su consentimiento y la aprobación de su firma */
-function Signatures({ students, match, saving, onApprove }) {
-  const [search, setSearch] = useState('')
-  const [onlyPending, setOnlyPending] = useState(false)
-  const pending = students.filter(s => !s.approved)
-  const visible = (onlyPending ? pending : students).filter(s => matches(s, plain(search.trim())))
-  return (
-    <>
-      <div className="pay-sign__tools">
-        <input className="form-input pay-mark__search" type="search" aria-label="Buscar alumno" placeholder="Buscar por nombre o código"
-          value={search} onChange={e => setSearch(e.target.value)} />
-        <label><input type="checkbox" checked={onlyPending} onChange={e => setOnlyPending(e.target.checked)} /> Solo las que faltan ({pending.length})</label>
-      </div>
-      <div className="admin__table pay-sign">
-        <table className="tbl">
-          <thead><tr><th>Alumno</th><th>Cursos que confirmó</th><th>Formulario</th><th>Consentimiento</th><th>Tu revisión</th></tr></thead>
-          <tbody>
-            {visible.map(s => {
-              const sent = match?.dataOf.get(s.student_id)
-              return (
-                <tr key={s.student_id}>
-                  <td><strong>{prettyPersonName(s.student_name)}</strong><div className="admin__muted">{s.student_code}</div></td>
-                  <td data-label="Cursos">{s.courses.map(c => <div key={c.course_id}><CourseName name={c.course_name} code={c.course_code} /></div>)}</td>
-                  <td data-label="Formulario">
-                    {sent ? <span className="pay-mark__state is-ok">Enviado</span> : match ? <span className="pay-mark__state is-pending">No lo envió</span> : '—'}
-                    {sent && !sent.isOwn && <div className="admin__muted">Con otro correo: {sent.email || 'sin correo'}</div>}
-                  </td>
-                  <td data-label="Consentimiento">
-                    {sent?.fileUrl ? <a href={sent.fileUrl} target="_blank" rel="noopener noreferrer">Ver consentimiento ↗</a> : sent ? 'Sin archivo' : '—'}
-                  </td>
-                  <td data-label="Tu revisión">
-                    {s.approved ? (
-                      <div className="pay-mark__actions">
-                        <span className="pay-mark__state is-ok">✓ Firma aprobada</span>
-                        <button type="button" className="admin__discard" disabled={saving} onClick={() => onApprove(s, false)}>Quitar aprobación</button>
-                      </div>
-                    ) : match?.odd.has(s.student_id) ? 'Debe corregir su respuesta' : sent?.fileUrl ? <Button size="sm" disabled={saving} onClick={() => onApprove(s, true)}>Aprobar firma</Button>
-                      : match ? (s.isFixed ? 'Sigue por carta' : 'Sale al cerrar') : 'Sube las respuestas'}
-                  </td>
-                </tr>
-              )
-            })}
-            {visible.length === 0 && <tr><td colSpan={5} className="admin__muted">{onlyPending && !search ? 'No falta ninguna firma.' : 'Ningún alumno coincide.'}</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </>
-  )
-}
-
 /* Confirmación final, un paso a la vez: decisiones de los alumnos, acceso al formulario, firmas, cierre y el Excel para
    el área que genera las órdenes de pago. `demand`: cursos con su mínimo; cambia en vivo y entonces se vuelve a consultar. */
 export default function PaymentList({ period, demand, onPeriodChange }) {
@@ -190,6 +140,8 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const load = () => getPaymentList(period.id).then(r => { setRows(r); setError(null) })
   const loadStored = () => getOrderData(period.id).then(setStored)
   useEffect(() => { if (period.payment_form_opened_at) loadStored().catch(e => setError(e.message)) }, [period.id, period.payment_form_opened_at])
+  // Lo que lee y arma los Excel se trae al entrar: si SICHA se actualiza después, la página abierta sigue funcionando
+  useEffect(() => { import('write-excel-file/browser').catch(() => {}); import('read-excel-file/universal-single-thread').catch(() => {}) }, [])
   useEffect(() => {
     let alive = true
     getPaymentList(period.id).then(r => { if (alive) { setRows(r); setError(null) } }, e => alive && setError(e.message))
@@ -222,7 +174,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
 
   async function run(action) {
     setSaving(true); setError(null)
-    try { await action() } catch (e) { setError(e.message) } finally { setSaving(false) }
+    try { await action() } catch (e) { setError(/dynamically imported|importing a module/i.test(e.message) ? 'SICHA se actualizó mientras tenías esta página abierta. Recárgala con Ctrl+F5 y vuelve a subir el Excel.' : e.message) } finally { setSaving(false) }
   }
   const runAndReload = action => run(async () => { await action(); await onPeriodChange(); await load() })
   function pickFile(e) {
@@ -313,13 +265,6 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
             onApprove={(yes, no) => run(async () => {
               try { await approveSignatures(period.id, yes, no) } finally { await load() }
             })} />
-          <details className="pay-access">
-            <summary>Alumnos y firmas, uno por uno ({students.length - unsigned} de {students.length} aprobadas)</summary>
-            <div className="pay-access__body">
-              <Signatures students={students} match={match} saving={saving}
-                onApprove={(s, approved) => run(async () => { await approveSignature(period.id, s.student_id, approved); await load() })} />
-            </div>
-          </details>
           <details className="pay-access">
             <summary>Correos con acceso y enlace del formulario</summary>
             <div className="pay-step">
