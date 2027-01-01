@@ -47,6 +47,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261231050000_mis_datos_de_orden` | `summer_order_data`: DNI, dirección, celular y banco para la orden de pago. Solo los ven el alumno y el administrador; se borran al terminar el verano. |
 | `20261231060000_etapas_sin_retroceso` | Las etapas del verano solo avanzan: un disparador rechaza volver a una anterior. |
 | `20261231070000_cierre_por_fecha` | Los sondeos cierran solos en su fecha (`close_due_surveys`, cada minuto) o antes con el botón. El sondeo 2 sigue abierto si falta docente, horario o precio. El plazo para cambiar empieza al cerrar y dura `change_minutes` (12 horas por defecto). |
+| `20261231080000_telegram_personal` | «Conectar mi Telegram» con un código de un solo uso, y avisos del administrador a quienes no enviaron el formulario o deben corregirlo (campanita y Telegram). Después hay que desplegar `telegram-negrita`. |
 
 ## Reglas que hace cumplir la base
 

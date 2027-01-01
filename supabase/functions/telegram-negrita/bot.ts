@@ -20,6 +20,7 @@ export const COMMANDS = [
   { command: 'web', description: 'Abrir SICHA en el navegador' },
   { command: 'silenciar', description: 'Dejar de recibir avisos automáticos' },
   { command: 'activar', description: 'Volver a recibir avisos automáticos' },
+  { command: 'desconectar', description: 'Separar este chat de tu cuenta de SICHA' },
 ]
 
 import { TOPICS } from './faq.ts'
@@ -405,11 +406,24 @@ export async function responder(cmd: string, db: Deps['db']) {
 }
 
 // Avisos automáticos: quien escribe en privado queda suscrito. Un fallo aquí no debe dejar sin respuesta.
-async function suscripcion(db: Deps['db'], chatId: number, cmd: string, codigo: string | null) {
+async function suscripcion(db: Deps['db'], chatId: number, cmd: string, codigo: string | null, conexion: string | null) {
   try {
+    if (conexion) {
+      const { data: quien, error } = await db.rpc('telegram_vincular', { p_chat_id: chatId, p_codigo: conexion })
+      if (error) throw error
+      if (quien) {
+        return { text: `✅ <b>Listo, este chat quedó conectado con SICHA</b>\n\nEres <b>${esc(quien)}</b>. Te escribiré por aquí cuando algo dependa de ti.\n\nSi no eres tú, usa /desconectar.` }
+      }
+    }
     const { data, error } = await db.rpc('telegram_registrar', { p_chat_id: chatId, p_codigo: codigo })
     if (error) throw error
+    if (conexion) return { text: `❌ Ese enlace ya se usó o venció. Vuelve a pulsar «Conectar mi Telegram» en ${WEB_URL}/negrita` }
     if (data) return { text: '🧪 Listo: este chat recibirá los avisos de prueba.' }
+    if (cmd === 'desconectar') {
+      const { error: e } = await db.from('telegram_vinculos').delete().eq('chat_id', chatId)
+      if (e) throw e
+      return { text: '👌 Listo, este chat ya no está conectado a ninguna cuenta de SICHA. Seguirás recibiendo los avisos generales; para dejarlos usa /silenciar.' }
+    }
     if (cmd === 'silenciar' || cmd === 'activar') {
       const { error: e } = await db.from('telegram_suscriptores').update({ activo: cmd === 'activar' }).eq('chat_id', chatId)
       if (e) throw e
@@ -419,7 +433,7 @@ async function suscripcion(db: Deps['db'], chatId: number, cmd: string, codigo: 
     }
   } catch (e) {
     console.error('Error guardando la suscripción', e)
-    if (cmd === 'silenciar' || cmd === 'activar') return { text: 'Uy, no pude guardar el cambio 😿. Intenta de nuevo en unos minutos.' }
+    if (conexion || ['silenciar', 'activar', 'desconectar'].includes(cmd)) return { text: 'Uy, no pude guardar el cambio 😿. Intenta de nuevo en unos minutos.' }
   }
   return null
 }
@@ -437,6 +451,7 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
   let cmd = ''
   let privado = false
   let codigo: string | null = null
+  let conexion: string | null = null
 
   if (update.callback_query) {
     const q = update.callback_query
@@ -450,6 +465,7 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
     cmd = comando(update.message.text)
     privado = update.message.chat.type === 'private'
     codigo = update.message.text.match(/^\/start prueba_(\w+)$/)?.[1] ?? null
+    conexion = update.message.text.match(/^\/start c_(\w+)$/)?.[1] ?? null
     // En grupos solo respondemos a comandos, para no interrumpir conversaciones
     if (!cmd && update.message.chat.type !== 'private') return
   } else {
@@ -459,7 +475,7 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
 
   let msg
   try {
-    msg = (privado ? await suscripcion(db, chatId, cmd, codigo) : null) ?? await responder(cmd, db)
+    msg = (privado ? await suscripcion(db, chatId, cmd, codigo, conexion) : null) ?? await responder(cmd, db)
   } catch (e) {
     console.error('Error consultando SICHA', e)
     msg = { text: 'Uy, no pude consultar SICHA en este momento 😿. Intenta de nuevo en unos minutos.' }

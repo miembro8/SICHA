@@ -3,6 +3,7 @@ import Button from '../../components/Button'
 import { prettyPersonName } from '../../shared/personName'
 import ConfirmButton from './ConfirmButton'
 import Emails, { NameList } from './Emails'
+import FormNotice from './FormNotice'
 import { matchReview, readReview, reviewWorkbook } from './reviewExcel'
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -73,20 +74,26 @@ export default function FormReview({ period, students, match, saving, run, onApp
         )}
         {odd.length > 0 && (
           <details className="pay-access">
-            <summary>Pedir que corrijan su respuesta ({odd.length})</summary>
+            <summary>Deben corregir su respuesta ({odd.length}): acceso y avisos</summary>
             <div className="pay-step">
-              <p>En Google: 1) pon estos correos como únicos con acceso, 2) vuelve a aceptar respuestas y 3) avísales que entren al mismo enlace y editen su respuesta. Después descarga el Excel otra vez y súbelo aquí.</p>
+              <p>1. En Google, pon estos correos como únicos con acceso y vuelve a aceptar respuestas.</p>
               <Emails students={odd} />
-              <p>Para avisarles por WhatsApp:</p>
+              <p>2. Avísales que editen su respuesta. En SICHA cada uno verá qué dato no coincide.</p>
+              <FormNotice period={period} kind="corregir" students={odd} saving={saving} run={run}
+                detailOf={s => match.odd.get(s.student_id).map(r => `${r.title}. ${r.tell}`).join(' ')} />
+              <p>También puedes pegar la lista en WhatsApp:</p>
               <NameList students={odd} />
+              <p>3. Cuando corrijan, descarga el Excel de Google otra vez y súbelo aquí.</p>
             </div>
           </details>
         )}
         {notSent.length > 0 && (
           <details className="pay-access">
-            <summary>Avisar a quienes no enviaron el formulario ({notSent.length})</summary>
+            <summary>No enviaron el formulario ({notSent.length}): avisos</summary>
             <div className="pay-step">
-              <p>Copia la lista y pégala en la comunidad de WhatsApp. Hazlo antes de que venza el plazo, para que todavía puedan enviarlo.</p>
+              <p>Avísales antes de que venza el plazo, para que todavía puedan enviarlo.</p>
+              <FormNotice period={period} kind="falta" students={notSent} saving={saving} run={run} />
+              <p>También puedes pegar la lista en WhatsApp:</p>
               <NameList students={notSent} />
             </div>
           </details>

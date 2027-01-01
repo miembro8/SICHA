@@ -144,6 +144,7 @@
 .pay-review h4, .pay-review p { margin: 0; }
 .pay-review__groups { list-style: none; margin: 0; padding: 0; width: 100%; }
 .pay-review__groups > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--c-border-soft); overflow-wrap: anywhere; }
+.pay-notice { display: grid; gap: var(--sp-2); justify-items: start; }
 .pay-review__count { font-size: 19px; text-align: right; }
 .pay-review__groups .is-ok .pay-review__count { color: var(--c-success); }
 .pay-review__groups .is-pending .pay-review__count { color: var(--c-warning); }
