@@ -1,10 +1,9 @@
 import { insertElementMarkupAccordingToOrderOfSiblings as insertInOrder, sanitizeAttributeValue } from 'write-excel-file/utility'
-import { prettyCourseName } from '../../shared/courseName'
 import { prettyPersonName } from '../../shared/personName'
 import { clean, plain, readRows } from './formResponses'
 
-/* El Excel que revisa quien genera las órdenes de pago: una fila por alumno que envió el formulario, con los datos de
-   SICHA y los del formulario juntos, y dos columnas para que marque si está bien. Después se sube el mismo archivo. */
+/* El Excel que revisa quien genera las órdenes de pago: una fila por alumno que envió el formulario, aunque lleve
+   dos cursos, con los datos de SICHA y los del formulario juntos, y dos columnas para que marque si está bien. Después se sube el mismo archivo. */
 const OK_COLUMN = '¿Todo bien?'
 const NOTE_COLUMN = 'Observación'
 const COLUMNS = [
@@ -12,7 +11,6 @@ const COLUMNS = [
   ['Nombres', 22, s => prettyPersonName(s.first_names)],
   ['Paterno', 15, s => prettyPersonName(s.paternal_surname)],
   ['Materno', 15, s => prettyPersonName(s.maternal_surname)],
-  ['Cursos', 32, s => s.courses.map(c => prettyCourseName(c.course_name)).join('\n')],
   ['DNI', 12, (s, d) => d.document_number],
   ['Dirección', 30, (s, d) => d.address],
   ['Celular', 12, (s, d) => d.phone],
@@ -22,7 +20,7 @@ const COLUMNS = [
   [NOTE_COLUMN, 36, () => null]
 ]
 // Posición de la primera columna del formulario, de «Consentimiento» y de «¿Todo bien?», con sus letras en Excel
-const FORM = 5, LINK = 9, MARK = 10
+const FORM = 4, LINK = 8, MARK = 9
 const letter = i => String.fromCharCode(65 + i)
 // Verde: lo pone SICHA. Azul: viene del formulario. Amarillo: lo llena quien revisa
 const colorOf = (i, header) => (i >= MARK ? (header ? '#FFE08A' : '#FFF7D6') : i >= FORM ? (header ? '#BFDBFE' : '#EFF6FF') : header ? '#E2EFDA' : undefined)
@@ -53,7 +51,7 @@ const reviewFeature = urls => ({
   }
 })
 
-/* `students`: los que pasan a revisión, con sus cursos; `dataOf`: student_id → su respuesta. Argumentos de writeExcelFile */
+/* `students`: los que pasan a revisión; `dataOf`: student_id → su respuesta. Argumentos de writeExcelFile */
 export function reviewWorkbook(students, dataOf) {
   const cell = (value, i, header) => ({
     value: value || null, type: value ? String : undefined, wrap: true, alignVertical: 'center', ...border,

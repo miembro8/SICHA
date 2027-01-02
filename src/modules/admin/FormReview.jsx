@@ -42,7 +42,7 @@ export default function FormReview({ period, students, match, stored, saving, ru
       <ol className="pay-review">
         <li>
           <h4>Sube las respuestas de Google, una sola vez</h4>
-          <p className="admin__muted">SICHA las une con el nombre, el código y los cursos de cada alumno, por su correo UNI. {howTo}</p>
+          <p className="admin__muted">SICHA las une con el nombre y el código de cada alumno, por su correo UNI. {howTo}</p>
           {upload}
           {fileNote}
           {match && (
