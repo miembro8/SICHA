@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
-import { getTelegramCode, getTelegramStatus, unlinkTelegram } from '../../../services/telegram.service'
-
-const BOT = 'https://t.me/SichaNegritaBot'
+import { useEffect } from 'react'
+import { BOT, useTelegramLink } from '../../../hooks/useTelegramLink'
 
 const STATES = {
   conectado: { ok: true, title: 'Telegram conectado', text: 'Te llegan los avisos que son solo para ti, como si falta tu formulario.' },
@@ -10,38 +8,9 @@ const STATES = {
   no: { title: 'Todavía no estás conectado', text: 'Conéctalo una sola vez para recibir los avisos que son solo para ti. No pide contraseña ni tu número.' }
 }
 
-/* El código del enlace vuelve por el bot cuando el alumno pulsa «Iniciar»: mientras tanto se consulta si ya llegó */
 export default function TelegramLink() {
-  const [status, setStatus] = useState(null)
-  const [link, setLink] = useState(null)          // enlace abierto, esperando «Iniciar»
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-
-  useEffect(() => { getTelegramStatus().then(setStatus, e => setError(e.message)) }, [])
-  useEffect(() => {
-    if (!link) return
-    let tries = 0
-    const check = () => getTelegramStatus().then(s => { setStatus(s); if (s === 'conectado') setLink(null) }, () => {})
-    const t = setInterval(() => { if (++tries > 45) clearInterval(t); else if (!document.hidden) check() }, 4000)
-    document.addEventListener('visibilitychange', check)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check) }
-  }, [link])
-
-  async function run(action) {
-    setBusy(true); setError(null)
-    try { await action() } catch (e) { setError(e.message) } finally { setBusy(false) }
-  }
-  function connect() {
-    const tab = window.open('', '_blank')         // se abre con el clic; después de esperar, el navegador lo bloquearía
-    if (tab) tab.opener = null
-    run(async () => {
-      try {
-        const url = `${BOT}?start=c_${await getTelegramCode()}`
-        if (tab) tab.location.href = url
-        setLink(url)
-      } catch (e) { tab?.close(); throw e }
-    })
-  }
+  const { status, link, busy, error, load, connect, disconnect } = useTelegramLink()
+  useEffect(() => { load() }, [load])
 
   const state = STATES[status]
   return (
@@ -62,7 +31,7 @@ export default function TelegramLink() {
         )}
         {(state?.ok || status === 'silenciado') && <a className="negrita__tg-btn" href={BOT} target="_blank" rel="noreferrer noopener">Abrir @SichaNegritaBot</a>}
         {status && status !== 'no' && (
-          <button type="button" className="negrita__unlink" disabled={busy} onClick={() => run(async () => { await unlinkTelegram(); setLink(null); setStatus(await getTelegramStatus()) })}>Desconectar</button>
+          <button type="button" className="negrita__unlink" disabled={busy} onClick={disconnect}>Desconectar</button>
         )}
       </div>
     </div>
