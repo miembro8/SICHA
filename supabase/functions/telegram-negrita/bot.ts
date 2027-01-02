@@ -20,6 +20,7 @@ export const COMMANDS = [
   { command: 'web', description: 'Abrir SICHA en el navegador' },
   { command: 'silenciar', description: 'Dejar de recibir avisos automáticos' },
   { command: 'activar', description: 'Volver a recibir avisos automáticos' },
+  { command: 'desconectar', description: 'Separar este chat de tu cuenta de SICHA' },
 ]
 
 import { TOPICS } from './faq.ts'
@@ -61,7 +62,7 @@ type Fila = Record<string, any>
 async function periodoActivo(db: Deps['db']): Promise<Fila | null> {
   const { data, error } = await db
     .from('academic_periods')
-    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, enrollment_url')
+    .select('id, name, type, state, survey_closes_at, confirmation_closes_at, change_closes_at, payment_closes_at, payment_decisions_closed_at, payment_form_opened_at, payment_closed_at, enrollment_url')
     .eq('is_active', true)
     .limit(1)
   if (error) throw error
@@ -111,11 +112,12 @@ export function nombreCurso(name: unknown): string {
 
 export const soles = (n: unknown) => `S/ ${Number(n).toFixed(2)}`
 
-function lineaDemanda(r: Fila): string {
+function lineaDemanda(r: Fila, sondeo1: boolean): string {
   const total = Number(r.interested), min = Number(r.min_interested)
   let t = `${total >= min ? '🟢' : '⚪'} <b>${esc(nombreCurso(r.course_name))}</b> <i>${esc(r.course_code)}</i>\n` +
-    `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}\n` +
-    `${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
+    `<b>${total}</b> alumno${total === 1 ? '' : 's'} · mínimo ${min}`
+  // Solo se marca en el sondeo 1
+  if (sondeo1) t += `\n${Number(r.sure)} sí o sí, ${Number(r.optional)} opcional`
   if (r.has_letter) t += '\nSe abre con carta'
   if (r.course_status === 'confirmado' && r.price_per_student != null) {
     t += `\nPrecio estimado: ${soles(r.price_per_student)}`
@@ -177,14 +179,15 @@ export async function textoVerano(db: Deps['db'], escuela = '', now = new Date()
   if (!visibles.length) return cabeza + 'Aún nadie ha elegido cursos en el sondeo.' + pie
   const llegan = visibles.filter((r) => Number(r.interested) >= Number(r.min_interested)).length
   let t = cabeza + `${llegan} de ${visibles.length} cursos elegidos ${llegan === 1 ? 'alcanza' : 'alcanzan'} el mínimo.\n\n`
-  const conDecision = ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state) && abiertos.length > 0
+  const sondeo2 = ['confirmacion_final', 'sondeo_2_cerrado'].includes(p.state)
+  const conDecision = sondeo2 && abiertos.length > 0
   const pendientes = visibles.filter((r) => r.course_status !== 'confirmado')
   const bloques = conDecision
     ? [
-      ...abiertos.map((r, i) => (i ? '' : '<b>Cursos abiertos</b>\n\n') + lineaDemanda(r)),
-      ...pendientes.map((r, i) => (i ? '' : '<b>Todavía no se abren</b>\n\n') + lineaDemanda(r)),
+      ...abiertos.map((r, i) => (i ? '' : '<b>Cursos abiertos</b>\n\n') + lineaDemanda(r, false)),
+      ...pendientes.map((r, i) => (i ? '' : '<b>Todavía no se abren</b>\n\n') + lineaDemanda(r, false)),
     ]
-    : visibles.map(lineaDemanda)
+    : visibles.map((r) => lineaDemanda(r, !sondeo2))
   const { texto, fuera } = unir(bloques, '\n\n', MAX_LISTA)
   t += texto
   if (fuera) t += `\n\n… y ${fuera} más en la web.`
@@ -232,6 +235,10 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
   if (p?.type !== 'verano') return SIN_VERANO
   const pausa = await enMantenimiento(db)
   const cabeza = `${pausa ? AVISO_MANTENIMIENTO : ''}<b>⏰ ${esc(p.name)}</b>\n`
+  // El sondeo 1 cierra en menos de un minuto; el 2 sigue abierto si a un curso le falta docente, horario o precio
+  const sondeo = (iso: string | null, que: string, despues: string) => iso && new Date(iso) <= now
+    ? `${cabeza}${que} sigue abierto. Pronto se anunciará la nueva fecha de cierre.\n${despues.replace('Hasta entonces', 'Por ahora')}`
+    : plazo(iso, que, despues)
   const plazo = (iso: string | null, que: string, despues: string) => {
     if (!iso) return `${cabeza}${que} está abierto. La fecha de cierre aún no está definida.`
     if (pausa && new Date(iso) <= now) return `${cabeza}${que} tendrá una nueva fecha de cierre cuando termine el mantenimiento.`
@@ -246,7 +253,7 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
     case 'cursos_en_evaluacion':
       return cabeza + 'El sondeo 1 ya cerró. Sigue el sondeo 2, donde podrás decidir de nuevo.'
     case 'confirmacion_final':
-      return plazo(p.confirmation_closes_at, 'El sondeo 2', `Hasta entonces puedes cambiar o quitar tus cursos en ${WEB_URL}`)
+      return sondeo(p.confirmation_closes_at, 'El sondeo 2', `Hasta entonces puedes cambiar o quitar tus cursos en ${WEB_URL}`)
     case 'sondeo_2_cerrado':
       return cabeza + 'El sondeo 2 ya cerró. Falta la decisión final de qué cursos se abren.'
     case 'cursos_confirmados':
@@ -255,7 +262,10 @@ export async function textoCierre(db: Deps['db'], now = new Date()): Promise<str
           ? `\n\nSi tu curso no se abre, puedes cambiarlo hasta el <b>${esc(fecha(p.change_closes_at))}</b> (hora de Lima), ${falta(p.change_closes_at, now)}.`
           : '')
     case 'confirmacion_pago':
-      return plazo(p.payment_closes_at, 'La confirmación final', `Hasta entonces sigues o te retiras, y llenas tus datos para la orden de pago en ${WEB_URL}`)
+      if (p.payment_closed_at) return cabeza + 'La confirmación final ya cerró. Falta que se publique el horario guía.'
+      if (p.payment_form_opened_at) return plazo(p.payment_closes_at, 'El formulario', `Hasta entonces envías tus datos y tu consentimiento de pago firmado. El enlace está en ${WEB_URL}`)
+      if (p.payment_decisions_closed_at) return cabeza + 'Ya se sabe qué cursos siguen. Falta que se abra el formulario; te aviso por aquí.'
+      return plazo(p.payment_closes_at, 'El plazo para confirmar o descartar tus cursos', `Hasta entonces decides en ${WEB_URL}, una sola vez.`)
     default:
       return cabeza + 'Los sondeos ya cerraron. Mira los cursos que se abren en /verano.'
   }
@@ -271,13 +281,20 @@ const QUE_HACER: Record<string, string> = {
   configuracion: 'El sondeo todavía no se abre.',
   sondeo_abierto: `Elige tus cursos, hasta 2, y marca cada uno como «sí o sí» u «opcional» en ${WEB_URL}`,
   cursos_en_evaluacion: 'Se están buscando docentes. En el sondeo 2 podrás decidir de nuevo, con el docente, el horario y el precio que vayan saliendo.',
-  confirmacion_final: `Decide de nuevo en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
+  confirmacion_final: `Decide de nuevo si llevas o no cada curso en ${WEB_URL}. Si no cambias nada, sigues contando en los cursos que ya elegiste.`,
   sondeo_2_cerrado: 'Falta la decisión final de qué cursos se abren.',
   cursos_confirmados: 'Ya se sabe qué cursos se abren: míralos en /verano.',
-  confirmacion_pago: `Decide si sigues o te retiras y llena tus datos para la orden de pago en ${WEB_URL}. Si no los llenas, sales de la lista.`,
   horarios_en_elaboracion: 'Se están terminando los horarios de los cursos que se abren.',
   horario_publicado: `El horario guía está en ${WEB_URL}. Falta tu matrícula oficial: SICHA no te matricula.`,
   cerrado: 'El ciclo de verano ya cerró en SICHA.',
+}
+
+function queHacer(p: Fila): string {
+  if (p.state !== 'confirmacion_pago') return QUE_HACER[p.state] ?? ''
+  if (p.payment_closed_at) return 'La lista y los precios ya son definitivos. Falta que se publique el horario guía.'
+  if (p.payment_form_opened_at) return `Envía el formulario con tus datos y tu consentimiento de pago firmado: el enlace está en ${WEB_URL}. Si no lo envías, sales de la lista.`
+  if (p.payment_decisions_closed_at) return 'Ya se sabe qué cursos siguen. Falta que se abra el formulario.'
+  return `Confirma o descarta cada curso en ${WEB_URL}, una sola vez. Si no respondes, sales de la lista.`
 }
 
 // Etapa del periodo activo, para que /avisos diga algo útil aunque no haya anuncios
@@ -287,7 +304,7 @@ function textoEtapa(p: Fila | null, now: Date): string {
     return ETAPA_REGULAR[p.state] ? `<b>📍 ${esc(p.name)}</b>\n${ETAPA_REGULAR[p.state]}\n\n` : ''
   }
   const limite = { sondeo_abierto: p.survey_closes_at, confirmacion_final: p.confirmation_closes_at, cursos_confirmados: p.change_closes_at, confirmacion_pago: p.payment_closes_at }[p.state as string]
-  let t = `<b>📍 ${esc(p.name)}: ${(ETAPA_VERANO[p.state] ?? '').toLowerCase()}</b>\n${QUE_HACER[p.state] ?? ''}`
+  let t = `<b>📍 ${esc(p.name)}: ${(ETAPA_VERANO[p.state] ?? '').toLowerCase()}</b>\n${queHacer(p)}`
   if (limite && new Date(limite) > now) {
     t += `\n⏰ ${p.state === 'cursos_confirmados' ? 'Plazo para cambiar si tu curso no se abre' : 'Cierra'}: <b>${esc(fecha(limite))}</b>, ${falta(limite, now)}.`
   }
@@ -389,11 +406,24 @@ export async function responder(cmd: string, db: Deps['db']) {
 }
 
 // Avisos automáticos: quien escribe en privado queda suscrito. Un fallo aquí no debe dejar sin respuesta.
-async function suscripcion(db: Deps['db'], chatId: number, cmd: string, codigo: string | null) {
+async function suscripcion(db: Deps['db'], chatId: number, cmd: string, codigo: string | null, conexion: string | null) {
   try {
+    if (conexion) {
+      const { data: quien, error } = await db.rpc('telegram_vincular', { p_chat_id: chatId, p_codigo: conexion })
+      if (error) throw error
+      if (quien) {
+        return { text: `✅ <b>Listo, este chat quedó conectado con SICHA</b>\n\nEres <b>${esc(quien)}</b>. Te escribiré por aquí cuando algo dependa de ti.\n\nSi no eres tú, usa /desconectar.` }
+      }
+    }
     const { data, error } = await db.rpc('telegram_registrar', { p_chat_id: chatId, p_codigo: codigo })
     if (error) throw error
+    if (conexion) return { text: `❌ Ese enlace ya se usó o venció. Vuelve a pulsar «Conectar mi Telegram» en ${WEB_URL}/negrita` }
     if (data) return { text: '🧪 Listo: este chat recibirá los avisos de prueba.' }
+    if (cmd === 'desconectar') {
+      const { error: e } = await db.from('telegram_vinculos').delete().eq('chat_id', chatId)
+      if (e) throw e
+      return { text: '👌 Listo, este chat ya no está conectado a ninguna cuenta de SICHA. Seguirás recibiendo los avisos generales; para dejarlos usa /silenciar.' }
+    }
     if (cmd === 'silenciar' || cmd === 'activar') {
       const { error: e } = await db.from('telegram_suscriptores').update({ activo: cmd === 'activar' }).eq('chat_id', chatId)
       if (e) throw e
@@ -403,7 +433,7 @@ async function suscripcion(db: Deps['db'], chatId: number, cmd: string, codigo: 
     }
   } catch (e) {
     console.error('Error guardando la suscripción', e)
-    if (cmd === 'silenciar' || cmd === 'activar') return { text: 'Uy, no pude guardar el cambio 😿. Intenta de nuevo en unos minutos.' }
+    if (conexion || ['silenciar', 'activar', 'desconectar'].includes(cmd)) return { text: 'Uy, no pude guardar el cambio 😿. Intenta de nuevo en unos minutos.' }
   }
   return null
 }
@@ -421,6 +451,7 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
   let cmd = ''
   let privado = false
   let codigo: string | null = null
+  let conexion: string | null = null
 
   if (update.callback_query) {
     const q = update.callback_query
@@ -434,6 +465,7 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
     cmd = comando(update.message.text)
     privado = update.message.chat.type === 'private'
     codigo = update.message.text.match(/^\/start prueba_(\w+)$/)?.[1] ?? null
+    conexion = update.message.text.match(/^\/start c_(\w+)$/)?.[1] ?? null
     // En grupos solo respondemos a comandos, para no interrumpir conversaciones
     if (!cmd && update.message.chat.type !== 'private') return
   } else {
@@ -443,7 +475,7 @@ export async function handleUpdate(update: any, { db, tg }: Deps) {
 
   let msg
   try {
-    msg = (privado ? await suscripcion(db, chatId, cmd, codigo) : null) ?? await responder(cmd, db)
+    msg = (privado ? await suscripcion(db, chatId, cmd, codigo, conexion) : null) ?? await responder(cmd, db)
   } catch (e) {
     console.error('Error consultando SICHA', e)
     msg = { text: 'Uy, no pude consultar SICHA en este momento 😿. Intenta de nuevo en unos minutos.' }

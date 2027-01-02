@@ -26,7 +26,7 @@ import CourseTitle from '../../../../components/CourseTitle'
 import { prettyCourseName } from '../../../../shared/courseName'
 import { DEFAULT_SUMMER_COURSES, EXPECTED_LAST_PERIOD_CODE, MAX_PERIOD_CREDITS } from '../constants'
 
-export default function Survey({ period, profile }) {
+export default function Survey({ period, profile, checkStage }) {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
   const [loadError, setLoadError] = useState(null)   // sin los datos guardados no se muestra el formulario
@@ -56,6 +56,8 @@ export default function Survey({ period, profile }) {
   const [hasPersistedSurvey, setHasPersistedSurvey] = useState(false)
 
   const isOpen = period.current_state === 'sondeo_abierto'
+  // Al llegar su fecha se cierra solo, en menos de un minuto
+  const announced = period.survey_closes_at && new Date(period.survey_closes_at) > new Date() ? period.survey_closes_at : null
   const MAX = period.max_courses_per_student ?? DEFAULT_SUMMER_COURSES
   const historyIncludesCurrent = creditsRecord?.last_period_code === EXPECTED_LAST_PERIOD_CODE
   const canEditCredits = isOpen && !historyIncludesCurrent
@@ -398,6 +400,7 @@ export default function Survey({ period, profile }) {
         }))
       }))
 
+      if (!await checkStage()) return
       await submitSurvey({
         periodId: period.id,
         credits: Number(savedCredits),
@@ -435,10 +438,10 @@ export default function Survey({ period, profile }) {
       <div className="summer__grid summer__grid--single">
         <div>
           <Card title="Sondeo 1 del ciclo de verano">
-          {isOpen && period.survey_closes_at && (
+          {isOpen && announced && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
-              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
+              <strong>{new Date(announced).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
             </div>
           )}
             {!isOpen && (
@@ -511,10 +514,10 @@ export default function Survey({ period, profile }) {
     <div className="summer__grid">
       <div>
         <Card title="Sondeo 1 del ciclo de verano">
-          {isOpen && period.survey_closes_at && (
+          {isOpen && announced && (
             <div className="alert alert--info">
               Puedes cambiar tu elección hasta el{' '}
-              <strong>{new Date(period.survey_closes_at).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
+              <strong>{new Date(announced).toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</strong>
             </div>
           )}
           {!isOpen && (

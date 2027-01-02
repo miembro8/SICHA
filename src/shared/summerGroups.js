@@ -6,6 +6,9 @@ export function groupLabels(teacherNames) {
   return teacherNames.map((name, i) => (distinct ? name : `Grupo ${i + 1}`))
 }
 
+/* «Sí o sí» y «opcional» solo se marcan en el sondeo 1 */
+export const inSurvey1 = state => ['configuracion', 'sondeo_abierto', 'cursos_en_evaluacion'].includes(state)
+
 /* Cursos que salen en las gráficas. Sondeo 1: los que tienen votos. Sondeo 2: los abiertos y los que
    nadie ha abierto pero tienen votos. Después de la decisión final: solo los que se abren. */
 export const chartsCourse = (r, state) => {

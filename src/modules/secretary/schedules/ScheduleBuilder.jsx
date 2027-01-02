@@ -273,25 +273,30 @@ export default function ScheduleBuilder() {
   }
 
   // Verano: se revisa antes de que el bloque entre a «Vista semanal»
-  async function checkSlot(slot) {
-    const own = slots.filter(s => overlap(s, slot)).map(s => {
+  async function checkSlot(slot, editing = null) {
+    const own = slots.filter(s => s !== editing && overlap(s, slot)).map(s => {
       const sec = sections.find(x => x.section_id === s.section_id)
       const name = [prettyCourseName(sec?.course_name) || sec?.course_code, sec?.group_label].filter(Boolean).join(', ')
       return `Ya dicta ${name} de ${s.start_time} a ${s.end_time}. Un docente no puede estar en dos lugares a la vez.`
     })
     const found = await checkSummerSlot(proposal.id, slot)
-    return {
-      blocks: [...own, ...found.filter(c => c.severity === 'regla').map(c => c.message)],
-      warnings: found.filter(c => c.severity !== 'regla').map(c => c.message)
-    }
+    // Cursos de ciclos distintos sí pueden cruzarse, aunque haya alumnos en los dos (Helfer, 1 ene)
+    return [...own, ...found.filter(c => c.severity === 'regla').map(c => c.message)]
   }
   function addSlot(newSlot) {
     setSlots(s => [...s, newSlot]); setDirty(true)
+  }
+  // Verano: cambia un bloque en su sitio. Devuelve los motivos si no puede
+  async function changeSlot(before, after) {
+    const blocks = await checkSlot(after, before)
+    if (!blocks.length) { setSlots(all => all.map(s => (s === before ? after : s))); setDirty(true); setMsg(null); setPicked(null) }
+    return blocks
   }
   function removeSlot(index) {
     setSlots(s => s.filter((_, i) => i !== index)); setDirty(true)
   }
 
+  const pickedSlot = picked && slots.find(s => slotKey(s) === picked.block.slotId)
   const back = <Link className="link-button" to="/secretaria/horarios">← Todos los cursos</Link>
 
   if (busy) return <Spinner label="Abriendo horario…" />
@@ -424,8 +429,8 @@ export default function ScheduleBuilder() {
         </div>
       )}
       {summerChecks.some(c => c.severity === 'aviso') && (
-        <div className="alert alert--warning">
-          <strong>Avisos (tú decides):</strong>
+        <div className="alert alert--info">
+          <strong>Para que lo sepas (no impide compartir):</strong>
           <ul style={{ margin: '6px 0 0 18px' }}>
             {summerChecks.filter(c => c.severity === 'aviso').map((c, i) => (
               <li key={i}>{c.day_of_week} {c.start_time}–{c.end_time}: {c.message}</li>
@@ -471,7 +476,7 @@ export default function ScheduleBuilder() {
               sections={completing ? sections.filter(s => isMissing(s.section_id)) : sections}
               classrooms={classrooms}
               onAdd={addSlot}
-              onCheck={isSummer ? checkSlot : undefined}
+              onCheck={isSummer ? slot => checkSlot(slot) : undefined}
               weekOnly={isSummer}
               disabled={saving}
             />
@@ -532,7 +537,7 @@ export default function ScheduleBuilder() {
           ) : (
             <>
               {isSummer && canEdit && (
-                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>{completing ? 'Solo puedes quitar los bloques que estás agregando.' : 'Toca un bloque para ver su detalle o quitarlo.'}</p>
+                <p className="u-muted" style={{ fontSize: 13, margin: '0 0 8px' }}>{completing ? 'Solo puedes cambiar o quitar los bloques que estás agregando.' : 'Toca un bloque para cambiar su día, hora o aula, o para quitarlo.'}</p>
               )}
               <div className={isSummer && canEdit ? 'week-pick' : undefined}>
                 <WeekGrid
@@ -543,8 +548,12 @@ export default function ScheduleBuilder() {
                     : undefined}
                 />
               </div>
-              {picked && canEdit && (
+              {pickedSlot && canEdit && (
                 <SlotPopover
+                  key={picked.block.slotId}
+                  slot={pickedSlot}
+                  classrooms={classrooms}
+                  onChange={after => changeSlot(pickedSlot, after)}
                   block={picked.block}
                   anchor={picked.anchor}
                   onClose={closePicked}

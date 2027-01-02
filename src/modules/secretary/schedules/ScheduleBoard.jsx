@@ -7,6 +7,7 @@ import Spinner from '../../../components/Spinner'
 import EmptyState from '../../../components/EmptyState'
 import CourseTitle from '../../../components/CourseTitle'
 import { prettyPersonName } from '../../../shared/personName'
+import ScheduleMap from './ScheduleMap'
 import '../secretary.css'
 import '../../admin/admin.css'
 
@@ -72,6 +73,7 @@ export default function ScheduleBoard() {
   const label = s => (isSummer && s === 'final' ? SUMMER_FINAL : STAGE[s].label)
 
   return (
+    <div className="board">
     <Card title={`Horarios · ${period.name}`}>
       <p className="u-muted" style={{ marginTop: 0 }}>{isSummer ? TODO[period.state] : REGULAR_TODO}</p>
       {rows.length === 0 ? (
@@ -120,5 +122,7 @@ export default function ScheduleBoard() {
         </>
       )}
     </Card>
+    {isSummer && rows.length > 0 && <ScheduleMap period={period} rows={rows} />}
+    </div>
   )
 }

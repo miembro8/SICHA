@@ -5,6 +5,7 @@ import Card from '../../components/Card'
 import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import Button from '../../components/Button'
+import { prettyPersonName } from '../../shared/personName'
 import './approvals.css'
 
 // Solo el admin: horarios que la secretaría ya envió como finales.
@@ -41,18 +42,19 @@ export default function ApprovalsQueue() {
   if (error) return <div className="alert alert--error">{error}</div>
 
   const sharedCard = shared.length > 0 && (
-    <Card title={`Horarios que ya ven los alumnos (${shared.length})`}>
+    <Card title={`Horarios compartidos, todavía pueden cambiar (${shared.length})`}>
       <p className="u-muted" style={{ marginTop: 0 }}>
-        Si hace falta un cambio, devuélvelo a la secretaría antes de que cierre el sondeo 2: los alumnos verán «Horario en revisión» hasta que lo comparta otra vez. Al cerrar, todos quedan fijos.
+        Los alumnos ya los ven en el sondeo 2. Si hace falta un cambio, devuélvelo a la secretaría antes de que cierre el sondeo 2: los alumnos verán «Horario en revisión» hasta que lo comparta otra vez. Al cerrar, todos quedan fijos.
       </p>
       {shared.map(row => (
         <div key={row.proposal_id} className="queue__item">
           <div className="queue__info">
-            <div className="queue__title">{row.teacher_name}</div>
+            <div className="queue__title">{row.course_names || row.teacher_name}</div>
+            {row.course_names && <div className="queue__meta">{prettyPersonName(row.teacher_name)}</div>}
             <div className="queue__stats">
               <span><strong>{row.sections_count}</strong> {row.sections_count === 1 ? 'grupo' : 'grupos'}</span>
               <span><strong>{row.slots_count}</strong> {row.slots_count === 1 ? 'bloque' : 'bloques'}</span>
-              <span>Publicado {new Date(row.shared_at).toLocaleDateString()}</span>
+              <span>Compartido el {new Date(row.shared_at).toLocaleDateString()}</span>
             </div>
           </div>
           <Link to={`${ctx.base}/${row.proposal_id}`}><Button variant="primary" size="sm">Ver</Button></Link>
@@ -76,10 +78,11 @@ export default function ApprovalsQueue() {
       {rows.map(row => (
         <div key={row.proposal_id} className="queue__item">
           <div className="queue__info">
-            <div className="queue__title">{row.teacher_name}</div>
+            <div className="queue__title">{row.course_names || row.teacher_name}</div>
+            {row.course_names && <div className="queue__meta">{prettyPersonName(row.teacher_name)}</div>}
             {row.school_name && <div className="queue__meta">{row.school_name}</div>}
             <div className="queue__stats">
-              <span><strong>{row.sections_count}</strong> {row.is_summer ? 'grupo(s)' : 'secciones'}</span>
+              <span><strong>{row.sections_count}</strong> {!row.is_summer ? 'secciones' : row.sections_count === 1 ? 'grupo' : 'grupos'}</span>
               <span><strong>{row.slots_count}</strong> bloques</span>
               {row.submitted_at && (
                 <span>{row.is_summer ? 'Definitivo desde el' : 'Enviada'} {new Date(row.submitted_at).toLocaleDateString()}</span>

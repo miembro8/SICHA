@@ -38,6 +38,23 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261228030500_reanudar_con_where` | Corrige «Reanudar»: la API de Supabase carga safeupdate y rechaza todo `UPDATE` o `DELETE` sin `WHERE`, también dentro de funciones. |
 | `20261229000000_maximo_dos_cursos` | Verano: máximo 2 cursos por alumno y como mucho 1 del ciclo siguiente; reemplaza el límite de 11 créditos. |
 | `20261230000000_adelantar_electivos` | Verano: con «Adelantar cursos» habilitado, el alumno de 5.º ciclo relativo también ve los electivos, que cuentan como su único adelanto. |
+| `20261230020000_consentimiento_de_pago` | Verano: el sondeo 2 ya no pide «sí o sí» u «opcional». En la confirmación final el alumno solo envía un formulario de Google (`payment_form_url`) con sus datos y su consentimiento; el admin marca a los confirmados (`set_summer_consents`) y cierra a mano. Se quita `summer_payment_data`: esos datos ya no se guardan en SICHA. |
+| `20261231000000_confirmar_o_descartar` | Verano: la confirmación final pasa a dos pasos. El alumno confirma o descarta cada curso una sola vez (`decide_summer_payment`); el admin cierra las decisiones (`close_summer_decisions`), abre el formulario (`open_summer_form`), aprueba cada firma (`approve_summer_signature`, reemplaza a `set_summer_consents`) y cierra. `payment_closes_at` es la fecha límite del paso en curso. |
+| `20261231010000_cerrar_sondeos_con_boton` | Verano: los sondeos los cierra solo el admin. `survey_closes_at` y `confirmation_closes_at` son fechas anunciadas y no cierran nada (se quita `close_due_surveys` y su cron). El sondeo 2 no cierra si a un curso que llega a su mínimo le falta docente, horario o precio (`summer_closing_gaps`), con avisos 1 día y 30 minutos antes. `close_summer_round2` cierra y empieza el plazo para cambiar, que ahora es una duración. |
+| `20261231020000_aprobar_firmas_juntas` | Verano: `apply_summer_signatures` aprueba (y quita) varias firmas a la vez, según el Excel que devuelve quien genera las órdenes de pago. |
+| `20261231030000_confirmacion_cierra_sola` | Verano: «confirmar o descartar» se cierra sola en su fecha (cron `cerrar-confirmacion`, cada minuto). El plazo para cambiar de curso, ya vencido, no se reabre. |
+| `20261231040000_revisar_mis_datos` | `student_data_checks`: el alumno confirma sus nombres, apellidos y escuela por separado, o avisa un error que el administrador corrige. |
+| `20261231050000_mis_datos_de_orden` | `summer_order_data`: DNI, dirección, celular y banco para la orden de pago. Solo los ven el alumno y el administrador; se borran al terminar el verano. |
+| `20261231060000_etapas_sin_retroceso` | Las etapas del verano solo avanzan: un disparador rechaza volver a una anterior. |
+| `20261231070000_cierre_por_fecha` | Los sondeos cierran solos en su fecha (`close_due_surveys`, cada minuto) o antes con el botón. El sondeo 2 sigue abierto si falta docente, horario o precio. El plazo para cambiar empieza al cerrar y dura `change_minutes` (12 horas por defecto). |
+| `20261231080000_telegram_personal` | «Conectar mi Telegram» con un código de un solo uso, y avisos del administrador a quienes no enviaron el formulario o deben corregirlo (campanita y Telegram). Después hay que desplegar `telegram-negrita`. |
+| `20261231090000_una_sola_revision` | El formulario pide solo DNI, dirección, celular, banco y consentimiento. `save_summer_review` guarda juntos los confirmados y el motivo de los demás, según el Excel que devuelve quien genera las órdenes de pago; reemplaza a `apply_summer_signatures`. |
+| `20261231100000_fecha_de_mis_datos` | «Mis datos»: el alumno puede confirmar o avisar errores hasta que cierra el formulario de pago (`my_data_deadline`). |
+| `20261231110000_cruce_con_borrador_bloquea` | «Armar horarios» en verano: no entra un bloque que choca con un curso del mismo ciclo o con un aula ocupada, aunque el otro horario no se haya compartido. |
+| `20261231120000_mapa_de_horarios` | `summer_course_pairs`: cursos abiertos del mismo ciclo o con alumnos en común, para el mapa de horarios de la secretaría. |
+| `20261231130000_avisar_fecha_a_secretaria` | La secretaría recibe un aviso al momento cuando se pone, cambia o quita la fecha de cierre del sondeo 2, con los horarios que faltan. |
+| `20261231140000_avisar_fin_del_plazo_de_cambio` | Avisa al administrador 30 minutos antes de que termine el plazo para cambiar de curso si falta la fecha para confirmar, y otra vez al terminar. |
+| `20261231150000_una_subida_y_correcciones` | Las respuestas de Google se guardan una sola vez, con el enlace del consentimiento; correcciones por alumno, revisión por partes y WhatsApp de contacto. |
 
 ## Reglas que hace cumplir la base
 

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { splitName } from '../shared/splitName'
 
 /* ---------- Usuarios ---------- */
 export async function listUsers() {
@@ -75,6 +76,12 @@ export async function openPaymentDirect(periodId) {
   if (error) throw error
 }
 
+/* Cierra el sondeo 2. Con `minutes`, y si algún curso elegido no se abre, empieza en ese momento el plazo para cambiar */
+export async function closeRound2(periodId, minutes = null) {
+  const { error } = await supabase.rpc('close_summer_round2', { p_period_id: periodId, p_minutes: minutes })
+  if (error) throw error
+}
+
 /* En verano la base no deja publicar si falta el horario final de algún curso */
 export async function publishSchedule(periodId, note = null) {
   const { data, error } = await supabase.rpc('publish_schedule', { p_period_id: periodId, p_note: note })
@@ -147,7 +154,7 @@ export async function confirmSignature(periodId, courseId, studentId) {
 export const restoreSummerCourse = (periodId, courseId) =>
   upsertSummerCourse(periodId, courseId, { status: 'en_sondeo' })
 
-/* Cursos de los planes de ambas escuelas, una sola vez cada uno, para abrir o descartar aunque no tengan votos.
+/* Cursos de los planes de ambas escuelas, una sola vez cada uno.
    Los que se separan por escuela salen como dos cursos, cada uno con su ciclo (school_cycle). */
 export async function listSummerCatalog() {
   const { data, error } = await supabase.from('v_plan_courses').select('course_id, course_code, course_name, cycle').eq('split_by_school', false).order('course_name')
@@ -228,14 +235,54 @@ export async function getPublishReadiness(periodId) {
 }
 
 /* ---------- Confirmación final y orden de pago ---------- */
-/* Una fila por alumno y curso. answer: sigue | falta | se_retiro | no_respondio */
+/* Una fila por alumno y curso. is_dropped: el curso se cerró. answer: sin_decidir | confirmo | descarto | no_decidio |
+   sin_confirmar (falta aprobar su firma) | sigue (aprobada) | no_respondio (salió al cerrar) | curso_cerrado */
 export async function getPaymentList(periodId) {
-  const { data, error } = await supabase.rpc('summer_payment_list', { p_period_id: periodId })
-  if (error) throw error
-  return data ?? []
+  const [{ data, error }, checked] = await Promise.all([supabase.rpc('summer_payment_list', { p_period_id: periodId }), supabase.rpc('checked_names')])
+  if (error ?? checked.error) throw error ?? checked.error
+  // Nombres y apellidos por separado: los que ya se revisaron, o los que separa SICHA
+  const names = new Map((checked.data ?? []).map(({ student_id, ...n }) => [student_id, n]))
+  return (data ?? []).map(r => ({ ...r, ...(names.get(r.student_id) ?? splitName(r.student_name, r.email)) }))
 }
 
-/* Cierra antes de la fecha: quien no llenó sus datos sale y el precio queda fijo */
+/* Respuestas del formulario ya guardadas: student_id → { document_number, address, phone, bank, fileUrl, note, corrected_at, consent_fixed_at } */
+export async function getOrderData(periodId) {
+  const [data, review] = await Promise.all([supabase.rpc('summer_order_data_list', { p_period_id: periodId }), supabase.rpc('summer_order_review_list', { p_period_id: periodId })])
+  if (data.error ?? review.error) throw data.error ?? review.error
+  const extra = new Map((review.data ?? []).map(({ consent_url, ...r }) => [r.student_id, { ...r, fileUrl: consent_url }]))
+  return new Map((data.data ?? []).map(r => [r.student_id, { ...r, ...extra.get(r.student_id) }]))
+}
+/* Una sola vez por periodo; avisa a cada alumno para que revise sus datos */
+export async function saveOrderData(periodId, rows) {
+  const { error } = await supabase.rpc('save_summer_order_data', { p_period_id: periodId, p_rows: rows })
+  if (error) throw error
+}
+export async function correctOrderData(periodId, studentId, d) {
+  const { error } = await supabase.rpc('correct_summer_order_data', {
+    p_period_id: periodId, p_student_id: studentId, p_document_number: d.document_number, p_address: d.address,
+    p_phone: d.phone, p_bank: d.bank, p_consent_url: d.fileUrl
+  })
+  if (error) throw error
+}
+export async function clearOrderData(periodId) {
+  const { error } = await supabase.rpc('clear_summer_order_data', { p_period_id: periodId })
+  if (error) throw error
+}
+
+/* A los alumnos que siguen les aparece el enlace del formulario */
+export async function openPaymentForm(periodId) {
+  const { error } = await supabase.rpc('open_summer_form', { p_period_id: periodId })
+  if (error) throw error
+}
+
+/* Resultado de la revisión: quedan aprobados los confirmados, y de los demás se guarda el motivo para decírselo al cerrar.
+   rows: [{ student_id, ok, note }], los de ese Excel; los demás quedan como estaban */
+export async function saveReview(periodId, rows) {
+  const { error } = await supabase.rpc('save_summer_review', { p_period_id: periodId, p_rows: rows })
+  if (error) throw error
+}
+
+/* Quien no tiene su firma aprobada sale, los cursos bajo su mínimo se cierran y el precio queda fijo */
 export async function closePayment(periodId) {
   const { error } = await supabase.rpc('close_summer_payment', { p_period_id: periodId })
   if (error) throw error

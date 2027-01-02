@@ -1,9 +1,11 @@
 import CourseName from '../../../../components/CourseName'
 import { useEffect, useMemo, useState } from 'react'
-import { getLetterCourseIds, getMySummerPlan } from '../../../../services/summer.service'
+import { useAuth } from '../../../../hooks/useAuth'
+import { getLetterCourseIds, getMyPaymentCourses, getMySummerPlan, getMySurveyRecord } from '../../../../services/summer.service'
 import Card from '../../../../components/Card'
 import Spinner from '../../../../components/Spinner'
 import EmptyState from '../../../../components/EmptyState'
+import GroupsNote from '../shared/GroupsNote'
 import LetterTag from '../../../../components/LetterTag'
 import WeekGrid from '../../../../components/schedule/WeekGrid'
 import { getCourseColor } from '../../../../shared/schedule/colors'
@@ -19,15 +21,24 @@ const overlap = (a, b) => a.day_of_week === b.day_of_week && a.start_time < b.en
 const isOpen = c => c.course_status === 'confirmado'
 
 export default function SummerPlan({ period, mode }) {
+  const { profile } = useAuth()
   const [courses, setCourses] = useState([])
   const [letters, setLetters] = useState(new Set())
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    getMySummerPlan(period.id).then(setCourses).catch(e => setError(e.message)).finally(() => setBusy(false))
+    // Quien ya respondió en el plazo de cambio dejó atrás el curso que no se abrió: no se le anuncia otra vez.
+    // Los que se cerraron después, en la confirmación final, sí.
+    async function load() {
+      const [plan, survey] = await Promise.all([getMySummerPlan(period.id), getMySurveyRecord(period.id, profile.id)])
+      if (!survey?.change_confirmed_at || plan.every(c => c.withdrawn || isOpen(c))) return plan
+      const closedLater = new Set((await getMyPaymentCourses(period.id)).map(c => c.course_id))
+      return plan.filter(c => isOpen(c) || closedLater.has(c.course_id))
+    }
+    load().then(setCourses).catch(e => setError(e.message)).finally(() => setBusy(false))
     getLetterCourseIds(period.id).then(setLetters, () => {})   // solo una marca: sin ella, el plan igual se muestra
-  }, [period.id])
+  }, [period.id, profile.id])
 
   // En las etapas finales solo se muestran los cursos con los que el alumno se quedó
   const chosen = useMemo(() => courses.filter(c => !c.withdrawn), [courses])
@@ -86,7 +97,7 @@ export default function SummerPlan({ period, mode }) {
       ) : visible.length > 0 && (
         <div className="alert alert--info">
           <strong>{visible.length === 1 ? 'Tu curso se abre este verano.' : 'Tus cursos se abren este verano.'}</strong> El
-          horario es el mismo que viste en el sondeo 2. SICHA te avisará cuando se abra la confirmación final.
+          horario es el mismo que viste en el sondeo 2. SICHA te avisará cuando {period.payment_closed_at ? 'se publique el horario guía' : 'se abra la confirmación final'}.
         </div>
       )}
 
@@ -129,6 +140,7 @@ export default function SummerPlan({ period, mode }) {
                 <div className="plan-course__meta">
                   {c.interested} {c.interested === 1 ? 'alumno' : 'alumnos'} (mínimo {c.min_interested}){letters.has(c.course_id) && <> <LetterTag>Se abre con carta</LetterTag></>}
                 </div>
+                <GroupsNote teachers={c.groups.map(g => g.teacher_name)} />
                 {c.groups.length > 0 ? c.groups.map(g => (
                   <div key={g.key}>
                     <div>{g.teacher_name ? <strong>{g.teacher_name}</strong> : 'Docente por confirmar'}{g.label && g.label !== g.teacher_name && ` · ${g.label}`}</div>

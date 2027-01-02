@@ -36,7 +36,7 @@ function NumberField({ value, step, label, onSave }) {
 /* Precio estimado por alumno: C = 8 · N · H · grupos / A
    N = horas por semana, H = costo de la hora dictada, A = total de alumnos del curso.
    Con dos grupos se pagan los dos. */
-export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHours }) {
+export default function SummerPrices({ showCommitment, rows, hourCost, locked, onHourCost, onHours }) {
   return (
     <Card title="Precio por alumno">
       <p className="admin__muted" style={{ marginTop: 0 }}>
@@ -57,7 +57,7 @@ export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHou
         <div className="admin__table">
           <table className="tbl">
             <thead>
-              <tr><th>Curso</th><th>Horas por semana</th><th>Grupos</th><th>Sí o sí</th><th>Opcional</th><th>Total de alumnos</th><th>Monto total</th><th>Precio por alumno</th></tr>
+              <tr><th>Curso</th><th>Horas por semana</th><th>Grupos</th>{showCommitment && <><th>Sí o sí</th><th>Opcional</th></>}<th>Total de alumnos</th><th>Monto total</th><th>Precio por alumno</th></tr>
             </thead>
             <tbody>
               {rows.map(r => (
@@ -70,8 +70,7 @@ export default function SummerPrices({ rows, hourCost, locked, onHourCost, onHou
                           onSave={v => onHours(r.course_id, v)} />}
                   </td>
                   <td data-label="Grupos">{r.open_groups ?? 1}</td>
-                  <td data-label="Sí o sí">{r.sure}</td>
-                  <td data-label="Opcional">{r.optional}</td>
+                  {showCommitment && <><td data-label="Sí o sí">{r.sure}</td><td data-label="Opcional">{r.optional}</td></>}
                   <td data-label="Total de alumnos">{r.interested}</td>
                   <td data-label="Monto total">{r.price_total != null ? soles(r.price_total) : '—'}</td>
                   <td data-label="Precio por alumno"><strong>{r.price_per_student != null ? soles(r.price_per_student) : '—'}</strong></td>

@@ -3,7 +3,7 @@
 /* ---------- Stepper ---------- */
 .stepper {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
@@ -270,7 +270,7 @@
 
   /* Stepper: compacto */
   .stepper {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     padding: var(--sp-3);
     gap: 2px;
   }
@@ -345,8 +345,6 @@
 .chosen .card__body > p { margin: 0 0 12px; }
 .chosen-row { border-left: 4px solid; padding: 2px 0 2px 12px; margin-bottom: 16px; }
 .chosen-row__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.chosen-row__remove { border: 0; background: none; padding: 4px 0 4px 12px; margin: -4px 0; font: inherit; font-size: 14px; color: var(--c-danger); cursor: pointer; }
-.chosen-row__remove:hover { text-decoration: underline; }
 .chosen-row__meta { margin-top: 2px; font-size: 13px; color: var(--c-text-muted); }
 .chosen-row__meta strong { color: var(--c-text); }
 .chosen-row__warn { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--c-warning); }
@@ -404,20 +402,31 @@
 .waiting .demand-kpi__value { align-self: center; font-size: 24px; }
 @media (max-width: 700px) { .waiting .demand-kpis { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- Confirmación final y datos para la orden de pago ---------- */
+/* ---------- Confirmación final ---------- */
 .pay__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .pay__course { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-4); margin-bottom: var(--sp-3); }
-.pay__letter { margin: 10px 0 0; font-size: var(--fs-sm); }
+/* Estado de cada curso: confirmado o sin confirmar */
+.pay__max { margin: 8px 0 0; font-size: var(--fs-sm); }
+.pay__status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--fs-sm); }
+.pay__status { justify-content: space-between; }
+.pay__pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--c-muted-bg); font-size: 13px; font-weight: 600; }
+.pay__pill.is-ok { background: var(--c-success-soft); color: var(--c-success-text); }
+.pay__pill.is-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
 .pay__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pay__closing { margin: 10px 0 0; }
 .pay__price { font-size: 18px; white-space: nowrap; }
-.pay__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
-.pay__fields .is-wide { grid-column: 1 / -1; }
-.pay__bank { border: 0; margin: 0 0 var(--sp-4); padding: 0; }
-.pay__hint { font-size: 12px; }
-.pay__fixed { margin: 0 0 12px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.pay__form { margin: 0 0 12px; font-size: var(--fs-sm); }
+.pay__open { display: block; text-align: center; text-decoration: none; }
 .pay__note { font-size: 13px; margin: 10px 0 12px; }
+.pay__contact { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay__ask { display: grid; gap: 8px; padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-primary-soft); font-size: var(--fs-sm); }
+.pay__ask p { margin: 0; }
+.pay__ask-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pay__final { list-style: none; margin: 0; padding: 0; }
 .pay__final li, div.pay__total { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .pay__total { border-top: 1px solid var(--c-border); font-size: 17px; }
 @media (max-width: 900px) { .pay__grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 480px) { .pay__fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* Docente y horario de un curso en la confirmación final */
+.groups-note { margin: 6px 0 0; font-size: var(--fs-sm); }
+.pay__group { margin-top: 8px; font-size: var(--fs-sm); }

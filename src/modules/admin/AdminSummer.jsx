@@ -14,7 +14,7 @@ import Spinner from '../../components/Spinner'
 import EmptyState from '../../components/EmptyState'
 import './admin.css'
 import CommitmentCharts from '../student/summer/shared/CommitmentCharts'
-import { chartsCourse } from '../../shared/summerGroups'
+import { chartsCourse, inSurvey1 } from '../../shared/summerGroups'
 import LetterTag from '../../components/LetterTag'
 import LetterDialog from './LetterDialog'
 import UnsignedStudents from './UnsignedStudents'
@@ -182,7 +182,6 @@ export default function AdminSummer() {
   const [openSections, setOpenSections] = useState([])
   const [unsigned, setUnsigned] = useState([])    // eligieron un curso con carta y faltan en ella
   const [catalog, setCatalog] = useState([])
-  const [added, setAdded] = useState([])          // cursos sin votos que el admin trajo a la tabla
   const [timeline, setTimeline] = useState([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(null)
@@ -216,15 +215,6 @@ export default function AdminSummer() {
   if (busy) return <Spinner label="Cargando demanda…" />
   if (!period) return <EmptyState icon="☀️" title="No hay un periodo de verano activo" description="Créalo y actívalo en «Periodos y publicación»." />
 
-  // Cursos sin votos ni decisión que el admin quiere abrir o descartar de antemano
-  const tableRows = [...rows, ...added.filter(id => !rows.some(r => r.course_id === id)).map(id => {
-    const c = catalog.find(x => x.course_id === id)
-    return {
-      course_id: id, code: c.course_code, name: c.course_name, course_status: 'en_sondeo', interested_count: 0, is_low: true,
-      min_interested: period.default_min_interested, section_capacity: period.default_section_capacity
-    }
-  })]
-  const addable = catalog.filter(c => !tableRows.some(r => r.course_id === c.course_id))
   const locked = isSummerFixed(period.current_state)
   const beforeFinal = !['cursos_confirmados', 'confirmacion_pago', 'horario_publicado', 'cerrado'].includes(period.current_state)
 
@@ -240,7 +230,7 @@ export default function AdminSummer() {
 
   return (
     <div className="admin">
-      {locked && <PaymentList period={period} demand={rows} />}
+      {locked && <PaymentList period={period} demand={rows} onPeriodChange={async () => { const p = await getActiveSummerPeriod(); setPeriod(p); await load(p) }} />}
       {waitingToOpen.length > 0 && (
         <div className="alert alert--warning">
           <strong>{waitingToOpen.length === 1 ? 'Un curso sin abrir ya llegó al mínimo:' : 'Hay cursos sin abrir que ya llegaron al mínimo:'}</strong>
@@ -272,7 +262,7 @@ export default function AdminSummer() {
 
       {!beforeFinal && <ChangeAnswers period={period} refreshKey={rows} />}
 
-      <CommitmentCharts rows={rows.filter(r => chartsCourse(r, period.current_state))} />
+      <CommitmentCharts single={!inSurvey1(period.current_state)} rows={rows.filter(r => chartsCourse(r, period.current_state))} />
 
       <Card title={`Demanda del sondeo · ${period.name}`}
         actions={rows.length > 0 && (
@@ -288,22 +278,12 @@ export default function AdminSummer() {
           del mismo docente o de dos distintos. La secretaría recibe un aviso y arma el horario. La sección (A, B…) la designa la facultad y sale con el horario oficial.
         </p>
         <p className="admin__muted">
-          Puedes abrir o descartar cursos en cualquier momento hasta la confirmación final. El docente de un curso abierto
+          La tabla muestra los cursos que los alumnos eligieron. Puedes abrirlos o descartarlos en cualquier momento hasta la confirmación final. El docente de un curso abierto
           se puede cambiar solo hasta que cierra el sondeo 2. Con menos alumnos que el mínimo, un curso solo se abre si tiene docente y una carta de todos sus alumnos. Las cartas y los alumnos que se suman a ellas se registran hasta que cierra el sondeo 2. Un curso descartado desaparece de la lista de los alumnos y se avisa a quienes lo habían elegido.
         </p>
         </>)}
-        {beforeFinal && addable.length > 0 && (
-          <div className="form-row">
-            <label className="form-label" htmlFor="add-course">Abrir o descartar un curso que todavía no tiene votos</label>
-            <select id="add-course" className="form-select" style={{ maxWidth: 420 }} value=""
-              onChange={e => setAdded(a => [...a, e.target.value])}>
-              <option value="">Elige un curso…</option>
-              {addable.map(c => <option key={c.course_id} value={c.course_id}>{prettyCourseName(c.course_name) || c.course_code} ({c.course_code})</option>)}
-            </select>
-          </div>
-        )}
         {error && <div className="alert alert--error">{error}</div>}
-        {tableRows.length === 0 ? (
+        {rows.length === 0 ? (
           <EmptyState icon="📊" title="Todavía nadie respondió el sondeo" />
         ) : (
           <div className="admin__table">
@@ -312,7 +292,7 @@ export default function AdminSummer() {
                 <tr><th>Curso</th><th>Interesados</th><th>Mínimo</th><th>Tope por grupo</th><th>Grupos</th><th>Docentes propuestos</th><th>Decisión</th></tr>
               </thead>
               <tbody>
-                {tableRows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} teachersFixed={areTeachersFixed(period.current_state)} letterOpen={canEditLetter(period.current_state)}
+                {rows.map(r => <Row key={r.course_id} r={r} periodId={period.id} locked={locked} teachersFixed={areTeachersFixed(period.current_state)} letterOpen={canEditLetter(period.current_state)}
                   cycle={catalog.find(c => c.course_id === r.course_id)?.school_cycle} unsigned={unsigned.filter(s => s.course_id === r.course_id)} canRestore={beforeFinal} docentes={docentes}
                   past={history.filter(h => h.course_id === r.course_id)} open={openSections.filter(o => o.course_id === r.course_id)} onDone={() => load()} />)}
               </tbody>
@@ -322,6 +302,7 @@ export default function AdminSummer() {
       </Card>
 
       <SummerPrices
+        showCommitment={inSurvey1(period.current_state)}
         rows={rows.filter(r => r.course_status === 'confirmado')}
         hourCost={period.hour_cost}
         locked={locked}

@@ -249,7 +249,7 @@ export async function downloadSummerReport(period) {
   const sectionsOf = id => (secs.data ?? []).filter(s => s.course_id === id && s.is_open)
 
   const DEC = { confirmado: 'Se abre', descartado: 'No se abre' }
-  const header = ['Código', 'Curso', 'Créditos', 'Interesados', 'EPIES', 'EPIEC', 'Como 1.ª opción', 'Sí o sí', 'Opcional', 'Horas por semana', 'Monto total', 'Monto por alumno',
+  const header = ['Código', 'Curso', 'Créditos', 'Interesados', 'EPIES', 'EPIEC', 'Como 1.ª opción', 'Sí o sí (sondeo 1)', 'Opcional (sondeo 1)', 'Horas por semana', 'Monto total', 'Monto por alumno',
                   'Mínimo', 'Tope por grupo', 'Situación', 'Decisión', 'Grupos', 'Docentes propuestos']
   const rows = demand.map(r => {
     const b = bySchool[r.course_id] ?? { EPIES: 0, EPIEC: 0, p1: 0, sure: 0, optional: 0 }
@@ -361,7 +361,7 @@ export async function submitRound2(periodId, courses) {
   const { data, error } = await supabase.rpc('submit_summer_round2', {
     p_period_id: periodId,
     p_courses: courses.map(c => ({
-      course_id: c.course_id, commitment: c.commitment,
+      course_id: c.course_id,
       prerequisites: c.prerequisites.map(p => ({
         prerequisite_id: p.prerequisite_id, declared_approved: p.declared_approved === true
       }))
@@ -375,7 +375,7 @@ export async function submitRound2(periodId, courses) {
 export async function getMySurveyRecord(periodId, studentId) {
   const { data, error } = await supabase
     .from('summer_surveys')
-    .select('declared_recent_credits, final_confirmed_at, change_confirmed_at, summer_selections (course_id, commitment, signature_pending)')
+    .select('declared_recent_credits, final_confirmed_at, change_confirmed_at, summer_selections (course_id, signature_pending)')
     .eq('period_id', periodId)
     .eq('student_id', studentId)
     .maybeSingle()
@@ -383,31 +383,41 @@ export async function getMySurveyRecord(periodId, studentId) {
   return data ?? null
 }
 
-/* ---------- Confirmación final: seguir o retirarse, y datos para la orden de pago ---------- */
+/* ---------- Confirmación final ---------- */
 
-/* Mis cursos que se abren; `keeps` = sigo en él. Los que dejé en esta etapa vienen con keeps = false */
+/* Mis cursos de la confirmación final. keeps: sigo en él; has_letter; answer: sin_decidir | confirmo | sin_confirmar (falta
+   aprobar mi firma) | sigue (aprobada) | descarto | no_decidio | no_respondio | curso_cerrado */
 export async function getMyPaymentCourses(periodId) {
   const { data, error } = await supabase.rpc('my_payment_courses', { p_period_id: periodId })
   if (error) throw error
   return data ?? []
 }
 
-/* Lo que llené para mi orden de pago y cuándo respondí (null si no participé en el sondeo) */
-export async function getMyPaymentRecord(periodId, studentId) {
-  const { data, error } = await supabase
-    .from('summer_surveys')
-    .select('payment_confirmed_at, summer_payment_data (document_number, first_names, paternal_surname, maternal_surname, address, phone, bank)')
-    .eq('period_id', periodId)
-    .eq('student_id', studentId)
-    .maybeSingle()
-  if (error) throw error
-  return data && { confirmed_at: data.payment_confirmed_at, data: data.summer_payment_data }
+/* Docente y horario de cada uno de mis cursos: course_id → [{ label, teacher_name, slots }] */
+export async function getMyCourseGroups(periodId) {
+  return new Map((await getMySummerPlan(periodId)).map(c => [c.course_id, c.groups]))
 }
 
-/* `keepIds` vacío = me retiro de todo */
-export async function submitPayment(periodId, keepIds, data) {
-  const { error } = await supabase.rpc('submit_summer_payment', {
-    p_period_id: periodId, p_keep: keepIds, p_data: keepIds.length ? data : null
-  })
+/* Los datos con los que saldrá mi orden de pago; null si el administrador todavía no los muestra */
+export async function getMyOrderData(periodId) {
+  const { data, error } = await supabase.rpc('my_summer_order_data', { p_period_id: periodId })
+  if (error) throw error
+  return data?.[0] ?? null
+}
+
+/* WhatsApp para corregir los datos de la orden: 9 números, o null */
+export async function getSummerContact() {
+  const { data, error } = await supabase.rpc('my_summer_contact')
+  if (error) throw error
+  return data
+}
+export async function setSummerContact(phone) {
+  const { error } = await supabase.rpc('set_summer_contact', { p_phone: phone })
+  if (error) throw error
+}
+
+/* Confirma los cursos de `keepIds` y descarta los demás. Una sola vez */
+export async function decidePayment(periodId, keepIds) {
+  const { error } = await supabase.rpc('decide_summer_payment', { p_period_id: periodId, p_keep: keepIds })
   if (error) throw error
 }

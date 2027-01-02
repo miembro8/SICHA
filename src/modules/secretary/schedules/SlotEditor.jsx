@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react'
 import Button from '../../../components/Button'
 import { prettyCourseName } from '../../../shared/courseName'
-import { DAYS as WEEK_DAYS, HOUR_START, HOUR_END } from '../../../shared/schedule/constants'
+import { DAYS as WEEK_DAYS } from '../../../shared/schedule/constants'
+import { CATEGORIES, hoursError, roomText } from './slotFields'
 
 const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']
-const CATEGORIES = [
-  { value: 'Teoria',     label: 'Teoría' },
-  { value: 'Practica',   label: 'Práctica' }
-]
 
-/* onCheck (opcional): revisa el bloque antes de agregarlo y devuelve { blocks: [], warnings: [] }.
+/* onCheck (opcional): revisa el bloque antes de agregarlo y devuelve los motivos por los que no puede entrar.
    weekOnly (verano): solo días y horas que se ven en «Vista semanal» */
 export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekOnly = false, disabled }) {
   const [sectionId, setSectionId] = useState(sections[0]?.section_id ?? '')
@@ -20,7 +17,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
   const [classroomId, setClassroomId] = useState('')
   const [error, setError] = useState(null)
   const [checking, setChecking] = useState(false)
-  const [review, setReview] = useState(null)   // { slot, blocks, warnings }
+  const [review, setReview] = useState(null)   // { slot, blocks }
 
   // Si cambia algo del bloque, lo revisado ya no vale
   useEffect(() => { setReview(null) }, [sectionId, day, start, end, category, classroomId])
@@ -30,7 +27,8 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
     setError(null); setReview(null)
 
     if (!sectionId) return setError('Elige el curso')
-    if (start >= end) return setError('La hora de fin debe ser mayor que la de inicio')
+    const wrong = hoursError(start, end, weekOnly)
+    if (wrong) return setError(wrong)
 
     const slot = {
       section_id: sectionId,
@@ -40,15 +38,11 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
       category,
       classroom_id: classroomId || null
     }
-    // En verano el bloque solo se ve en «Vista semanal»: no puede quedar fuera de sus horas
-    if (weekOnly && (Number(start.slice(0, 2)) < HOUR_START || end > `${HOUR_END}:00`)) {
-      return setError(`La clase debe estar entre las ${String(HOUR_START).padStart(2, '0')}:00 y las ${HOUR_END}:00`)
-    }
 
     setChecking(true)
     try {
-      const { blocks, warnings } = onCheck ? await onCheck(slot) : { blocks: [], warnings: [] }
-      if (blocks.length || warnings.length) setReview({ slot, blocks, warnings })
+      const blocks = onCheck ? await onCheck(slot) : []
+      if (blocks.length) setReview({ slot, blocks })
       else onAdd(slot)
     } catch (err) { setError(`No se pudo revisar el bloque, así que no se agregó. ${err.message}`) }
     finally { setChecking(false) }
@@ -101,9 +95,7 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
         <select value={classroomId} onChange={e => setClassroomId(e.target.value)} disabled={locked}>
           <option value="">Sin asignar</option>
           {classrooms.map(c => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c.type}, cap. {c.capacity})
-            </option>
+            <option key={c.id} value={c.id}>{roomText(c)}</option>
           ))}
         </select>
       </div>
@@ -115,22 +107,9 @@ export default function SlotEditor({ sections, classrooms, onAdd, onCheck, weekO
       </Button>
 
       {review && (
-        <div className={`alert ${review.blocks.length ? 'alert--error' : 'alert--warning'}`} style={{ margin: 0 }} role="alert">
-          <strong>
-            {review.blocks.length ? 'No se agregó' : 'Antes de agregarlo'}: {review.slot.day_of_week} {review.slot.start_time}–{review.slot.end_time}
-          </strong>
-          <ul className="slot-form__review">
-            {[...review.blocks, ...review.warnings].map((m, i) => <li key={i}>{m}</li>)}
-          </ul>
-          {review.blocks.length === 0 && (
-            <div className="slot-form__choice">
-              <Button size="sm" variant="primary" disabled={locked}
-                onClick={() => { onAdd(review.slot); setReview(null) }}>
-                Agregar de todos modos
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setReview(null)}>Cancelar</Button>
-            </div>
-          )}
+        <div className="alert alert--error" style={{ margin: 0 }} role="alert">
+          <strong>No se agregó: {review.slot.day_of_week} {review.slot.start_time}–{review.slot.end_time}</strong>
+          <ul className="slot-form__review">{review.blocks.map((m, i) => <li key={i}>{m}</li>)}</ul>
         </div>
       )}
     </form>
