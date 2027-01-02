@@ -10,15 +10,14 @@ const FIELDS = [
   ['fileUrl', 'Enlace del consentimiento en Drive', v => /^https:\/\/\S+$/.test(v) || 'El enlace tiene que empezar con https://.']
 ]
 
-/* Corrige los datos de un alumno. Con `onlyLink`, solo el enlace de su consentimiento.
+/* Corrige los datos de un alumno, también el enlace de su consentimiento.
    Se comprueba lo que cambia: lo que ya venía del formulario puede quedarse como está. */
-export default function OrderDataForm({ periodId, studentId, data, onlyLink, onSaved, onCancel }) {
-  const fields = onlyLink ? FIELDS.slice(-1) : FIELDS
+export default function OrderDataForm({ periodId, studentId, data, onSaved, onCancel }) {
   const before = Object.fromEntries(FIELDS.map(([key]) => [key, data[key] ?? '']))
   const [values, setValues] = useState(before)
   const [problem, setProblem] = useState(null)
   const [saving, setSaving] = useState(false)
-  const changed = fields.filter(([key]) => values[key].trim() !== before[key])
+  const changed = FIELDS.filter(([key]) => values[key].trim() !== before[key])
 
   async function submit(e) {
     e.preventDefault()
@@ -29,7 +28,7 @@ export default function OrderDataForm({ periodId, studentId, data, onlyLink, onS
   }
   return (
     <form className="order-form" onSubmit={submit} noValidate>
-      {fields.map(([key, label]) => (
+      {FIELDS.map(([key, label]) => (
         <label key={key} className={key === 'address' || key === 'fileUrl' ? 'is-wide' : ''}>
           <span className="form-label">{label}</span>
           {key === 'bank' ? (
@@ -38,7 +37,7 @@ export default function OrderDataForm({ periodId, studentId, data, onlyLink, onS
               <option>BCP</option><option>Scotiabank</option>
             </select>
           ) : (
-            <input className="form-input" value={values[key]} disabled={saving} autoFocus={key === fields[0][0]}
+            <input className="form-input" value={values[key]} disabled={saving} autoFocus={key === FIELDS[0][0]}
               type={key === 'fileUrl' ? 'url' : 'text'} inputMode={key === 'phone' ? 'numeric' : undefined}
               onChange={e => setValues(v => ({ ...v, [key]: e.target.value }))} />
           )}
