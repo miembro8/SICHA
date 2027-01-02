@@ -106,7 +106,7 @@ export default function Dashboard() {
       {role === 'admin' && <MaintenanceCard />}
       {mustCheck && (
         <div className="alert alert--info">
-          <span><strong>Revisa tus datos.</strong> Mira si tus nombres, tus apellidos y tu escuela están bien: con ellos saldrá tu orden de pago. <Link to="/mis-datos" style={{ fontWeight: 600, textDecoration: 'underline' }}>Revisar mis datos</Link></span>
+          <span><strong>Revisa tus datos.</strong> Mira si tus nombres, tus apellidos y tu escuela están bien: esta información será útil más adelante. <Link to="/mis-datos" style={{ fontWeight: 600, textDecoration: 'underline' }}>Revisar mis datos</Link></span>
         </div>
       )}
 
