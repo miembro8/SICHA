@@ -3,7 +3,7 @@
 /* ---------- Stepper ---------- */
 .stepper {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
@@ -270,7 +270,7 @@
 
   /* Stepper: compacto */
   .stepper {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     padding: var(--sp-3);
     gap: 2px;
   }
