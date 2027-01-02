@@ -57,6 +57,11 @@ export function matchResponses(responses, list) {
     if (id) dataOf.set(id, res)
     else unknown.push(res.email)
   }
+  return { dataOf, unknown, odd: oddData(dataOf) }
+}
+
+/* student_id → qué parece mal escrito */
+export function oddData(dataOf) {
   const times = new Map()
   for (const d of dataOf.values()) times.set(d.document_number, (times.get(d.document_number) ?? 0) + 1)
   const odd = new Map()
@@ -65,13 +70,13 @@ export function matchResponses(responses, list) {
     const reasons = [bad.length > 0 && `revisar ${new Intl.ListFormat('es').format(bad)}`, d.document_number && times.get(d.document_number) > 1 && 'su DNI se repite en otra respuesta'].filter(Boolean)
     if (reasons.length) odd.set(id, reasons.join(' y '))
   }
-  return { dataOf, unknown, odd }
+  return odd
 }
 
-/* Lo que cada alumno verá en «Mis datos de orden» */
+/* Lo que se guarda en SICHA. El alumno ve todo menos el enlace de su consentimiento */
 export const orderRows = (students, dataOf) => students.map(s => {
-  const { document_number, address, phone, bank } = dataOf.get(s.student_id)
-  return { student_id: s.student_id, document_number, address, phone, bank }
+  const { document_number, address, phone, bank, fileUrl } = dataOf.get(s.student_id)
+  return { student_id: s.student_id, document_number, address, phone, bank, consent_url: fileUrl }
 })
 
 /* Filas para el Excel de la orden de pago: nombre, curso y monto de SICHA, y los demás datos del formulario */

@@ -405,6 +405,17 @@ export async function getMyOrderData(periodId) {
   return data?.[0] ?? null
 }
 
+/* WhatsApp para corregir los datos de la orden: 9 números, o null */
+export async function getSummerContact() {
+  const { data, error } = await supabase.rpc('my_summer_contact')
+  if (error) throw error
+  return data
+}
+export async function setSummerContact(phone) {
+  const { error } = await supabase.rpc('set_summer_contact', { p_phone: phone })
+  if (error) throw error
+}
+
 /* Confirma los cursos de `keepIds` y descarta los demás. Una sola vez */
 export async function decidePayment(periodId, keepIds) {
   const { error } = await supabase.rpc('decide_summer_payment', { p_period_id: periodId, p_keep: keepIds })
