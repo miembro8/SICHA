@@ -167,6 +167,7 @@
 .order-data .pay-mark__state { margin-top: 4px; white-space: normal; }
 .order-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); width: 100%; padding: 4px 0 8px; }
 .order-form label { display: grid; gap: 4px; min-width: 0; }
+.order-form .form-input { width: 100%; min-width: 0; box-sizing: border-box; }
 .order-form .is-wide { grid-column: 1 / -1; }
 .order-form__actions { display: flex; gap: 8px; }
 .order-observed { list-style: none; margin: 0; padding: 0; width: 100%; }

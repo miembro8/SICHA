@@ -28,7 +28,7 @@ function NotSent({ students }) {
 export default function FormReview({ period, students, match, stored, saving, run, onSaveData, onReload, onSave, upload, howTo, fileNote }) {
   const [review, setReview] = useState(null)      // { name, rows }: solo en memoria
   const [savedName, setSavedName] = useState(null)
-  const [editing, setEditing] = useState(null)    // student_id con el enlace del consentimiento a la vista
+  const [editing, setEditing] = useState(null)    // student_id del observado que se corrige
   const fileRef = useRef(null)
 
   const isStored = stored.size > 0
@@ -137,7 +137,7 @@ export default function FormReview({ period, students, match, stored, saving, ru
       {observed.length > 0 && (
         <li>
           <h4>{observed.length === 1 ? 'Falta 1 observado' : `Faltan ${observed.length} observados`}</h4>
-          <p className="admin__muted">Avísales y pídeles el documento corregido por correo, con su código como nombre. Súbelo a Drive y pon aquí el enlace nuevo. Después descarga el Excel solo con ellos, envíaselo a la señorita y súbelo arriba.</p>
+          <p className="admin__muted">Avísales y pídeles el documento corregido por correo, con su código como nombre. Súbelo a Drive y cambia aquí el enlace; si el error es un dato, corrígelo también. Después descarga el Excel solo con ellos, envíaselo a la señorita y súbelo arriba.</p>
           <ul className="order-observed">
             {observed.map(s => {
               const d = stored.get(s.student_id)
@@ -148,12 +148,12 @@ export default function FormReview({ period, students, match, stored, saving, ru
                     <div>{d.note}</div>
                   </div>
                   <div className="order-observed__actions">
-                    {d.consent_fixed_at && <span className="pay-mark__state is-ok">Enlace nuevo</span>}
+                    {d.consent_fixed_at ? <span className="pay-mark__state is-ok">Enlace nuevo</span> : d.corrected_at && <span className="pay-mark__state is-ok">Corregido</span>}
                     {d.fileUrl && <a href={d.fileUrl} target="_blank" rel="noopener noreferrer">Abrir PDF ↗</a>}
-                    <Button size="sm" variant="ghost" aria-expanded={editing === s.student_id} onClick={() => setEditing(editing === s.student_id ? null : s.student_id)}>Cambiar enlace</Button>
+                    <Button size="sm" variant="ghost" aria-expanded={editing === s.student_id} onClick={() => setEditing(editing === s.student_id ? null : s.student_id)} aria-label={`Corregir al observado ${prettyPersonName(s.student_name)}`}>Corregir</Button>
                   </div>
                   {editing === s.student_id && (
-                    <OrderDataForm periodId={period.id} studentId={s.student_id} data={d} onlyLink onCancel={() => setEditing(null)}
+                    <OrderDataForm periodId={period.id} studentId={s.student_id} data={d} onCancel={() => setEditing(null)}
                       onSaved={async () => { await onReload(); setEditing(null) }} />
                   )}
                 </li>
