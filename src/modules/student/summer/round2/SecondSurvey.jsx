@@ -350,6 +350,11 @@ export default function SecondSurvey({ period, profile, checkStage, mode = 'roun
       {error && <div className="alert alert--error" role="alert">{error}</div>}
       {msg && <div className="alert alert--success" role="status">{msg}</div>}
 
+      {!needsCredits && options.length > 0 && (
+        <CommitmentCharts single rows={demand.filter(d => options.some(o => o.course_id === d.course_id
+          && (o.course_status === 'confirmado' || (o.course_status === 'en_sondeo' && d.interested > 0))))} />
+      )}
+
       {needsCredits ? (
         <Card title="Antes de ver los cursos">{creditsField}</Card>
       ) : (
@@ -455,10 +460,6 @@ export default function SecondSurvey({ period, profile, checkStage, mode = 'roun
               onGo={() => chosenEl.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           )}
         </div>
-      )}
-      {!needsCredits && options.length > 0 && (
-        <CommitmentCharts single rows={demand.filter(d => options.some(o => o.course_id === d.course_id
-          && (o.course_status === 'confirmado' || (o.course_status === 'en_sondeo' && d.interested > 0))))} />
       )}
     </div>
   )
