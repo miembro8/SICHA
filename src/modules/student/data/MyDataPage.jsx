@@ -59,11 +59,11 @@ export default function MyDataPage() {
                   {FIELDS.map(([key]) => prettyPersonName(data.report[key])).filter(Boolean).join(' ')}, {schoolOf(data.report.school_id)}.{data.report.note && ` «${data.report.note}»`}</span>
               </div>
             ) : data.checked_at ? <p><strong>✓ Ya revisaste tus datos.</strong></p>
-              : !data.is_closed && <p>Con estos datos saldrá tu orden de pago si llevas un curso de verano. ¿Están bien?</p>}
+              : !data.is_closed && <p>Revisa tus datos: esta información será útil más adelante. ¿Están bien?</p>}
             <p className="u-muted">
               {data.is_closed ? <>El plazo para avisar errores cerró el {fmt(data.closes_at)}. Si algo está mal, escribe a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</>
-                : data.closes_at ? <>Puedes avisar un error hasta el <strong>{fmt(data.closes_at)}</strong>, cuando cierra el formulario de pago.</>
-                : 'Puedes avisar un error hasta que cierre el formulario de pago del verano.'}
+                : data.closes_at ? <>Puedes avisar un error hasta el <strong>{fmt(data.closes_at)}</strong>.</>
+                : 'Si algo está mal, avísanos cuanto antes para corregirlo a tiempo.'}
             </p>
             {!data.is_closed && <div className="my-data__actions">
               {!data.checked_at && !data.report && <Button disabled={saving} onClick={() => run(() => confirmMyData(data.names))}>Sí, están bien</Button>}
