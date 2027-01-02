@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/Button'
 import { correctOrderData } from '../../services/admin.service'
 
@@ -17,6 +17,9 @@ export default function OrderDataForm({ periodId, studentId, data, onSaved, onCa
   const [values, setValues] = useState(before)
   const [problem, setProblem] = useState(null)
   const [saving, setSaving] = useState(false)
+  // La lista tiene su propio desplazamiento: que el error y los botones queden a la vista
+  const endRef = useRef(null)
+  useEffect(() => { endRef.current.scrollIntoView({ block: 'nearest' }) }, [problem])
   const changed = FIELDS.filter(([key]) => values[key].trim() !== before[key])
 
   async function submit(e) {
@@ -44,7 +47,7 @@ export default function OrderDataForm({ periodId, studentId, data, onSaved, onCa
         </label>
       ))}
       {problem && <div className="alert alert--error is-wide" role="alert">{problem}</div>}
-      <div className="order-form__actions is-wide">
+      <div ref={endRef} className="order-form__actions is-wide">
         <Button size="sm" type="submit" disabled={saving || changed.length === 0}>{saving ? 'Guardando…' : 'Guardar'}</Button>
         <Button size="sm" variant="ghost" type="button" disabled={saving} onClick={onCancel}>Cancelar</Button>
       </div>
