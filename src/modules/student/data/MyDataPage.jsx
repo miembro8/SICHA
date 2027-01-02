@@ -11,6 +11,9 @@ import './my-data.css'
 
 const FIELDS = [['first_names', 'Nombres'], ['paternal_surname', 'Apellido paterno'], ['maternal_surname', 'Apellido materno']]
 
+// SICHA guarda los nombres en mayúsculas: «Del Piero» y «del Piero» son el mismo dato
+const asSaved = t => String(t ?? '').trim().replace(/\s+/g, ' ').toUpperCase()
+
 const fmt = iso => new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
 
 /* Lo que SICHA sabe del alumno y saldrá en su orden de pago. No lo edita él: avisa y el administrador lo corrige. */
@@ -41,7 +44,7 @@ export default function MyDataPage() {
     try { await action(); setForm(null); await load() } catch (e) { setError(e.message) } finally { setSaving(false) }
   }
   const change = (key, value) => setForm(f => ({ ...f, [key]: value }))
-  const isSame = form && FIELDS.every(([k]) => form[k].trim() === prettyPersonName(data.names[k])) && form.school_id === data.school_id && !form.note.trim()
+  const isSame = form && FIELDS.every(([k]) => asSaved(form[k]) === asSaved(data.names[k])) && form.school_id === data.school_id && !form.note.trim()
 
   return (
     <div className="my-data">
@@ -97,6 +100,7 @@ export default function MyDataPage() {
               <label className="form-label" htmlFor="note">¿Algo más? (opcional)</label>
               <input id="note" className="form-input" maxLength={300} placeholder="Por ejemplo, si tu código está mal" value={form.note} disabled={saving} onChange={e => change('note', e.target.value)} />
             </div>
+            {isSame && <p className="u-muted">Todavía no hay nada que corregir: es lo mismo que SICHA ya tiene. Las mayúsculas y minúsculas no cambian el dato.</p>}
             <div className="my-data__actions">
               <Button type="submit" disabled={saving || isSame}>{saving ? 'Enviando…' : 'Enviar aviso'}</Button>
               <Button type="button" variant="ghost" disabled={saving} onClick={() => { setForm(null); setError(null) }}>Cancelar</Button>
