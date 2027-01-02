@@ -2,8 +2,7 @@ const STEPS = [
   { key: 'survey',       short: '1', label: 'Sondeo 1' },
   { key: 'confirmation', short: '2', label: 'Sondeo 2' },
   { key: 'payment',      short: '3', label: 'Confirmación y pago' },
-  { key: 'guide',        short: '4', label: 'Horario guía' },
-  { key: 'official',     short: '↗', label: 'Matrícula UNI' }
+  { key: 'official',     short: '4', label: 'Matrícula UNI' }
 ]
 
 // 1.5: el sondeo 2 terminó, pero todavía falta la confirmación final (ningún paso activo)
@@ -16,8 +15,8 @@ const STATE_TO_STEP = {
   cursos_confirmados:      1.5,
   horarios_en_elaboracion: 1.5,
   confirmacion_pago:       2,
-  horario_publicado:       4,       // el horario guía ya está; falta la matrícula en la página de la UNI
-  cerrado:                 4
+  horario_publicado:       3,       // con el horario guía publicado, lo que falta es la matrícula en la página de la UNI
+  cerrado:                 3
 }
 
 export default function SummerStepper({ currentState }) {
