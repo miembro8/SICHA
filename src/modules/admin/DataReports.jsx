@@ -34,16 +34,23 @@ export default function DataReports({ onChange }) {
           const rows = [...FIELDS.map(([key, label]) => [label, prettyPersonName(r.names[key]) || '—', prettyPersonName(r.report[key]) || '—']),
             ['Escuela', schoolOf(r.school_id), schoolOf(r.report.school_id)]].filter(([, now, asked]) => now !== asked)
           const changesSchool = r.report.school_id !== r.school_id
+          const isSame = !rows.length && !r.report.note     // lo que pide ya es lo que SICHA tiene
           return (
             <li key={r.student_id}>
               <div><strong>{prettyPersonName(r.full_name)}</strong> <span className="admin__muted">{r.code} · {r.email}</span></div>
               {rows.map(([label, now, asked]) => <div key={label}><span className="admin__muted">{label}:</span> <s>{now}</s> → <strong>{asked}</strong></div>)}
+              {isSame && <>
+                {FIELDS.map(([key, label]) => <div key={key}><span className="admin__muted">{label}:</span> <strong>{prettyPersonName(r.report[key]) || '—'}</strong></div>)}
+                <div>Lo que indicó es igual a lo que SICHA ya tiene: no hay nada que corregir.</div>
+              </>}
               {r.report.note && <div>«{r.report.note}»</div>}
               <div className="stage-confirm__actions">
                 {rows.length > 0 && <ConfirmButton label="Corregir" yes="Sí, corregir" disabled={saving}
                   ask={`Se cambia en SICHA y se le avisa al alumno.${changesSchool ? ' Al cambiar de escuela, sus votos pasan al grupo de la nueva escuela y verá otros cursos.' : ''}`}
                   onConfirm={() => resolve(r.student_id, true)} />}
-                <Button variant="ghost" disabled={saving} onClick={() => resolve(r.student_id, false)}>Dejar como está</Button>
+                {isSame
+                  ? <Button disabled={saving} onClick={() => resolve(r.student_id, true)}>Datos correctos</Button>
+                  : <Button variant="ghost" disabled={saving} onClick={() => resolve(r.student_id, false)}>Dejar como está</Button>}
               </div>
             </li>
           )
