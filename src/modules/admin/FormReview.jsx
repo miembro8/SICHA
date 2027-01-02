@@ -123,8 +123,8 @@ export default function FormReview({ period, students, match, stored, saving, ru
             )}
             {inFile > 0 && (
               <ConfirmButton disabled={saving} yes="Sí, guardar"
-                label={result.confirmed.length === 0 ? 'Guardar: nadie confirmado' : `Guardar: ${plural(result.confirmed.length, 'confirmado', 'confirmados')}`}
-                ask="Se avisa a los confirmados. Los observados no salen todavía: salen si cierras sin que estén confirmados."
+                label="Guardar la revisión"
+                ask={`${plural(result.confirmed.length, 'confirmado', 'confirmados')}${result.confirmed.length ? ', que recibirán un aviso,' : ''} y ${plural(result.rejected.length, 'observado', 'observados')}. Nadie sale todavía: los observados salen si cierras sin que estén confirmados.`}
                 onConfirm={async () => {
                   const rows = [...result.confirmed.map(x => ({ student_id: x.s.student_id, ok: true })), ...result.rejected.map(x => ({ student_id: x.s.student_id, ok: false, note: x.why }))]
                   if (await onSave(rows)) setSavedName(review.name)
