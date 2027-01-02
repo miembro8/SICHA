@@ -33,7 +33,12 @@ const STATE = {
   sigue: ['is-ok', 'Confirmado'], descarto: ['', 'Lo descartó'], no_decidio: ['', 'Salió: no respondió'],
   no_respondio: ['', 'Salió: no envió o no fue confirmado'], curso_cerrado: ['', 'El curso se cerró']
 }
-const stateOf = r => (r.answer === 'sin_decidir' && r.has_letter ? ['is-ok', 'Fijo por carta'] : STATE[r.answer])
+// Por qué no está confirmado, cuando ya se guardaron las respuestas
+const DETAIL = {
+  sin_confirmar: { no_envio: ['is-pending', 'No envió el formulario'], observado: ['is-pending', 'Observado'], por_revisar: ['is-pending', 'Por revisar'] },
+  no_respondio: { no_envio: ['', 'Salió: no envió el formulario'], observado: ['', 'Salió: quedó observado'] }
+}
+const stateOf = r => (r.answer === 'sin_decidir' && r.has_letter ? ['is-ok', 'Fijo por carta'] : DETAIL[r.answer]?.[r.detail] ?? STATE[r.answer])
 
 const matches = (r, q) => !q || plain(`${r.student_name} ${prettyPersonName(r.student_name)} ${r.student_code}`).includes(q)
 
@@ -71,7 +76,10 @@ function CourseTable({ rows, demand, phase, onDownload }) {
   const columns = {
     decidir: [['Confirmaron', hasConfirmed], ['Descartaron', r => r.answer === 'descarto'], ['Sin responder', r => r.answer === 'sin_decidir' && !r.has_letter]],
     preparar: [['Siguen', isActive]],
-    formulario: [['Confirmados', r => r.answer === 'sigue'], ['Sin confirmar', r => r.answer === 'sin_confirmar']],
+    formulario: [['Confirmados', r => r.answer === 'sigue'],
+      ...[['Por revisar', 'por_revisar'], ['Observados', 'observado'], ['No enviaron', 'no_envio'], ['Sin confirmar', null]]
+        .map(([name, detail]) => [name, r => r.answer === 'sin_confirmar' && r.detail === detail])
+        .filter(([, test]) => rows.some(test))],
     cerrada: [['Quedaron', stays], ['Salieron al cerrar', r => r.answer === 'no_respondio']]
   }[phase]
   const staying = { decidir: hasConfirmed, preparar: isActive }[phase] ?? stays
@@ -134,7 +142,7 @@ function CourseTable({ rows, demand, phase, onDownload }) {
 /* Confirmación final, un paso a la vez: decisiones de los alumnos, acceso al formulario, firmas, cierre y el Excel para
    el área que genera las órdenes de pago. `demand`: cursos con su mínimo; cambia en vivo y entonces se vuelve a consultar. */
 export default function PaymentList({ period, demand, onPeriodChange }) {
-  const [rows, setRows] = useState(null)
+  const [list, setRows] = useState(null)
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)          // { name, responses }: solo en memoria, se pierde al salir
   const [stored, setStored] = useState(new Map()) // respuestas ya guardadas
@@ -162,6 +170,11 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
     const t = setTimeout(() => redraw(n => n + 1), wait + 500)
     return () => clearTimeout(t)
   }, [period.payment_closes_at])
+  // detail: no_envio | observado | por_revisar; null si todavía no se guardaron las respuestas
+  const rows = useMemo(() => list && list.map(r => {
+    const d = stored.get(r.student_id)
+    return { ...r, detail: stored.size === 0 ? null : !d ? 'no_envio' : d.note ? 'observado' : 'por_revisar' }
+  }), [list, stored])
   const match = useMemo(() => (form && rows ? matchResponses(form.responses, rows) : null), [form, rows])
   // Un alumno por fila, con los cursos en los que sigue
   const students = useMemo(() => {
@@ -232,9 +245,14 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
     )
   }
 
+  const leavingText = [['no_envio', 'no envió el formulario', 'no enviaron el formulario'], ['observado', 'sigue observado', 'siguen observados'],
+    ['por_revisar', 'falta revisar', 'faltan revisar'], [null, 'no tiene respuesta guardada', 'no tienen respuesta guardada']].map(([detail, one, many]) => {
+    const who = leaving.filter(s => s.detail === detail)
+    return who.length && `${who.length === 1 ? `Sale 1 alumno que ${one}` : `Salen ${who.length} alumnos que ${many}`}: ${who.map(s => prettyPersonName(s.student_name)).join(', ')}. `
+  }).filter(Boolean).join('')
   const close = (
     <ConfirmButton label="Cerrar y fijar precios" yes="Sí, cerrar" disabled={saving}
-      ask={`${leaving.length ? `${leaving.length === 1 ? 'Sale 1 alumno' : `Salen ${leaving.length} alumnos`} sin confirmar: ${leaving.map(s => prettyPersonName(s.student_name) + (stored.get(s.student_id)?.note ? ' (observado)' : '')).join(', ')}. ` : ''}Los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta, y el precio queda fijo. Se avisará a los alumnos. No se deshace.`}
+      ask={`${leavingText}Los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta, y el precio queda fijo. Se avisará a los alumnos. No se deshace.`}
       onConfirm={() => runAndReload(() => closePayment(period.id))} />
   )
 
