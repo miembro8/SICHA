@@ -54,6 +54,7 @@ las migraciones en orden (`supabase db push` o el conector de Supabase).
 | `20261231120000_mapa_de_horarios` | `summer_course_pairs`: cursos abiertos del mismo ciclo o con alumnos en común, para el mapa de horarios de la secretaría. |
 | `20261231130000_avisar_fecha_a_secretaria` | La secretaría recibe un aviso al momento cuando se pone, cambia o quita la fecha de cierre del sondeo 2, con los horarios que faltan. |
 | `20261231140000_avisar_fin_del_plazo_de_cambio` | Avisa al administrador 30 minutos antes de que termine el plazo para cambiar de curso si falta la fecha para confirmar, y otra vez al terminar. |
+| `20261231150000_una_subida_y_correcciones` | Las respuestas de Google se guardan una sola vez, con el enlace del consentimiento; correcciones por alumno, revisión por partes y WhatsApp de contacto. |
 
 ## Reglas que hace cumplir la base
 

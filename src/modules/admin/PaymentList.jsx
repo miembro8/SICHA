@@ -12,9 +12,9 @@ import { soles } from '../student/summer/shared/price'
 import ConfirmButton from './ConfirmButton'
 import DateField, { isFuture, isShortNotice, timeLeft } from './PeriodDateField'
 import Emails from './Emails'
-import FormNotice from './FormNotice'
 import FormReview from './FormReview'
 import FormSteps from './FormSteps'
+import OrderCorrections from './OrderCorrections'
 import PaymentFormLink from './PaymentFormLink'
 import { matchResponses, orderRows, readResponses, withFormData } from './formResponses'
 import { paymentSheets } from './paymentExcel'
@@ -137,13 +137,14 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)          // { name, responses }: solo en memoria, se pierde al salir
-  const [stored, setStored] = useState(new Map()) // datos de orden que los alumnos ya ven
+  const [stored, setStored] = useState(new Map()) // respuestas ya guardadas
+  const [isLoaded, setIsLoaded] = useState(false) // sin saber si ya se guardaron no se ofrece subirlas
   const [saving, setSaving] = useState(false)
   const [reports, setReports] = useState(0)       // avisos de «Mis datos» sin atender: saldrían con el nombre anterior
   const fileRef = useRef(null)
 
   const load = () => getPaymentList(period.id).then(r => { setRows(r); setError(null) })
-  const loadStored = () => getOrderData(period.id).then(setStored)
+  const loadStored = () => getOrderData(period.id).then(d => { setStored(d); setIsLoaded(true) })
   useEffect(() => { if (period.payment_form_opened_at) loadStored().catch(e => setError(e.message)) }, [period.id, period.payment_form_opened_at])
   useEffect(() => { if (period.payment_form_opened_at && !period.payment_closed_at) getDataReports().then(r => setReports(r.length), () => {}) }, [period.id, period.payment_form_opened_at, period.payment_closed_at])
   // Lo que lee y arma los Excel se trae al entrar: si SICHA se actualiza después, la página abierta sigue funcionando
@@ -180,11 +181,11 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   const phase = paymentPhase(period)
   const isDue = isPast(period.payment_closes_at)
   const final = rows.filter(stays)
-  // Para la orden de pago: el Excel recién subido o, si no, lo que ya está guardado
-  const dataOf = match?.dataOf ?? (stored.size > 0 ? stored : null)
+  // Para la orden de pago: lo guardado o, si no se guardó nada, el Excel recién subido
+  const dataOf = stored.size > 0 ? stored : match?.dataOf ?? null
   const noData = dataOf ? students.filter(s => s.courses.some(stays) && !dataOf.has(s.student_id)) : []
   const undecided = new Set(rows.filter(r => r.answer === 'sin_decidir' && !r.has_letter).map(r => r.student_id)).size
-  const unsigned = students.filter(s => !s.approved).length
+  const leaving = students.filter(s => s.courses.some(c => c.answer === 'sin_confirmar' && !c.has_letter))
 
   async function run(action) {
     setSaving(true); setError(null)
@@ -233,7 +234,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
 
   const close = (
     <ConfirmButton label="Cerrar y fijar precios" yes="Sí, cerrar" disabled={saving}
-      ask={`${unsigned ? `${unsigned === 1 ? 'Sale 1 alumno' : `Salen ${unsigned} alumnos`} sin confirmar (los de un curso con carta se quedan). ` : ''}Los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta, y el precio queda fijo. Se avisará a los alumnos. No se deshace.`}
+      ask={`${leaving.length ? `${leaving.length === 1 ? 'Sale 1 alumno' : `Salen ${leaving.length} alumnos`} sin confirmar: ${leaving.map(s => prettyPersonName(s.student_name) + (stored.get(s.student_id)?.note ? ' (observado)' : '')).join(', ')}. ` : ''}Los cursos que queden bajo su mínimo se cierran, salvo los que tienen carta, y el precio queda fijo. Se avisará a los alumnos. No se deshace.`}
       onConfirm={() => runAndReload(() => closePayment(period.id))} />
   )
 
@@ -271,10 +272,9 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
 
   if (phase === 'formulario') {
     const isReviewed = students.some(s => s.approved)
-    const notSent = match ? students.filter(s => !match.dataOf.has(s.student_id)) : []
     const pendingData = reports > 0 && (
       <div className="alert alert--warning"><span>
-        <strong>{plural(reports, 'alumno avisó', 'alumnos avisaron')} un error en sus datos.</strong> {isDue ? 'Atiéndelo antes de descargar el Excel' : 'Atiéndelo antes de que cierre el formulario'}: los nombres salen de ahí. <Link to="/admin/usuarios">Ver en Usuarios y roles</Link>
+        <strong>{plural(reports, 'alumno avisó', 'alumnos avisaron')} un error en sus datos.</strong> {isDue ? 'Atiéndelo antes de enviar el Excel a la señorita' : 'Atiéndelo antes de que cierre el formulario'}: los nombres salen de ahí. <Link to="/admin/usuarios">Ver en Usuarios y roles</Link>
       </span></div>
     )
     const closing = (
@@ -291,12 +291,7 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
           {pendingData}
           <Card title="Etapa 1 · Los alumnos llenan el formulario">
             <div className="pay-step" style={{ marginTop: 0 }}>
-              <p>Cierra el <strong>{shortDate(period.payment_closes_at)}</strong>. Desde entonces SICHA te deja armar el Excel para la señorita. Pon la misma fecha en Google.</p>
-              <p className="admin__muted">¿Quieres saber quién falta? Sube las respuestas que van hasta ahora. {howTo}</p>
-              {upload}
-              {fileNote}
-              {match && <p><strong>{match.dataOf.size} de {students.length}</strong> ya enviaron.{notSent.length > 0 && ` Faltan: ${notSent.map(s => prettyPersonName(s.student_name)).join(', ')}.`}</p>}
-              {notSent.length > 0 && <FormNotice period={period} students={notSent} saving={saving} run={run} />}
+              <p>Cierra el <strong>{shortDate(period.payment_closes_at)}</strong>. Desde entonces podrás subir aquí las respuestas de Google, una sola vez. Pon la misma fecha en Google.</p>
             </div>
             <details className="pay-access">
               <summary>Fecha, correos con acceso y enlace del formulario</summary>
@@ -317,10 +312,11 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
         {errorBox}
         <FormSteps period={period} current={isReviewed ? 'cierre' : 'revision'} />
         {!isReviewed && pendingData}
-        <Card title="Etapa 2 · La señorita revisa">
-          <FormReview period={period} students={students} match={match} stored={stored} saving={saving} run={run} upload={upload} howTo={howTo} fileNote={fileNote}
-            onDownload={async list => { await saveOrderData(period.id, orderRows(list, match.dataOf)); await loadStored() }}
-            onSave={list => run(async () => { try { await saveReview(period.id, list) } finally { await load() } })} />
+        <Card title="Etapa 2 · Datos y revisión de la señorita">
+          {isLoaded && <FormReview period={period} students={students} match={match} stored={stored} saving={saving} run={run} upload={upload} howTo={howTo} fileNote={fileNote}
+            onSaveData={list => run(async () => { try { await saveOrderData(period.id, orderRows(list, match.dataOf)) } finally { await loadStored() } })}
+            onReload={loadStored}
+            onSave={list => run(async () => { try { await saveReview(period.id, list) } finally { await Promise.all([load(), loadStored()]) } })} />}
         </Card>
         {isReviewed ? (
           <Card title="Etapa 3 · Cerrar y sacar la orden de pago">
@@ -337,9 +333,9 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
   return (
     <>
       {errorBox}
-      <Card title="Excel de la orden de pago" actions={upload}>
+      <Card title="Excel de la orden de pago" actions={isLoaded && stored.size === 0 && upload}>
         <p className="admin__muted" style={{ marginTop: 0 }}>
-          La confirmación ya cerró: la lista y los precios son definitivos. {stored.size > 0 ? 'Ya están los datos que revisaste; si cambiaron, sube el Excel otra vez. SICHA los une' : 'Sube el Excel de respuestas y SICHA lo une'} con el curso y el monto de cada alumno. {howTo}
+          La confirmación ya cerró: la lista y los precios son definitivos. {stored.size > 0 ? 'SICHA une los datos guardados con el curso y el monto de cada alumno.' : `Sube el Excel de respuestas y SICHA lo une con el curso y el monto de cada alumno. ${howTo}`}
         </p>
         {fileNote}
         {dataOf && (
@@ -355,8 +351,14 @@ export default function PaymentList({ period, demand, onPeriodChange }) {
           </>
         )}
         {stored.size > 0 && (
+          <details className="pay-access">
+            <summary>Corregir los datos de un alumno antes de descargarlo</summary>
+            <OrderCorrections periodId={period.id} students={students} stored={stored} onSaved={loadStored} />
+          </details>
+        )}
+        {stored.size > 0 && (
           <div className="pay-step">
-            <p className="admin__muted">SICHA guarda el DNI, la dirección, el celular y el banco de {plural(stored.size, 'alumno', 'alumnos')}. Bórralos cuando ya se hayan generado las órdenes.</p>
+            <p className="admin__muted">SICHA guarda el DNI, la dirección, el celular, el banco y el enlace del consentimiento de {plural(stored.size, 'alumno', 'alumnos')}. Bórralos cuando ya se hayan generado las órdenes.</p>
             <ConfirmButton variant="ghost" label="Borrar los datos personales" yes="Sí, borrar" disabled={saving}
               ask="Los alumnos dejan de ver «Mis datos de orden». Descarga antes el Excel: no se deshace."
               onConfirm={() => run(async () => { await clearOrderData(period.id); await loadStored() })} />

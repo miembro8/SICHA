@@ -158,3 +158,17 @@
 /* Avisos de los alumnos sobre sus datos */
 .data-reports { list-style: none; margin: 0; padding: 0; }
 .data-reports > li { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--c-border-soft); overflow-wrap: anywhere; }
+
+/* Datos guardados del formulario: lista, corrección y observados */
+.pay-review .pay-access { width: 100%; margin-top: 0; }
+.order-data { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
+.order-data > .form-row { width: min(100%, 420px); margin: 0; }
+.order-data__table { max-height: 460px; overflow: auto; }
+.order-data .pay-mark__state { margin-top: 4px; white-space: normal; }
+.order-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); width: 100%; padding: 4px 0 8px; }
+.order-form label { display: grid; gap: 4px; min-width: 0; }
+.order-form .is-wide { grid-column: 1 / -1; }
+.order-form__actions { display: flex; gap: 8px; }
+.order-observed { list-style: none; margin: 0; padding: 0; width: 100%; }
+.order-observed > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--c-border-soft); overflow-wrap: anywhere; }
+.order-observed__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: var(--fs-sm); }

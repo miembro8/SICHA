@@ -84,19 +84,21 @@ export async function readReview(file) {
   })
 }
 
-/* Cada alumno en un solo grupo. `sentIds`: quienes enviaron el formulario */
-export function matchReview(review, students, sentIds) {
+/* Cada alumno con datos guardados, en un solo grupo. `stored`: student_id → sus datos y la observación que ya tenía.
+   kept: ya revisado antes y no viene en este Excel (el de los observados) */
+export function matchReview(review, students, stored) {
   const byCode = new Map()
   for (const r of review) byCode.set(r.code, [...(byCode.get(r.code) ?? []), r])
-  const confirmed = [], rejected = [], absent = []
-  for (const s of students) {
+  const confirmed = [], rejected = [], kept = []
+  const sent = students.filter(s => stored.has(s.student_id))
+  for (const s of sent) {
     const mine = byCode.get(String(s.student_code ?? '').toUpperCase())
-    if (!sentIds.has(s.student_id)) absent.push({ s })
+    if (!mine && (s.approved || stored.get(s.student_id).note)) kept.push({ s })
     else if (!mine) rejected.push({ s, why: 'no está en el Excel revisado' })
     else if (new Set(mine.map(m => m.ok)).size > 1) rejected.push({ s, why: 'aparece dos veces, con marcas distintas' })
     else if (mine[0].ok) confirmed.push({ s })
     else rejected.push({ s, why: mine[0].note || (mine[0].ok === false ? 'marcado con «No», sin motivo' : mine[0].mark ? `dice «${mine[0].mark}» en lugar de Sí o No` : 'sin marcar') })
   }
-  const known = new Set(students.map(s => String(s.student_code ?? '').toUpperCase()))
-  return { confirmed, rejected, absent, unknown: [...byCode.keys()].filter(c => !known.has(c)) }
+  const known = new Set(sent.map(s => String(s.student_code ?? '').toUpperCase()))
+  return { confirmed, rejected, kept, unknown: [...byCode.keys()].filter(c => !known.has(c)) }
 }

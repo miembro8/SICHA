@@ -245,32 +245,23 @@ export async function getPaymentList(periodId) {
   return (data ?? []).map(r => ({ ...r, ...(names.get(r.student_id) ?? splitName(r.student_name, r.email)) }))
 }
 
-/* Datos de la orden de pago que ya ven los alumnos: student_id → { document_number, address, phone, bank } */
+/* Respuestas del formulario ya guardadas: student_id → { document_number, address, phone, bank, fileUrl, note, corrected_at, consent_fixed_at } */
 export async function getOrderData(periodId) {
-  const { data, error } = await supabase.rpc('summer_order_data_list', { p_period_id: periodId })
-  if (error) throw error
-  return new Map((data ?? []).map(r => [r.student_id, r]))
+  const [data, review] = await Promise.all([supabase.rpc('summer_order_data_list', { p_period_id: periodId }), supabase.rpc('summer_order_review_list', { p_period_id: periodId })])
+  if (data.error ?? review.error) throw data.error ?? review.error
+  const extra = new Map((review.data ?? []).map(({ consent_url, ...r }) => [r.student_id, { ...r, fileUrl: consent_url }]))
+  return new Map((data.data ?? []).map(r => [r.student_id, { ...r, ...extra.get(r.student_id) }]))
 }
-/* Reemplaza lo guardado; avisa a quien recibe datos nuevos o distintos */
+/* Una sola vez por periodo; avisa a cada alumno para que revise sus datos */
 export async function saveOrderData(periodId, rows) {
   const { error } = await supabase.rpc('save_summer_order_data', { p_period_id: periodId, p_rows: rows })
   if (error) throw error
 }
-/* Alumnos que hoy recibirían un aviso por Telegram: Set de student_id */
-export async function getTelegramStudents() {
-  const { data, error } = await supabase.rpc('telegram_reachable_students')
-  if (error) throw error
-  return new Set((data ?? []).map(r => r.student_id))
-}
-/* Último aviso por Telegram de cada tipo: kind ('falta' | 'corregir') → { sent_at, delivered, failed, waiting } */
-export async function getFormNotices(periodId) {
-  const { data, error } = await supabase.rpc('summer_form_notices', { p_period_id: periodId })
-  if (error) throw error
-  return new Map((data ?? []).map(r => [r.kind, r]))
-}
-/* Recuerda enviar el formulario: campanita a todos y Telegram a los conectados */
-export async function remindForm(periodId, studentIds) {
-  const { error } = await supabase.rpc('notify_summer_form', { p_period_id: periodId, p_kind: 'falta', p_rows: studentIds.map(student_id => ({ student_id })) })
+export async function correctOrderData(periodId, studentId, d) {
+  const { error } = await supabase.rpc('correct_summer_order_data', {
+    p_period_id: periodId, p_student_id: studentId, p_document_number: d.document_number, p_address: d.address,
+    p_phone: d.phone, p_bank: d.bank, p_consent_url: d.fileUrl
+  })
   if (error) throw error
 }
 export async function clearOrderData(periodId) {
@@ -285,7 +276,7 @@ export async function openPaymentForm(periodId) {
 }
 
 /* Resultado de la revisión: quedan aprobados los confirmados, y de los demás se guarda el motivo para decírselo al cerrar.
-   rows: [{ student_id, ok, note }], todos los que enviaron el formulario */
+   rows: [{ student_id, ok, note }], los de ese Excel; los demás quedan como estaban */
 export async function saveReview(periodId, rows) {
   const { error } = await supabase.rpc('save_summer_review', { p_period_id: periodId, p_rows: rows })
   if (error) throw error
