@@ -39,8 +39,8 @@ const STATE_LABEL = {
   cursos_confirmados:      'plazo para cambiar de curso, falta la confirmación final',
   confirmacion_pago:       'confirmación final',
   horarios_en_elaboracion: 'horarios en elaboración',
-  horario_publicado:       'horario guía publicado, falta tu matrícula en la página de la UNI',
-  cerrado:                 'horario guía publicado, falta tu matrícula en la página de la UNI'
+  horario_publicado:       'matrícula en la página de la UNI',
+  cerrado:                 'matrícula en la página de la UNI'
 }
 
 // Lo que cambia la pantalla: si nada de esto cambió, no hace falta volver a dibujarla
